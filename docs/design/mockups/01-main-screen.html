@@ -1,0 +1,122 @@
+<style>
+  .phones{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+  .ph{width:300px;border:10px solid #1d1d1f;border-radius:34px;background:#f6f6f8;color:#111;font-family:system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+  .bar{background:#c8102e;color:#fff;padding:12px 14px 10px;font-weight:700;font-size:15px;display:flex;justify-content:space-between}
+  .bar small{font-weight:400;opacity:.85}
+  .sec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#777;padding:10px 14px 4px}
+  .card{background:#fff;margin:6px 10px;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .sn{font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:baseline}
+  .sn .d{font-weight:400;font-size:12px;color:#888}
+  .row{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px}
+  .ln{min-width:30px;text-align:center;font-weight:700;color:#fff;border-radius:6px;padding:2px 4px;font-size:12px}
+  .t{background:#d4232b}.tb{background:#1a8f3c}.b{background:#1f5fbf}
+  .hd{flex:1;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m{font-weight:700;font-size:15px;min-width:44px;text-align:right}
+  .m.now{color:#d4232b}
+  .nx{color:#999;font-size:11px;min-width:40px;text-align:right}
+  .star{color:#f0a500}
+  .grp{font-size:11px;color:#c8102e;font-weight:600}
+  .line1{display:flex;align-items:center;gap:8px;background:#fff;margin:0 10px;border-bottom:1px solid #eee;padding:9px 6px;font-size:13px}
+  .line1:first-of-type{border-radius:12px 12px 0 0}
+  .line1 b{flex:1;font-size:14px}
+  .line1 .d{color:#888;font-size:11px;width:38px}
+  .map{height:170px;background:linear-gradient(135deg,#e7efe3 0%,#dfe8f0 100%);position:relative}
+  .map .rd{position:absolute;background:#fff;}
+  .pin{position:absolute;width:24px;height:24px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#c8102e;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .pin.fav{background:#f0a500}
+  .me{position:absolute;width:14px;height:14px;border-radius:50%;background:#1f73ff;border:3px solid #fff;box-shadow:0 0 0 6px rgba(31,115,255,.2)}
+  .cap{font-size:12px;color:#555;margin:8px 4px 0;text-align:center;max-width:300px}
+</style>
+
+<h2>Hlavní obrazovka: která varianta ti sedí?</h2>
+<p class="subtitle">Data jsou jen ilustrační. Klikni na variantu, která se ti líbí nejvíc, a do chatu napiš, co bys změnil.</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content"><h3>Karty po zastávkách</h3><p>Každá zastávka = karta s nejbližším odjezdem do každého směru. Víc informací hned, delší posouvání.</p></div>
+  </div>
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content"><h3>Kompaktní řádky</h3><p>Jedna zastávka = jeden řádek s úplně nejbližším spojem. Vejde se jich hodně, směry až po kliknutí.</p></div>
+  </div>
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content"><h3>Mapka nahoře + karty</h3><p>Malá mapa s tebou a zastávkami, pod ní karty jako u A. Hned vidíš, kde zastávka je.</p></div>
+  </div>
+</div>
+
+<div class="phones">
+  <!-- A -->
+  <div>
+    <div class="ph">
+      <div class="bar">Odjezdy <small>7:41 · aktualizováno teď</small></div>
+      <div class="sec">★ Oblíbené</div>
+      <div class="card">
+        <div class="sn"><span><span class="star">★</span> Do školy</span><span class="d">2 zastávky</span></div>
+        <div class="grp">Česká · Grohova</div>
+        <div class="row"><span class="ln t">12</span><span class="hd">→ Komárov <span style="color:#999">(Česká)</span></span><span class="m now">2 min</span><span class="nx">+9</span></div>
+        <div class="row"><span class="ln tb">25</span><span class="hd">→ Osová <span style="color:#999">(Grohova)</span></span><span class="m">5 min</span><span class="nx">+13</span></div>
+      </div>
+      <div class="sec">V okolí</div>
+      <div class="card">
+        <div class="sn"><span>Konečného nám.</span><span class="d">180 m</span></div>
+        <div class="row"><span class="ln t">1</span><span class="hd">→ Ečerova</span><span class="m">3 min</span><span class="nx">+8</span></div>
+        <div class="row"><span class="ln t">6</span><span class="hd">→ Královo Pole</span><span class="m">4 min</span><span class="nx">+12</span></div>
+        <div class="row"><span class="ln tb">37</span><span class="hd">→ Univerzitní kampus</span><span class="m">6 min</span><span class="nx">+15</span></div>
+      </div>
+      <div class="card">
+        <div class="sn"><span>Úvoz</span><span class="d">320 m</span></div>
+        <div class="row"><span class="ln b">84</span><span class="hd">→ Mendlovo nám.</span><span class="m">7 min</span><span class="nx">+20</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- B -->
+  <div>
+    <div class="ph">
+      <div class="bar">Odjezdy <small>7:41</small></div>
+      <div class="sec">★ Oblíbené</div>
+      <div class="line1"><span class="star">★</span><b>Česká</b><span class="ln t">12</span><span class="m now">2 min</span></div>
+      <div class="line1"><span class="star">★</span><b>Grohova</b><span class="ln tb">25</span><span class="m">5 min</span></div>
+      <div class="sec">V okolí</div>
+      <div class="line1"><span class="d">180 m</span><b>Konečného nám.</b><span class="ln t">1</span><span class="m">3 min</span></div>
+      <div class="line1"><span class="d">320 m</span><b>Úvoz</b><span class="ln b">84</span><span class="m">7 min</span></div>
+      <div class="line1"><span class="d">410 m</span><b>Šumavská</b><span class="ln t">12</span><span class="m">4 min</span></div>
+      <div class="line1"><span class="d">450 m</span><b>Hrnčířská</b><span class="ln t">6</span><span class="m">6 min</span></div>
+      <div class="line1"><span class="d">520 m</span><b>Kounicova</b><span class="ln tb">32</span><span class="m">2 min</span></div>
+      <div class="line1"><span class="d">600 m</span><b>Pionýrská</b><span class="ln b">67</span><span class="m">9 min</span></div>
+      <div style="height:10px"></div>
+    </div>
+  </div>
+
+  <!-- C -->
+  <div>
+    <div class="ph">
+      <div class="bar">Odjezdy <small>7:41</small></div>
+      <div class="map">
+        <div class="rd" style="left:0;right:0;top:80px;height:10px"></div>
+        <div class="rd" style="top:0;bottom:0;left:140px;width:10px"></div>
+        <div class="rd" style="top:0;bottom:0;left:40px;width:6px;transform:skewX(-20deg)"></div>
+        <div class="me" style="left:128px;top:100px"></div>
+        <div class="pin fav" style="left:200px;top:52px"></div>
+        <div class="pin" style="left:70px;top:58px"></div>
+        <div class="pin" style="left:160px;top:130px"></div>
+        <div class="pin fav" style="left:240px;top:110px"></div>
+      </div>
+      <div class="sec">★ Oblíbené</div>
+      <div class="card">
+        <div class="sn"><span><span class="star">★</span> Do školy</span><span class="d">Česká · Grohova</span></div>
+        <div class="row"><span class="ln t">12</span><span class="hd">→ Komárov</span><span class="m now">2 min</span><span class="nx">+9</span></div>
+        <div class="row"><span class="ln tb">25</span><span class="hd">→ Osová</span><span class="m">5 min</span><span class="nx">+13</span></div>
+      </div>
+      <div class="sec">V okolí</div>
+      <div class="card">
+        <div class="sn"><span>Konečného nám.</span><span class="d">180 m</span></div>
+        <div class="row"><span class="ln t">1</span><span class="hd">→ Ečerova</span><span class="m">3 min</span><span class="nx">+8</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="cap" style="max-width:none;margin-top:18px">Barvy: <span class="ln t">šalina</span> <span class="ln tb">trolejbus</span> <span class="ln b">bus</span> · „+9“ = další spoj stejné linky za 9 min · červený čas = jede hned</p>

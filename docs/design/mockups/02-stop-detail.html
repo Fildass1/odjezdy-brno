@@ -1,0 +1,78 @@
+<style>
+  .phones{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+  .ph{width:300px;border:10px solid #1d1d1f;border-radius:34px;background:#f6f6f8;color:#111;font-family:system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+  .bar{background:#c8102e;color:#fff;padding:12px 14px 10px;font-weight:700;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+  .bar .ic{font-weight:400;font-size:13px;display:flex;gap:10px}
+  .sub{background:#c8102e;color:#fff;opacity:.9;font-size:12px;padding:0 14px 10px}
+  .sec{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#777;padding:10px 14px 4px}
+  .card{background:#fff;margin:6px 10px;border-radius:12px;padding:6px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .row{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:13px;border-bottom:1px solid #f0f0f0}
+  .row:last-child{border-bottom:none}
+  .ln{min-width:30px;text-align:center;font-weight:700;color:#fff;border-radius:6px;padding:2px 4px;font-size:12px}
+  .t{background:#d4232b}.tb{background:#1a8f3c}.b{background:#1f5fbf}
+  .hd{flex:1;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .m{font-weight:700;font-size:15px;text-align:right;min-width:44px}
+  .now{color:#d4232b}
+  .times{display:flex;gap:10px;font-size:13px;color:#555}
+  .times b{color:#111;font-size:15px}
+  .live{font-size:10px;color:#1a8f3c}
+  .late{font-size:10px;color:#d97706}
+  .clk{color:#999;font-size:11px;min-width:34px;text-align:right}
+  .cap{font-size:12px;color:#555;margin-top:18px;text-align:center}
+</style>
+
+<h2>Detail zastávky: jak mají být seřazené odjezdy?</h2>
+<p class="subtitle">Po kliknutí na zastávku. Nahoře hvězdička (oblíbená) a tlačítko mapy. Klikni na variantu, která ti sedí víc.</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content"><h3>Po linkách</h3><p>Každá linka + směr = jeden řádek s nejbližšími 3 odjezdy. Rychle najdeš „svoji“ dvanáctku.</p></div>
+  </div>
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content"><h3>Časová tabule po směrech</h3><p>Rozdělené podle směru (nástupiště), uvnitř seřazené podle času jako tabule na zastávce. Hned vidíš, co jede jako první.</p></div>
+  </div>
+</div>
+
+<div class="phones">
+  <div>
+    <div class="ph">
+      <div class="bar">‹ Česká <span class="ic">🗺 ☆</span></div>
+      <div class="sub">190 m · aktualizováno 7:41</div>
+      <div class="sec">Směr Komárov / Mendlovo nám.</div>
+      <div class="card">
+        <div class="row"><span class="ln t">12</span><span class="hd">→ Komárov</span><span class="times"><b class="now">2</b> 9 · 17 min</span></div>
+        <div class="row"><span class="ln t">4</span><span class="hd">→ Náměstí Míru</span><span class="times"><b>5</b> 13 · 21 min</span></div>
+        <div class="row"><span class="ln tb">25</span><span class="hd">→ Osová</span><span class="times"><b>6</b> 16 · 26 min</span></div>
+      </div>
+      <div class="sec">Směr Královo Pole / Obřany</div>
+      <div class="card">
+        <div class="row"><span class="ln t">12</span><span class="hd">→ Technologický park</span><span class="times"><b>3</b> 11 · 19 min</span></div>
+        <div class="row"><span class="ln t">4</span><span class="hd">→ Obřany</span><span class="times"><b>8</b> 16 · 24 min</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="ph">
+      <div class="bar">‹ Česká <span class="ic">🗺 ☆</span></div>
+      <div class="sub">190 m · aktualizováno 7:41</div>
+      <div class="sec">Směr Komárov / Mendlovo nám.</div>
+      <div class="card">
+        <div class="row"><span class="ln t">12</span><span class="hd">→ Komárov <span class="late">+1 zpoždění</span></span><span class="clk">7:43</span><span class="m now">2 min</span></div>
+        <div class="row"><span class="ln t">4</span><span class="hd">→ Náměstí Míru <span class="live">● živě</span></span><span class="clk">7:46</span><span class="m">5 min</span></div>
+        <div class="row"><span class="ln tb">25</span><span class="hd">→ Osová</span><span class="clk">7:47</span><span class="m">6 min</span></div>
+        <div class="row"><span class="ln t">12</span><span class="hd">→ Komárov</span><span class="clk">7:50</span><span class="m">9 min</span></div>
+        <div class="row"><span class="ln t">4</span><span class="hd">→ Náměstí Míru</span><span class="clk">7:54</span><span class="m">13 min</span></div>
+      </div>
+      <div class="sec">Směr Královo Pole / Obřany</div>
+      <div class="card">
+        <div class="row"><span class="ln t">12</span><span class="hd">→ Technologický park</span><span class="clk">7:44</span><span class="m">3 min</span></div>
+        <div class="row"><span class="ln t">4</span><span class="hd">→ Obřany</span><span class="clk">7:49</span><span class="m">8 min</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p class="cap">„● živě“ / „+1 zpoždění“ = čas upravený podle skutečné polohy vozu. Bez značky = čas z jízdního řádu (vůz ještě nevyjel nebo o něm nejsou data).</p>
