@@ -1,0 +1,134 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import Home from '../../../app/index';
+import { useBundle } from '../../data/BundleContext';
+import { useFavourites } from '../../data/favourites';
+import { demoBundle } from '../../dev/demoBundle';
+import { useLocation } from '../useLocation';
+import { useNow } from '../useNow';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('../../data/BundleContext');
+jest.mock('../../data/favourites');
+jest.mock('../useLocation');
+jest.mock('../useNow');
+
+const at = (h: number, m = 0) => {
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d.getTime();
+};
+const SCHOOL = { id: 'c1', name: 'Do školy', platformIds: ['U1073Z1', 'U1121Z1'] };
+
+function setup(opts: {
+  cards?: (typeof SCHOOL)[];
+  now?: number;
+  loc?: ReturnType<typeof useLocation>;
+  status?: 'ready' | 'expired';
+}) {
+  const cards = opts.cards ?? [];
+  jest.mocked(useBundle).mockReturnValue({ bundle: demoBundle, status: opts.status ?? 'ready', refresh: jest.fn() });
+  jest.mocked(useFavourites).mockReturnValue({
+    cards,
+    dispatch: jest.fn(),
+    favouritedIds: new Set(cards.flatMap((c) => c.platformIds)),
+  });
+  jest.mocked(useLocation).mockReturnValue(opts.loc ?? { status: 'denied', coords: null });
+  jest.mocked(useNow).mockReturnValue(opts.now ?? at(8));
+}
+
+beforeEach(() => mockPush.mockClear());
+
+it('renders favourite card "Do školy" with only the favourited platforms, one row per line+direction (AC2)', async () => {
+  setup({ cards: [SCHOOL] });
+  await render(<Home />);
+  expect(screen.getByText(/Do školy/)).toBeTruthy();
+  expect(screen.getAllByText(/Komárov/)).toHaveLength(2); // line 12 at Česká Z1 and Grohova Z1
+  expect(screen.getAllByText(/Osová/)).toHaveLength(2);
+  expect(screen.queryByText(/Technologický park/)).toBeNull(); // other direction not favourited
+  expect(screen.queryByText(/Novolíšeňská/)).toBeNull();
+});
+
+it('shows "(Česká)" platform group hint when a card spans several stops', async () => {
+  setup({ cards: [SCHOOL] });
+  await render(<Home />);
+  expect(screen.getAllByText(/\(Česká\)/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/\(Grohova\)/).length).toBeGreaterThan(0);
+});
+
+it('later-state row shows "další spoj v HH:MM" (AC7)', async () => {
+  setup({ cards: [SCHOOL], now: at(3) });
+  await render(<Home />);
+  expect(screen.getAllByText('další spoj v 5:00').length).toBeGreaterThan(0);
+});
+
+it('soon row shows minutes and +N, with a Czech accessibility label', async () => {
+  setup({ cards: [SCHOOL], now: at(8, 1) });
+  await render(<Home />);
+  expect(screen.getAllByText(/^\d+ min$|^teď$/).length).toBeGreaterThan(0);
+  expect(screen.getAllByLabelText(/^Tramvaj 12 směr Komárov, Česká, (za \d+ min|odjíždí teď)/).length).toBe(1);
+});
+
+it('Nearby lists groups with "178 m" distance (AC3) and hides favourited platforms', async () => {
+  setup({ cards: [SCHOOL], loc: { status: 'granted', coords: { lat: 49.2041 + 0.0018, lon: 16.5946 } } });
+  await render(<Home />);
+  expect(screen.getByText('Konečného nám.')).toBeTruthy();
+  expect(screen.getByText('178 m')).toBeTruthy();
+  // Česká is nearby via platform Z2 only; Z1 departures (line 4 to Náměstí Míru) stay in the favourite card
+  expect(screen.getAllByText(/Náměstí Míru/)).toHaveLength(2);
+});
+
+it('location denied: favourites render and Nearby shows an explanation (AC4)', async () => {
+  setup({ cards: [SCHOOL] });
+  await render(<Home />);
+  expect(screen.getByText(/Do školy/)).toBeTruthy();
+  expect(screen.getByText('Poloha není povolená - zobrazuji jen oblíbené.')).toBeTruthy();
+});
+
+it('shows other location messages', async () => {
+  setup({ loc: { status: 'unavailable', coords: null } });
+  await render(<Home />);
+  expect(screen.getByText('Polohu se nepodařilo zjistit.')).toBeTruthy();
+});
+
+it('shows pending location message', async () => {
+  setup({ loc: { status: 'pending', coords: null } });
+  await render(<Home />);
+  expect(screen.getByText('Zjišťuji polohu…')).toBeTruthy();
+});
+
+it('granted but nothing within 800 m', async () => {
+  setup({ loc: { status: 'granted', coords: { lat: 50, lon: 14 } } });
+  await render(<Home />);
+  expect(screen.getByText('V okolí 800 m není žádná zastávka.')).toBeTruthy();
+});
+
+it('no favourites: shows "Přidej oblíbenou zastávku ☆" above Nearby', async () => {
+  setup({ cards: [], loc: { status: 'granted', coords: { lat: 49.2041, lon: 16.5946 } } });
+  await render(<Home />);
+  expect(screen.getByText('Přidej oblíbenou zastávku ☆')).toBeTruthy();
+});
+
+it('info button navigates to /about (AC12)', async () => {
+  setup({});
+  await render(<Home />);
+  fireEvent.press(screen.getByLabelText('O aplikaci'));
+  expect(mockPush).toHaveBeenCalledWith('/about');
+});
+
+it('tapping a nearby card opens /stop/<group index>', async () => {
+  setup({ loc: { status: 'granted', coords: { lat: 49.2041, lon: 16.5946 } } });
+  await render(<Home />);
+  fireEvent.press(screen.getByLabelText(/^Zastávka Konečného nám\./));
+  expect(mockPush).toHaveBeenCalledWith('/stop/2');
+});
+
+it('expired timetable shows the banner and the clock', async () => {
+  setup({ status: 'expired', now: at(7, 41) });
+  await render(<Home />);
+  expect(screen.getByText('Jízdní řád je zastaralý - připoj se k internetu')).toBeTruthy();
+  expect(screen.getByText('7:41')).toBeTruthy();
+});

@@ -1,0 +1,53 @@
+import { StyleSheet, Text, View } from 'react-native';
+import type { Bundle } from '../../shared/bundle-format';
+import type { Row } from '../engine/rows';
+import { minutesLabel, minutesSpoken, nextAtLabel, plusLabel, vehicleName } from './format';
+import { LineBadge } from './LineBadge';
+
+interface Props { row: Row; bundle: Bundle; now: number; stopHint?: string }
+
+export function DepartureRow({ row, bundle, now, stopHint }: Props) {
+  const route = bundle.routes[row.route];
+  const { first, second } = row;
+  let main = '';
+  let next = '';
+  let spoken: string;
+  let urgent = false;
+  if (!first) {
+    main = 'žádný spoj';
+    spoken = 'žádný spoj v nejbližších hodinách';
+  } else if (row.state === 'later') {
+    main = nextAtLabel(first.expectedMs);
+    spoken = main;
+  } else {
+    main = minutesLabel(first.expectedMs, now);
+    next = plusLabel(second, now);
+    urgent = main === 'teď';
+    const mins = Math.floor((first.expectedMs - now) / 60000);
+    spoken = urgent ? 'odjíždí teď' : `za ${minutesSpoken(mins)}`;
+    if (second) spoken += `, další za ${minutesSpoken(Math.floor((second.expectedMs - now) / 60000))}`;
+  }
+  const label = `${vehicleName(route.type)} ${route.name} směr ${row.headsign}${stopHint ? `, ${stopHint}` : ''}, ${spoken}`;
+  const later = row.state !== 'soon';
+  return (
+    <View style={styles.row} accessible accessibilityLabel={label}>
+      <LineBadge name={route.name} type={route.type} />
+      <Text style={styles.head} numberOfLines={1}>
+        {`→ ${row.headsign}`}
+        {stopHint ? <Text style={styles.hint}>{` (${stopHint})`}</Text> : null}
+      </Text>
+      <Text style={[later ? styles.later : styles.minutes, urgent && styles.now]}>{main}</Text>
+      {next ? <Text style={styles.next}>{next}</Text> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, minHeight: 28 },
+  head: { flex: 1, color: '#333', fontSize: 14 },
+  hint: { color: '#999' },
+  minutes: { fontWeight: '700', fontSize: 16, minWidth: 48, textAlign: 'right', color: '#111' },
+  later: { fontSize: 12, color: '#777', textAlign: 'right', maxWidth: 110 },
+  now: { color: '#d4232b' },
+  next: { color: '#999', fontSize: 12, minWidth: 30, textAlign: 'right' },
+});

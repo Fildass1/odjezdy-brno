@@ -1,19 +1,146 @@
-import { Link } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useCallback, useMemo } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { Bundle } from '../shared/bundle-format';
+import { useBundle } from '@/data/BundleContext';
+import { type FavouriteCard, useFavourites } from '@/data/favourites';
+import { nearbyGroups, type NearbyGroup } from '@/engine/nearby';
+import { clockLabel } from '@/ui/format';
+import { StopCard } from '@/ui/StopCard';
+import { useLocation } from '@/ui/useLocation';
+import { useNow } from '@/ui/useNow';
+
+type Item =
+  | { kind: 'section'; key: string; title: string }
+  | { kind: 'note'; key: string; text: string }
+  | { kind: 'fav'; key: string; card: FavouriteCard; platforms: number[] }
+  | { kind: 'nearby'; key: string; ng: NearbyGroup };
+
+const LOCATION_NOTE = {
+  denied: 'Poloha není povolená - zobrazuji jen oblíbené.',
+  unavailable: 'Polohu se nepodařilo zjistit.',
+  pending: 'Zjišťuji polohu…',
+} as const;
+
+function platformIndexes(bundle: Bundle, ids: string[]): number[] {
+  const byId = new Map(bundle.platforms.map((p, i) => [p.id, i] as const));
+  return ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+}
 
 export default function Home() {
+  const router = useRouter();
+  const now = useNow();
+  const { bundle, status } = useBundle();
+  const { cards, favouritedIds } = useFavourites();
+  const loc = useLocation();
+  const lat = loc.coords?.lat;
+  const lon = loc.coords?.lon;
+
+  const favs = useMemo(
+    () => (bundle ? cards.map((card) => ({ card, platforms: platformIndexes(bundle, card.platformIds) })) : []),
+    [bundle, cards],
+  );
+  const nearby = useMemo(
+    () => (bundle && lat !== undefined && lon !== undefined ? nearbyGroups(bundle, lat, lon, favouritedIds) : []),
+    [bundle, lat, lon, favouritedIds],
+  );
+
+  const items = useMemo<Item[]>(() => {
+    const out: Item[] = [{ kind: 'section', key: 's-fav', title: '★ Oblíbené' }];
+    if (favs.length === 0) out.push({ kind: 'note', key: 'n-nofav', text: 'Přidej oblíbenou zastávku ☆' });
+    for (const f of favs) out.push({ kind: 'fav', key: `f-${f.card.id}`, ...f });
+    out.push({ kind: 'section', key: 's-near', title: 'V okolí' });
+    if (loc.status !== 'granted') out.push({ kind: 'note', key: 'n-loc', text: LOCATION_NOTE[loc.status] });
+    else if (nearby.length === 0) out.push({ kind: 'note', key: 'n-none', text: 'V okolí 800 m není žádná zastávka.' });
+    for (const ng of nearby) out.push({ kind: 'nearby', key: `g-${ng.group}`, ng });
+    return out;
+  }, [favs, nearby, loc.status]);
+
+  const renderItem = useCallback(
+    ({ item }: { item: Item }) => {
+      if (item.kind === 'section') return <Text style={styles.section}>{item.title}</Text>;
+      if (item.kind === 'note') return <Text style={styles.note}>{item.text}</Text>;
+      if (!bundle) return null;
+      if (item.kind === 'fav') {
+        const n = new Set(item.platforms.map((p) => bundle.platforms[p].group)).size;
+        const count = `${n} ${n === 1 ? 'zastávka' : n >= 2 && n <= 4 ? 'zastávky' : 'zastávek'}`;
+        return (
+          <StopCard
+            bundle={bundle}
+            now={now}
+            platforms={item.platforms}
+            title={item.card.name}
+            star
+            right={count}
+            accessibilityTitle={`Oblíbené ${item.card.name}, ${count}. Otevřít detail`}
+            onPress={() => {
+              const first = item.platforms[0];
+              if (first !== undefined) router.push('/stop/' + bundle.platforms[first].group);
+            }}
+          />
+        );
+      }
+      const name = bundle.groups[item.ng.group].name;
+      const dist = `${Math.round(item.ng.distanceM)} m`;
+      return (
+        <StopCard
+          bundle={bundle}
+          now={now}
+          platforms={item.ng.platforms}
+          title={name}
+          right={dist}
+          accessibilityTitle={`Zastávka ${name}, ${dist}. Otevřít detail`}
+          onPress={() => router.push('/stop/' + item.ng.group)}
+        />
+      );
+    },
+    [bundle, now, router],
+  );
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.text}>Přidej oblíbenou zastávku ☆</Text>
-      <Link href="/about" style={styles.link}>
-        O aplikaci
-      </Link>
-    </View>
+    <SafeAreaView style={styles.screen} edges={['top']}>
+      <View style={styles.bar}>
+        <Text style={styles.barTitle} accessibilityRole="header">Odjezdy</Text>
+        <View style={styles.barRight}>
+          <Text style={styles.clock}>{clockLabel(now)}</Text>
+          <Pressable
+            style={styles.info}
+            onPress={() => router.push('/about')}
+            accessibilityRole="button"
+            accessibilityLabel="O aplikaci"
+          >
+            <Text style={styles.infoText}>ⓘ</Text>
+          </Pressable>
+        </View>
+      </View>
+      {status === 'expired' ? (
+        <Text style={styles.banner}>Jízdní řád je zastaralý - připoj se k internetu</Text>
+      ) : null}
+      <FlatList
+        data={items}
+        keyExtractor={(i) => i.key}
+        renderItem={renderItem}
+        extraData={now}
+        contentContainerStyle={styles.list}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
-  text: { fontSize: 18 },
-  link: { fontSize: 16, color: '#1a6fd1' },
+  screen: { flex: 1, backgroundColor: '#f6f6f8' },
+  bar: {
+    backgroundColor: '#c8102e', paddingLeft: 14, paddingRight: 4, flexDirection: 'row',
+    justifyContent: 'space-between', alignItems: 'center', minHeight: 52,
+  },
+  barTitle: { color: '#fff', fontWeight: '700', fontSize: 18 },
+  barRight: { flexDirection: 'row', alignItems: 'center' },
+  clock: { color: '#fff', fontSize: 15, opacity: 0.9 },
+  info: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  infoText: { color: '#fff', fontSize: 22 },
+  banner: { backgroundColor: '#fde8c8', color: '#7a4a00', padding: 10, fontSize: 14, textAlign: 'center' },
+  list: { paddingBottom: 24 },
+  section: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.7, color: '#777', paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
+  note: { fontSize: 14, color: '#555', paddingHorizontal: 14, paddingVertical: 8 },
 });

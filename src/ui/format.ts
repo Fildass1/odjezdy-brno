@@ -24,3 +24,11 @@ export function nextAtLabel(ms: number): string {
 export function plusLabel(second: TimedDeparture | null, nowMs: number): string {
   return second ? `+${Math.floor((second.expectedMs - nowMs) / MIN)}` : '';
 }
+
+/** "1 minutu" / "2 minuty" / "5 minut" for spoken labels. */
+export function minutesSpoken(n: number): string {
+  return `${n} ${n === 1 ? 'minutu' : n >= 2 && n <= 4 ? 'minuty' : 'minut'}`;
+}
+
+const VEHICLE: Record<number, string> = { 0: 'Tramvaj', 3: 'Autobus', 800: 'Trolejbus' };
+export const vehicleName = (type: number): string => VEHICLE[type] ?? 'Linka';
