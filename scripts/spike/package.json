@@ -1,0 +1,1 @@
+{"name":"spike","private":true,"type":"module","dependencies":{"csv-parse":"^7.0.3","fflate":"^0.8.4","gtfs-realtime-bindings":"^2.2.0","tsx":"^4.23.16"}}

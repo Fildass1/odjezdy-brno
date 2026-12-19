@@ -25,3 +25,7 @@ Thumbs.db
 
 # Brainstorm companion
 .superpowers/
+
+# Spike
+.data/
+scripts/spike/node_modules/
