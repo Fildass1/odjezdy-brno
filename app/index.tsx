@@ -59,7 +59,7 @@ export default function Home() {
 
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {
-      if (item.kind === 'section') return <Text style={styles.section}>{item.title}</Text>;
+      if (item.kind === 'section') return <Text style={styles.section} accessibilityRole="header">{item.title}</Text>;
       if (item.kind === 'note') return <Text style={styles.note}>{item.text}</Text>;
       if (!bundle) return null;
       if (item.kind === 'fav') {
@@ -103,7 +103,7 @@ export default function Home() {
       <View style={styles.bar}>
         <Text style={styles.barTitle} accessibilityRole="header">Odjezdy</Text>
         <View style={styles.barRight}>
-          <Text style={styles.clock}>{clockLabel(now)}</Text>
+          <Text style={styles.clock} accessibilityLabel={`Čas ${clockLabel(now)}`}>{clockLabel(now)}</Text>
           <Pressable
             style={styles.info}
             onPress={() => router.push('/about')}

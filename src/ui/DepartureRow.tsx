@@ -14,8 +14,8 @@ export function DepartureRow({ row, bundle, now, stopHint }: Props) {
   let spoken: string;
   let urgent = false;
   if (!first) {
-    main = 'žádný spoj';
-    spoken = 'žádný spoj v nejbližších hodinách';
+    main = 'dnes už nejede';
+    spoken = 'dnes už nejede';
   } else if (row.state === 'later') {
     main = nextAtLabel(first.expectedMs);
     spoken = main;
