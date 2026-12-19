@@ -1,9 +1,10 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
 import { useLocation } from '../useLocation';
 
 jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
+  getForegroundPermissionsAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn(),
   getLastKnownPositionAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
@@ -11,7 +12,10 @@ jest.mock('expo-location', () => ({
 const m = Location as jest.Mocked<typeof Location>;
 const pos = (lat: number, lon: number) => ({ coords: { latitude: lat, longitude: lon } }) as never;
 
-beforeEach(() => jest.resetAllMocks());
+beforeEach(() => {
+  jest.resetAllMocks();
+  m.getForegroundPermissionsAsync.mockResolvedValue({ status: 'undetermined', canAskAgain: true } as never);
+});
 
 describe('useLocation', () => {
   it('is pending, then granted with the fresh fix', async () => {
@@ -50,5 +54,65 @@ describe('useLocation', () => {
     const { result } = await renderHook(() => useLocation());
     await waitFor(() => expect(result.current.coords).toEqual({ lat: 1, lon: 2 }));
     expect(result.current.status).toBe('granted');
+  });
+
+  it('does not re-request an already granted permission', async () => {
+    m.getForegroundPermissionsAsync.mockResolvedValue({ status: 'granted', canAskAgain: true } as never);
+    m.getLastKnownPositionAsync.mockResolvedValue(pos(1, 2));
+    m.getCurrentPositionAsync.mockResolvedValue(pos(1, 2));
+    const { result } = await renderHook(() => useLocation());
+    await waitFor(() => expect(result.current.status).toBe('granted'));
+    expect(m.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('does not ask again when the user blocked it', async () => {
+    m.getForegroundPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: false } as never);
+    const { result } = await renderHook(() => useLocation());
+    await waitFor(() => expect(result.current.status).toBe('denied'));
+    expect(m.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  describe('with a hanging fresh fix', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      m.requestForegroundPermissionsAsync.mockResolvedValue({ status: 'granted' } as never);
+      m.getCurrentPositionAsync.mockReturnValue(new Promise(() => {}) as never);
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('becomes unavailable after 12 s when nothing is cached', async () => {
+      m.getLastKnownPositionAsync.mockResolvedValue(null);
+      const { result } = await renderHook(() => useLocation());
+      expect(result.current.status).toBe('pending');
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(11900);
+      });
+      expect(result.current.status).toBe('pending');
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(200);
+      });
+      expect(result.current.status).toBe('unavailable');
+    });
+
+    it('keeps a cached fix shown after the timeout', async () => {
+      m.getLastKnownPositionAsync.mockResolvedValue(pos(1, 2));
+      const { result } = await renderHook(() => useLocation());
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(13000);
+      });
+      expect(result.current).toEqual({ status: 'granted', coords: { lat: 1, lon: 2 } });
+    });
+
+    it('does not update state or warn when unmounted before it resolves', async () => {
+      m.getLastKnownPositionAsync.mockResolvedValue(null);
+      const err = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const { unmount } = await renderHook(() => useLocation());
+      await unmount();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(13000);
+      });
+      expect(err).not.toHaveBeenCalled();
+      expect(jest.getTimerCount()).toBe(0);
+    });
   });
 });

@@ -6,6 +6,9 @@ export interface LocationState {
   coords: { lat: number; lon: number } | null;
 }
 
+/** A fresh fix that takes longer than this is given up on (status 'unavailable' if nothing cached). */
+const FIX_TIMEOUT_MS = 12000;
+
 const toCoords = (p: Location.LocationObject | null) =>
   p ? { lat: p.coords.latitude, lon: p.coords.longitude } : null;
 
@@ -19,7 +22,10 @@ export function useLocation(): LocationState {
     };
     (async () => {
       try {
-        const perm = await Location.requestForegroundPermissionsAsync();
+        let perm = await Location.getForegroundPermissionsAsync();
+        if (perm.status !== 'granted' && perm.canAskAgain) {
+          perm = await Location.requestForegroundPermissionsAsync();
+        }
         if (perm.status !== 'granted') return set({ status: 'denied', coords: null });
       } catch {
         return set({ status: 'denied', coords: null });
@@ -34,14 +40,22 @@ export function useLocation(): LocationState {
       } catch {
         // fall through to a fresh fix
       }
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        const c = toCoords(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+        const timeout = new Promise<null>((resolve) => {
+          timer = setTimeout(() => resolve(null), FIX_TIMEOUT_MS);
+        });
+        const c = toCoords(
+          await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), timeout]),
+        );
         if (c) {
           got = true;
           set({ status: 'granted', coords: c });
         }
       } catch {
         // keep the cached fix, if any
+      } finally {
+        clearTimeout(timer);
       }
       if (!got) set({ status: 'unavailable', coords: null });
     })();
