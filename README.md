@@ -1,0 +1,12 @@
+# odjezdy-brno
+
+Fast glance at the next tram, trolleybus and bus departures from my favourite and nearby stops in Brno (Android, Expo).
+
+## Docs
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Specs](docs/specs/) - what we build and acceptance criteria
+- [Decisions (ADR)](docs/adr/README.md)
+- [Plans](docs/plans/) - implementation plans
+- [Reviews](docs/reviews/) - adversarial review reports
+- [Changelog](CHANGELOG.md)

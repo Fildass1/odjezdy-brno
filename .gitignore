@@ -1,0 +1,27 @@
+# Agent worktrees
+.worktrees/
+.claude/worktrees/
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+*.log
+
+# Stack-specific entries are appended by the new-project skill
+
+# Brainstorm companion
+.superpowers/
