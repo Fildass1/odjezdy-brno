@@ -62,16 +62,18 @@ change both together.
 | Folder | May import from |
 |---|---|
 | `contracts/` | nothing |
-| `src/engine/` | `contracts/` |
+| `src/engine/` | `contracts/`; no packages |
 | `src/realtime/`, `src/dev/` | `contracts/`, `src/engine/` |
 | `src/data/` | `contracts/`, `src/engine/`, `src/realtime/`, `src/dev/` |
 | `src/ui/` | `contracts/`, `src/engine/` (data arrives through props) |
-| `src/app/` | everything in `src/`; the only place that connects data with components |
+| `src/app/` | `contracts/` and everything in `src/`; the only place that connects data with components |
 | `pipeline/` | `contracts/`, never `src/` (not linted yet, see ADR-0005) |
 
 - A type used on both sides of a boundary is exported by the folder being imported
   (e.g. `DelayMap` belongs to `src/engine/`, `src/realtime/` produces it).
 - Data exchanged between the pipeline and the app is described only in `contracts/`.
+- A component in `src/ui/` declares its own props instead of importing a type from `src/data/` or
+  `src/realtime/`; actions reach it as callbacks.
 - Storage, network and location sit behind a hook or interface, so tests can replace them.
 
 ### Rules the code must keep

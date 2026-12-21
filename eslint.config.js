@@ -31,10 +31,24 @@ module.exports = defineConfig([
       ],
     },
   },
+  // Allow-lists: everything else, packages included, is an error.
   {
-    files: ['src/engine/**', 'contracts/**'],
+    files: ['src/engine/**'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: ['react', 'react-*', 'expo', 'expo-*'] }],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { regex: '^(?!\\./|(\\.\\./)+contracts/)', message: 'src/engine/ may import only itself and contracts/.' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['contracts/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{ regex: '^(?!\\./)', message: 'contracts/ imports nothing.' }] }],
     },
   },
   {
