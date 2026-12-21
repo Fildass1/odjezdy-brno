@@ -31,9 +31,10 @@ function setup(opts: {
   status?: 'ready' | 'expired';
   stale?: boolean;
   favError?: 'load' | 'save' | 'damaged';
+  refresh?: () => void;
 }) {
   const cards = opts.cards ?? [];
-  jest.mocked(useBundle).mockReturnValue({ bundle: cityBundle, status: opts.status ?? 'ready', updateFailed: false, stale: opts.stale ?? false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({ bundle: cityBundle, status: opts.status ?? 'ready', updateFailed: false, stale: opts.stale ?? false, refresh: opts.refresh ?? jest.fn() });
   jest.mocked(useFavourites).mockReturnValue({
     cards,
     dispatch: jest.fn(),
@@ -184,6 +185,17 @@ it('a stale timetable shows a warning, a fresh one does not', async () => {
   setup({});
   await view.rerender(<Home />);
   expect(screen.queryByText(STALE)).toBeNull();
+});
+
+it.each([
+  ['expired', { status: 'expired' }, 'Jízdní řád je zastaralý - připoj se k internetu'],
+  ['stale', { stale: true }, STALE],
+] as const)('tapping the %s banner checks for a new timetable', async (_, opts, text) => {
+  const refresh = jest.fn();
+  setup({ ...opts, refresh });
+  await render(<Home />);
+  await fireEvent.press(screen.getByText(text));
+  expect(refresh).toHaveBeenCalledTimes(1);
 });
 
 it('a collapsed nearby card stays with its stop when a new timetable renumbers the groups', async () => {

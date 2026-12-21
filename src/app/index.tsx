@@ -8,6 +8,7 @@ import { type FavouriteCard, useFavourites } from '@/data/favourites';
 import { arrangeFavourites, nearbyGroups, type NearbyGroup } from '@/engine/nearby';
 import { clockLabel, favouritesNote } from '@/ui/format';
 import { StopCard } from '@/ui/StopCard';
+import { TimetableBanner } from '@/ui/TimetableBanner';
 import { useLocation } from '@/ui/useLocation';
 import { useNow } from '@/ui/useNow';
 
@@ -36,7 +37,7 @@ function platformIndexes(bundle: Bundle, ids: string[]): number[] {
 export default function Home() {
   const router = useRouter();
   const now = useNow();
-  const { bundle, status, stale } = useBundle();
+  const { bundle, status, stale, refresh } = useBundle();
   const { cards, favouritedIds, error } = useFavourites();
   const loc = useLocation();
   const lat = loc.coords?.lat;
@@ -163,10 +164,8 @@ export default function Home() {
           </Pressable>
         </View>
       </View>
-      {status === 'expired' ? (
-        <Text style={styles.banner}>Jízdní řád je zastaralý - připoj se k internetu</Text>
-      ) : null}
-      {stale ? <Text style={styles.banner}>Jízdní řád se dlouho neaktualizoval - časy mohou být neplatné</Text> : null}
+      {status === 'expired' ? <TimetableBanner problem="expired" onRetry={refresh} /> : null}
+      {stale ? <TimetableBanner problem="stale" onRetry={refresh} /> : null}
       <FlatList
         data={items}
         keyExtractor={(i) => i.key}
@@ -189,7 +188,6 @@ const styles = StyleSheet.create({
   clock: { color: '#fff', fontSize: 15, opacity: 0.9 },
   info: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   infoText: { color: '#fff', fontSize: 22 },
-  banner: { backgroundColor: '#fde8c8', color: '#7a4a00', padding: 10, fontSize: 14, textAlign: 'center' },
   list: { paddingBottom: 24 },
   section: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.7, color: '#777', paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },

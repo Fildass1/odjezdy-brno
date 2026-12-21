@@ -11,7 +11,7 @@ flowchart LR
   user([Filip on Android]) --> app[odjezdy-brno app]
   gha[GitHub Actions pipeline] -->|daily: download + validate| gtfs[(KORDIS static GTFS<br/>kordis-jmk.cz/gtfs/gtfs.zip)]
   gha -->|publish compact bundle| host[(GitHub Pages / Releases<br/>public repo)]
-  app -->|on start, if version changed| host
+  app -->|on start and on return, if version changed| host
   app -->|every ~30 s while open| rt[(KORDIS GTFS-RT<br/>vehicle positions)]
 ```
 
@@ -36,7 +36,7 @@ Where things live today. Names are given without links on purpose: search for th
 | `src/engine/` | Pure departure logic: calendar, next departures, rows, applying delays, nearby stops | `departuresAt`, `buildRows`, `buildDetail`, `applyDelay`, `nearbyGroups`, `arrangeFavourites`, `coverage`, `isStale` |
 | `src/realtime/` | *Planned.* Fetch + decode GTFS-RT, estimate delays conservatively | - |
 | `src/data/` | Access to the timetable and favourites. The timetable is stored on the phone and updated from the published bundle; favourites are saved on the phone in their own folder, through the same `FileIo` contract | `useBundle`, `loadLocal`, `checkForUpdate`, `FileIo`, `useFavourites`, `favouritesReducer`, `openFavourites` (two-slot storage) |
-| `src/ui/` | Components, Czech labels, clock and location hooks | `StopCard`, `DepartureRow`, `DetailLineRow`, `AddFavouriteSheet`, `FavouriteEditCard`, `minutesLabel`, `useNow`, `useLocation` |
+| `src/ui/` | Components, Czech labels, clock and location hooks | `StopCard`, `DepartureRow`, `DetailLineRow`, `AddFavouriteSheet`, `FavouriteEditCard`, `TimetableBanner`, `minutesLabel`, `useNow`, `useLocation` |
 | `contracts/` | The data contract between pipeline and app: types and constants only | `timetable.ts`: `Bundle`, `Manifest`, `FORMAT_VERSION` |
 | `pipeline/` | *Planned.* Download, validate and convert GTFS into the bundle. Will have its own package and tests | - |
 | `pipeline/spike/` | Throwaway exploration of the KORDIS feed; delete once the real pipeline replaces it | `inventory.ts`, `rt-check.ts` |

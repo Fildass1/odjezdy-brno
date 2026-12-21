@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { AppState, type AppStateStatus, Text } from 'react-native';
 import { BundleProvider, useBundle } from '@/data/BundleContext';
 import type { FileIo } from '@/data/bundleStore';
 import { addDays, localDate } from '@/engine/time';
@@ -23,7 +23,10 @@ function StaleProbe() {
   const { status, stale } = useBundle();
   return <Text>{`${status}|${stale}`}</Text>;
 }
-const never = (() => new Promise(() => {})) as unknown as typeof fetch;
+/** A request that stays unanswered for the whole test; ended afterwards so that its timeout timer is cleared. */
+const hanging: ((e: Error) => void)[] = [];
+const never = (() => new Promise((_, reject) => hanging.push(reject))) as unknown as typeof fetch;
+afterEach(() => hanging.splice(0).forEach((reject) => reject(new Error('test over'))));
 
 it('serves the stored bundle without waiting for the network (AC1)', async () => {
   await mount(storedIo(bundle('aaa', today())), never);
@@ -83,4 +86,64 @@ it.each([
     </BundleProvider>,
   );
   await shows(text);
+});
+
+describe('checking again when the app returns to the foreground', () => {
+  const MINUTE = 60_000;
+  let now = 0;
+  let listeners: ((s: AppStateStatus) => void)[] = [];
+  beforeEach(() => {
+    now = Date.now();
+    listeners = [];
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, l) => {
+      listeners.push(l as (s: AppStateStatus) => void);
+      return { remove: () => void (listeners = listeners.filter((x) => x !== l)) } as never;
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const appState = (s: AppStateStatus) => act(async () => listeners.forEach((l) => l(s)));
+  const after = async (ms: number) => {
+    now += ms;
+    await appState('active');
+  };
+
+  it('at most once per hour after a successful check, and takes what it finds', async () => {
+    let served = serving(bundle('aaa', today()));
+    const fetchFn = jest.fn((url: string) => served(url));
+    await mount(storedIo(bundle('aaa', today())), fetchFn as unknown as typeof fetch);
+    await shows('ready|aaa|false');
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    served = serving(bundle('bbb', today()));
+    await after(59 * MINUTE);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    await after(MINUTE);
+    await shows('ready|bbb|false');
+  });
+
+  it('retries a failed check after a minute', async () => {
+    const fetchFn = fakeFetch({});
+    await mount(storedIo(bundle('aaa', today())), fetchFn);
+    await shows('ready|aaa|true');
+    await after(MINUTE - 1);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    await after(1);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it('never runs two checks at once, and going to the background does not check', async () => {
+    const fetchFn = jest.fn(never);
+    await mount(storedIo(bundle('aaa', today())), fetchFn);
+    await shows('ready|aaa|false');
+    await after(120 * MINUTE);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    const failing = fakeFetch({});
+    await screen.unmount();
+    await mount(storedIo(bundle('aaa', today())), failing);
+    await shows('ready|aaa|true');
+    now += 120 * MINUTE;
+    await appState('background');
+    expect(failing).toHaveBeenCalledTimes(1);
+  });
 });

@@ -8,6 +8,7 @@ import { buildDetail } from '@/engine/detail';
 import { haversineM } from '@/engine/nearby';
 import { AddFavouriteSheet } from '@/ui/AddFavouriteSheet';
 import { DetailLineRow } from '@/ui/DetailLineRow';
+import { TimetableBanner } from '@/ui/TimetableBanner';
 import { directionLabels } from '@/ui/format';
 import { useLocation } from '@/ui/useLocation';
 import { useNow } from '@/ui/useNow';
@@ -20,7 +21,7 @@ export default function StopDetail() {
   const { platformId } = useLocalSearchParams<{ platformId: string }>();
   const router = useRouter();
   const now = useNow();
-  const { bundle, status } = useBundle();
+  const { bundle, status, refresh } = useBundle();
   const { coords } = useLocation(false); // the main screen is the one that asks for permission
   const { cards, dispatch, favouritedIds } = useFavourites();
   const [adding, setAdding] = useState(false);
@@ -70,9 +71,7 @@ export default function StopDetail() {
         ) : null}
       </View>
       {distance ? <Text style={styles.sub}>{distance}</Text> : null}
-      {status === 'expired' ? (
-        <Text style={styles.banner}>Jízdní řád je zastaralý - připoj se k internetu</Text>
-      ) : null}
+      {status === 'expired' ? <TimetableBanner problem="expired" onRetry={refresh} /> : null}
       <ScrollView contentContainerStyle={styles.list}>
         {!stop ? <Text style={styles.note}>Tato zastávka už v jízdním řádu není.</Text> : null}
         {stop && sections.length === 0 ? <Text style={styles.note}>Z této zastávky nic neodjíždí.</Text> : null}
@@ -120,7 +119,6 @@ const styles = StyleSheet.create({
   icon: { color: '#fff', fontSize: 24 },
   title: { flex: 1, color: '#fff', fontWeight: '700', fontSize: 18 },
   sub: { backgroundColor: '#c8102e', color: '#fff', fontSize: 13, paddingHorizontal: 16, paddingBottom: 10 },
-  banner: { backgroundColor: '#fde8c8', color: '#7a4a00', padding: 10, fontSize: 14, textAlign: 'center' },
   list: { paddingBottom: 24 },
   section: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.7, color: '#777', paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
   card: { backgroundColor: '#fff', marginHorizontal: 10, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, elevation: 1 },

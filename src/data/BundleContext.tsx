@@ -1,10 +1,15 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import type { Bundle } from '../../contracts/timetable';
 import { coverage, isStale } from '../engine/time';
 import { checkForUpdate, type FileIo, loadLocal } from './bundleStore';
 import { fileIo } from './fileIo';
 
 export type BundleStatus = 'loading' | 'ready' | 'missing' | 'expired';
+
+/** Returning to the app checks again only this long after the last check finished. */
+const RECHECK_AFTER_OK_MS = 60 * 60_000;
+const RECHECK_AFTER_FAILURE_MS = 60_000;
 
 interface Store {
   bundle: Bundle | null;
@@ -21,7 +26,7 @@ interface ProviderProps {
   fetchFn?: typeof fetch;
 }
 
-/** Loads the stored timetable once, then checks for a newer one in the background. */
+/** Loads the stored timetable once, then checks for a newer one in the background, also on return to the app. */
 export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: ProviderProps) {
   const [bundle, setBundle] = useState<Bundle | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -29,13 +34,16 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
   const current = useRef<Bundle | null>(null);
   const busy = useRef(true); // until the stored bundle has been read
   const started = useRef(false);
+  const nextCheck = useRef({ at: 0, wait: 0 }); // when the last check finished and how long to leave it
 
   const refresh = useCallback(() => {
     if (busy.current) return;
     busy.current = true;
     setUpdateFailed(false);
+    let wait = RECHECK_AFTER_FAILURE_MS;
     checkForUpdate(io, current.current, fetchFn)
       .then((next) => {
+        wait = RECHECK_AFTER_OK_MS;
         if (!next) return;
         current.current = next;
         setBundle(next);
@@ -43,8 +51,19 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
       .catch(() => setUpdateFailed(true))
       .finally(() => {
         busy.current = false;
+        nextCheck.current = { at: Date.now(), wait };
       });
   }, [io, fetchFn]);
+
+  // Android keeps the app alive for days, so checking on start alone is not enough.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      const { at, wait } = nextCheck.current;
+      // Math.abs: a phone clock moved backwards must not postpone the check.
+      if (state === 'active' && Math.abs(Date.now() - at) >= wait) refresh();
+    });
+    return () => sub.remove();
+  }, [refresh]);
 
   useEffect(() => {
     if (started.current) return;
