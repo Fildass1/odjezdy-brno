@@ -268,3 +268,10 @@ describe('useLocation', () => {
     });
   });
 });
+
+it('with ask = false never shows the permission dialog', async () => {
+  m.getForegroundPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: true } as never);
+  const { result } = await renderHook(() => useLocation(false));
+  await waitFor(() => expect(result.current.status).toBe('denied'));
+  expect(m.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+});

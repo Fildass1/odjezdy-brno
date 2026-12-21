@@ -6,11 +6,10 @@ const expoConfig = require('eslint-config-expo/flat');
 const forbidden = {
   './contracts': ['./src', './tests', './pipeline'],
   './src': ['./pipeline', './tests'],
-  './src/engine': ['./src/app', './src/ui', './src/data', './src/realtime', './src/dev'],
-  './src/realtime': ['./src/app', './src/ui', './src/data', './src/dev'],
+  './src/engine': ['./src/app', './src/ui', './src/data', './src/realtime'],
+  './src/realtime': ['./src/app', './src/ui', './src/data'],
   './src/data': ['./src/app', './src/ui'],
-  './src/ui': ['./src/app', './src/data', './src/realtime', './src/dev'],
-  './src/dev': ['./src/app', './src/ui', './src/data', './src/realtime'],
+  './src/ui': ['./src/app', './src/data', './src/realtime'],
 };
 
 module.exports = defineConfig([

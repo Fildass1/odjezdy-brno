@@ -8,11 +8,24 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ### Added
 - Project scaffold (2026-12-19)
 - Daily timetable bundle from the KORDIS GTFS feed, validated and published on GitHub Pages (2026-12-21)
+- Timetable stored on the phone and updated in the background; first-launch download screen with retry
+  (replaces the built-in demo timetable)
+- Stop detail: all lines of a stop grouped by direction with the next 3 departures (2026-12-21)
+- Warning on the main screen and stop detail when the timetable has not been updated for over three weeks
+- The timetable is checked again on return to the app (at most hourly), and by tapping the old-timetable warning
+- Favourites: add from the stop detail (☆), rename, reorder, delete; saved on the phone. A card says when its
+  platform is gone from the timetable. The built-in demo card is removed, a fresh install starts empty
 
 ### Changed
 - Repository layout: app in `src/`, tests in `tests/`, data contract in `contracts/`; import boundaries checked by lint (2026-12-21)
 
 ### Fixed
+- About shows the version and validity dates of the timetable on the phone
+- A damaged favourites copy is kept aside and reported instead of silently showing an older list
+- Clearing a favourite's name keeps the old name instead of its first letter
+- Android cloud backup of the app data is off, so favourites really stay on the phone
+- Stop detail: "další spoj" for a first departure over an hour away, directions with the same name told apart,
+  a note instead of an empty screen, spoken and shown times agree
 - One row per line and direction, also for short-turn trips (2026-12-21)
 - Tapping a stop in a favourite card with several stops opens that stop
 - Times are always computed in Prague time, whatever zone the phone is set to

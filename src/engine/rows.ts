@@ -20,7 +20,7 @@ const SOON_MS = 60 * 60e3;
 /** Look this far back so a delayed departure scheduled before now is still found. */
 const DELAY_LOOKBACK_MS = 2 * 3600e3;
 
-/** Adds the expected time to a departure, using the trip's delay when one applies to it. */
+/** Adds the trip's delay, if one is known for this run and stop, to a scheduled departure. */
 export function applyDelay(d: Departure, delays?: DelayMap): TimedDeparture {
   const delay = delays?.get(d.trip);
   if (delay && delay.serviceDate === d.serviceDate && d.position >= delay.fromPosition) {

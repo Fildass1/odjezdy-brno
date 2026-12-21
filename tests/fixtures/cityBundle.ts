@@ -1,10 +1,9 @@
 import type { Bundle, Group, Pattern, Platform, Route } from '../../contracts/timetable';
-import { addDays, localDate } from '../engine/time';
+import { addDays, localDate } from '@/engine/time';
 
-// TEMPORARY demo data until the pipeline (Tasks 2a-3) works
 /**
- * Synthetic demo timetable around Brno centre. NOT real data: lines and times are made up. Every line goes on to
- * its headsign beyond the last demo stop, so all positions can be boarded.
+ * Test fixture: a made-up timetable of three stops around Brno centre, valid from yesterday (the screens work
+ * with the real today). Every line goes on to its headsign beyond the last stop, so all positions can be boarded.
  */
 
 const DAYS = 60;
@@ -45,7 +44,7 @@ function starts(headwayMin: number, kind: number, phase: number): number[] {
   return out;
 }
 
-function buildDemoBundle(nowMs: number): Bundle {
+function buildCityBundle(nowMs: number): Bundle {
   const startDate = addDays(localDate(nowMs), -1);
   const [y, m, d] = startDate.split('-').map(Number);
   const masks = ['', '', ''];
@@ -89,7 +88,7 @@ function buildDemoBundle(nowMs: number): Bundle {
       all.sort((a, b) => a.start - b.start || a.service - b.service);
       const tripStart = trips.id.length;
       all.forEach((t, i) => {
-        trips.id.push(`demo-${route}-${dirIdx}-${i}`);
+        trips.id.push(`c-${route}-${dirIdx}-${i}`);
         trips.service.push(t.service);
         trips.start.push(t.start);
       });
@@ -115,7 +114,7 @@ function buildDemoBundle(nowMs: number): Bundle {
 
   return {
     formatVersion: 1,
-    version: 'demo',
+    version: 'city',
     startDate,
     days: DAYS,
     groups,
@@ -127,6 +126,5 @@ function buildDemoBundle(nowMs: number): Bundle {
   };
 }
 
-/** Built once at module load so the demo never expires while the app runs. */
-export const demoBundle: Bundle = buildDemoBundle(Date.now());
-export { buildDemoBundle };
+/** Built once per test file, around the date the tests run. */
+export const cityBundle: Bundle = buildCityBundle(Date.now());

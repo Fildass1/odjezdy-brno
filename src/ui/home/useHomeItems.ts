@@ -1,0 +1,78 @@
+import { useMemo } from 'react';
+import type { Bundle } from '../../../contracts/timetable';
+import { arrangeFavourites, nearbyGroups, type NearbyGroup } from '../../engine/nearby';
+import { favouritesNote } from '../format';
+import type { LocationState } from '../useLocation';
+
+interface Card { id: string; name: string; platformIds: string[] }
+
+/** One entry of the main screen list. */
+export type HomeItem =
+  | { kind: 'section'; key: string; title: string }
+  | { kind: 'note'; key: string; text: string }
+  | { kind: 'fav'; key: string; card: Card; platforms: number[]; changed: boolean; far: boolean }
+  | { kind: 'nearby'; key: string; ng: NearbyGroup };
+
+const LOCATION_NOTE = {
+  denied: 'Poloha není povolená - zobrazuji jen oblíbené.',
+  unavailable: 'Polohu se nepodařilo zjistit.',
+  pending: 'Zjišťuji polohu…',
+} as const;
+
+/** Indices of the saved platforms passengers can still board at; a missing one is reported by the card. */
+function platformIndexes(bundle: Bundle, ids: string[]): number[] {
+  const byId = new Map(bundle.platforms.map((p, i) => [p.id, i] as const));
+  return ids.flatMap((id) => {
+    const i = byId.get(id);
+    return i !== undefined && bundle.platforms[i].stops.length > 0 ? [i] : [];
+  });
+}
+
+interface Input {
+  bundle: Bundle | null;
+  cards: Card[];
+  favouritedIds: ReadonlySet<string>;
+  error: Parameters<typeof favouritesNote>[0] | null;
+  location: LocationState;
+}
+
+/** The main screen list: section headings, notes, favourite cards arranged by location and nearby stops. */
+export function useHomeItems({ bundle, cards, favouritedIds, error, location }: Input): HomeItem[] {
+  const lat = location.coords?.lat;
+  const lon = location.coords?.lon;
+
+  const favs = useMemo(
+    () =>
+      bundle
+        ? cards.map((card) => {
+            const platforms = platformIndexes(bundle, card.platformIds);
+            return { card, platforms, changed: platforms.length < card.platformIds.length };
+          })
+        : [],
+    [bundle, cards],
+  );
+  const arranged = useMemo(() => {
+    if (!bundle) return [];
+    const coords = lat !== undefined && lon !== undefined ? { lat, lon } : null;
+    return arrangeFavourites(bundle, favs.map((f) => f.platforms), coords).map(({ index, far }) => ({ ...favs[index], far }));
+  }, [bundle, favs, lat, lon]);
+  const nearby = useMemo(
+    () => (bundle && lat !== undefined && lon !== undefined ? nearbyGroups(bundle, lat, lon, favouritedIds) : []),
+    [bundle, lat, lon, favouritedIds],
+  );
+
+  return useMemo<HomeItem[]>(() => {
+    const out: HomeItem[] = [{ kind: 'section', key: 's-fav', title: '★ Oblíbené' }];
+    if (error) out.push({ kind: 'note', key: 'n-faverr', text: favouritesNote(error) });
+    if (favs.length === 0 && error !== 'load') out.push({ kind: 'note', key: 'n-nofav', text: 'Přidej oblíbenou zastávku ☆' });
+    for (const f of arranged) out.push({ kind: 'fav', key: `f-${f.card.id}`, ...f });
+    out.push({ kind: 'section', key: 's-near', title: 'V okolí' });
+    if (location.status !== 'granted') out.push({ kind: 'note', key: 'n-loc', text: LOCATION_NOTE[location.status] });
+    else if (nearby.length === 0) out.push({ kind: 'note', key: 'n-none', text: 'V okolí 800 m není žádná zastávka.' });
+    // Keyed by a platform id: group indexes change between timetables, and the key holds the collapsed state.
+    for (const ng of nearby) {
+      out.push({ kind: 'nearby', key: `g-${bundle!.platforms[bundle!.groups[ng.group].platforms[0]].id}`, ng });
+    }
+    return out;
+  }, [bundle, favs, arranged, nearby, location.status, error]);
+}

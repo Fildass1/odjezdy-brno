@@ -1,5 +1,5 @@
-import { addDays, coverage, dayIndex, localDate, pragueClock, serviceDayStartMs } from '@/engine/time';
-import { bundleFrom } from './fixture';
+import { addDays, coverage, dayIndex, isStale, localDate, pragueClock, serviceDayStartMs } from '@/engine/time';
+import { at, bundleFrom } from './fixture';
 
 describe('time', () => {
   it('service day starts at local noon minus 12 h (DST start)', () => {
@@ -44,5 +44,22 @@ describe('time', () => {
     };
     for (let ms = Date.parse('2026-01-01T00:30:00Z'); ms < Date.parse('2030-01-01T00:00:00Z'); ms += 13 * 3600e3) check(ms);
     for (const t of ['2026-03-29T00:59:00Z', '2026-03-29T01:00:00Z', '2026-10-25T00:59:00Z', '2026-10-25T01:00:00Z']) check(Date.parse(t));
+  });
+});
+
+describe('isStale', () => {
+  const b = bundleFrom('2026-12-01', 60);
+
+  it('is false up to 21 days after the start date', () => {
+    expect(isStale(b, at('2026-12-01', '12:00'))).toBe(false);
+    expect(isStale(b, at('2026-12-22', '23:59'))).toBe(false);
+  });
+
+  it('is true from the 22nd day, counted in Prague time', () => {
+    expect(isStale(b, at('2026-12-23', '00:00'))).toBe(true);
+  });
+
+  it('is false before the start date', () => {
+    expect(isStale(b, at('2026-11-01', '12:00'))).toBe(false);
   });
 });

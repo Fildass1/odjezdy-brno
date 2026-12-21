@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import Home from '@/app/index';
 import { useBundle } from '@/data/BundleContext';
 import { useFavourites } from '@/data/favourites';
-import { demoBundle } from '@/dev/demoBundle';
+import { cityBundle } from '../fixtures/cityBundle';
 import { at as prague } from '../engine/fixture';
 import { buildRows } from '@/engine/rows';
 import { localDate } from '@/engine/time';
@@ -29,13 +29,19 @@ function setup(opts: {
   now?: number;
   loc?: ReturnType<typeof useLocation>;
   status?: 'ready' | 'expired';
+  stale?: boolean;
+  favError?: 'load' | 'save' | 'damaged' | 'outdated';
+  refresh?: () => void;
 }) {
   const cards = opts.cards ?? [];
-  jest.mocked(useBundle).mockReturnValue({ bundle: demoBundle, status: opts.status ?? 'ready', refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({ bundle: cityBundle, status: opts.status ?? 'ready', updateFailed: false, stale: opts.stale ?? false, refresh: opts.refresh ?? jest.fn() });
   jest.mocked(useFavourites).mockReturnValue({
     cards,
     dispatch: jest.fn(),
     favouritedIds: new Set(cards.flatMap((c) => c.platformIds)),
+    loaded: true,
+    flush: jest.fn(),
+    error: opts.favError ?? null,
   });
   jest.mocked(useLocation).mockReturnValue(opts.loc ?? { status: 'denied', coords: null });
   jest.mocked(useNow).mockReturnValue(opts.now ?? at(8));
@@ -59,8 +65,8 @@ it('multi-stop favourite card lists one stop after the other, soonest first with
   await render(<Home />);
   // Expected rows come from the engine per platform, independent of how the card groups them.
   const expected = [['Česká', 'U1073Z1'], ['Grohova', 'U1121Z1']].map(([stop, id]) => {
-    const rows = buildRows(demoBundle, [demoBundle.platforms.findIndex((p) => p.id === id)], now);
-    return [stop, ...rows.flatMap((r) => [demoBundle.routes[r.route].name, `→ ${r.headsign}`, minutesLabel(r.first!.expectedMs, now)])];
+    const rows = buildRows(cityBundle, [cityBundle.platforms.findIndex((p) => p.id === id)], now);
+    return [stop, ...rows.flatMap((r) => [cityBundle.routes[r.route].name, `→ ${r.headsign}`, minutesLabel(r.first!.expectedMs, now)])];
   });
   expect(expected[0].slice(1)).not.toEqual(expected[1].slice(1)); // the two stops must differ for this to prove anything
   const shown = screen
@@ -142,25 +148,25 @@ it('info button navigates to /about (AC12)', async () => {
   expect(mockPush).toHaveBeenCalledWith('/about');
 });
 
-it('tapping a nearby card opens /stop/<group index>', async () => {
+it('tapping a nearby card opens /stop/<platform id>', async () => {
   setup({ loc: { status: 'granted', coords: { lat: 49.2041, lon: 16.5946 } } });
   await render(<Home />);
   await fireEvent.press(screen.getByLabelText(/^Zastávka Konečného nám\./));
-  expect(mockPush).toHaveBeenCalledWith('/stop/2');
+  expect(mockPush).toHaveBeenCalledWith('/stop/U1262Z1');
 });
 
 it('in a card with several stops, tapping a stop opens that stop', async () => {
   setup({ cards: [SCHOOL], now: at(8, 1) });
   await render(<Home />);
   await fireEvent.press(screen.getByText('Grohova'));
-  expect(mockPush).toHaveBeenLastCalledWith('/stop/1');
+  expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');
   const rows = screen.getAllByText('→ Osová'); // Česká first, then Grohova
   await fireEvent.press(rows[1]);
-  expect(mockPush).toHaveBeenLastCalledWith('/stop/1');
+  expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');
   await fireEvent.press(rows[0]);
-  expect(mockPush).toHaveBeenLastCalledWith('/stop/0');
+  expect(mockPush).toHaveBeenLastCalledWith('/stop/U1073Z1');
   await fireEvent.press(screen.getByLabelText('Grohova. Otevřít detail'));
-  expect(mockPush).toHaveBeenLastCalledWith('/stop/1');
+  expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');
 });
 
 it('expired timetable shows the banner and the clock', async () => {
@@ -168,6 +174,88 @@ it('expired timetable shows the banner and the clock', async () => {
   await render(<Home />);
   expect(screen.getByText('Jízdní řád je zastaralý - připoj se k internetu')).toBeTruthy();
   expect(screen.getByText('7:41')).toBeTruthy();
+});
+
+const STALE = 'Jízdní řád se dlouho neaktualizoval - časy mohou být neplatné';
+
+it('a stale timetable shows a warning, a fresh one does not', async () => {
+  setup({ stale: true });
+  const view = await render(<Home />);
+  expect(screen.getByText(STALE)).toBeTruthy();
+  setup({});
+  await view.rerender(<Home />);
+  expect(screen.queryByText(STALE)).toBeNull();
+});
+
+it.each([
+  ['expired', { status: 'expired' }, 'Jízdní řád je zastaralý - připoj se k internetu'],
+  ['stale', { stale: true }, STALE],
+] as const)('tapping the %s banner checks for a new timetable', async (_, opts, text) => {
+  const refresh = jest.fn();
+  setup({ ...opts, refresh });
+  await render(<Home />);
+  await fireEvent.press(screen.getByText(text));
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+it('a collapsed nearby card stays with its stop when a new timetable renumbers the groups', async () => {
+  const loc = { status: 'granted' as const, coords: { lat: 49.2041, lon: 16.5946 } };
+  setup({ loc });
+  const view = await render(<Home />);
+  await fireEvent.press(screen.getByLabelText('Sbalit Konečného nám.'));
+  const swapped = structuredClone(cityBundle);
+  swapped.groups.reverse();
+  swapped.platforms.forEach((p) => (p.group = swapped.groups.length - 1 - p.group));
+  jest.mocked(useBundle).mockReturnValue({ bundle: swapped, status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  await view.rerender(<Home />);
+  expect(screen.getByLabelText('Rozbalit Konečného nám.')).toBeTruthy();
+});
+
+it('a favourite platform id missing from the bundle shows "zastávka se změnila - uprav oblíbenou"', async () => {
+  setup({ cards: [{ ...SCHOOL, platformIds: ['U1073Z1', 'U999Z1'] }] });
+  await render(<Home />);
+  expect(screen.getAllByText(/^→ /).length).toBeGreaterThan(0); // the platform that still exists is shown
+  await fireEvent.press(screen.getByText('zastávka se změnila - uprav oblíbenou'));
+  expect(mockPush).toHaveBeenCalledWith('/favourites');
+});
+
+it('a platform that became arrivals-only counts as changed, also on a collapsed card', async () => {
+  const bundle = structuredClone(cityBundle);
+  bundle.platforms.find((p) => p.id === 'U1073Z1')!.stops = [];
+  setup({ cards: [{ ...SCHOOL, platformIds: ['U1073Z1'] }] });
+  jest.mocked(useBundle).mockReturnValue({ bundle, status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  await render(<Home />);
+  expect(screen.getByText('zastávka se změnila - uprav oblíbenou')).toBeTruthy();
+  expect(screen.queryByText(/0 zastávek/)).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Sbalit Do školy'));
+  expect(screen.getByText('zastávka se změnila - uprav oblíbenou')).toBeTruthy();
+});
+
+it('an unchanged card shows no such notice', async () => {
+  setup({ cards: [SCHOOL] });
+  await render(<Home />);
+  expect(screen.queryByText('zastávka se změnila - uprav oblíbenou')).toBeNull();
+});
+
+it('"Upravit" opens the favourites editor, only when there is something to edit', async () => {
+  setup({ cards: [SCHOOL] });
+  const view = await render(<Home />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Upravit oblíbené' }));
+  expect(mockPush).toHaveBeenCalledWith('/favourites');
+  setup({ cards: [] });
+  await view.rerender(<Home />);
+  expect(screen.queryByRole('button', { name: 'Upravit oblíbené' })).toBeNull();
+});
+
+it.each([
+  ['load', 'Oblíbené se nepodařilo načíst - změny se neuloží.'],
+  ['save', 'Oblíbené se nepodařilo uložit.'],
+  ['damaged', 'Uložené oblíbené byly poškozené a nešly načíst.'],
+  ['outdated', 'Část uložených oblíbených byla poškozená - poslední změna může chybět.'],
+] as const)('says when something is wrong with the favourites (%s)', async (favError, text) => {
+  setup({ favError });
+  await render(<Home />);
+  expect(screen.getByText(text)).toBeTruthy();
 });
 
 describe('favourites follow location (AC13)', () => {
@@ -182,7 +270,7 @@ describe('favourites follow location (AC13)', () => {
     expect(headers()).toEqual(['Do školy', 'Ze školy']);
     const rowCount = () => screen.getAllByText(/^→ /).length;
     const closed = rowCount(); // rows of "Do školy" and of the nearby section
-    const farRows = buildRows(demoBundle, [demoBundle.platforms.findIndex((p) => p.id === 'U1073Z2')], at(8)).length;
+    const farRows = buildRows(cityBundle, [cityBundle.platforms.findIndex((p) => p.id === 'U1073Z2')], at(8)).length;
     expect(farRows).toBeGreaterThan(0);
     await fireEvent.press(screen.getByLabelText(/^Oblíbené Ze školy/));
     expect(rowCount()).toBe(closed + farRows);

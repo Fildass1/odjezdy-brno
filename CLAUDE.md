@@ -35,6 +35,9 @@ Spec: `docs/specs/2026-12-19-mvp.md`. **Speed through minimal data** is the guid
 - **Before adding or moving a file, or changing how modules depend on each other, read
   `docs/ARCHITECTURE.md` section 3** (code map, boundaries, where to change what) and update it in
   the same commit when it stops being true.
+- Screens and larger components only compose named parts (like `RootLayout`): data preparation lives in hooks,
+  pieces of UI in their own components, styles next to the part that uses them. Parts and hooks live in `src/ui/`
+  (never in `src/app/`, where every file is a route). Do not split trivial components just to split.
 - Every exported function, component or hook has a short English comment above it saying what it
   does (not how).
 - Import alias `@/` -> `src/` (tsconfig paths + jest moduleNameMapper).

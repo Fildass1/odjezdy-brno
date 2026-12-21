@@ -59,3 +59,14 @@ export function coverage(b: Bundle, nowMs: number): 'ok' | 'expired' {
   const idx = dayIndex(b, localDate(nowMs));
   return idx < 0 || idx >= b.days ? 'expired' : 'ok';
 }
+
+/**
+ * Publishing keeps `startDate` at most about two weeks old, so an older one means the timetable is no longer
+ * being updated, although its days may still cover today.
+ */
+const STALE_AFTER_DAYS = 21;
+
+/** True when the bundle started more than STALE_AFTER_DAYS days before today (Prague). */
+export function isStale(b: Bundle, nowMs: number): boolean {
+  return dayIndex(b, localDate(nowMs)) > STALE_AFTER_DAYS;
+}

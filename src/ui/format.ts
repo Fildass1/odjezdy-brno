@@ -16,15 +16,60 @@ export function clockLabel(ms: number): string {
   return `${hours}:${String(minutes).padStart(2, '0')}`;
 }
 
-/** Czech "next departure at H:MM" text. */
+/** "další spoj v|ve H:MM" for a departure more than an hour away. */
 export function nextAtLabel(ms: number): string {
   const prep = VE_HOURS.has(pragueClock(ms).hours) ? 've' : 'v';
   return `další spoj ${prep} ${clockLabel(ms)}`;
 }
 
+/** "2026-12-05" -> "5. 12. 2026". */
+export function dateLabel(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return `${day}. ${month}. ${year}`;
+}
+
 /** "+N" = whole minutes from now to the second departure; "" if there is none. */
 export function plusLabel(second: TimedDeparture | null, nowMs: number): string {
   return second ? `+${Math.floor((second.expectedMs - nowMs) / MIN)}` : '';
+}
+
+/**
+ * Next departures on one line: "2 · 9 · 17 min". Those more than 60 minutes away are clock times
+ * ("5 · 60 min · 9:30"), so the list never reads like "1452 min".
+ */
+export function timesLabel(times: number[], nowMs: number): string {
+  const soon = times.filter((t) => t - nowMs <= 60 * MIN).map((t) => Math.floor((t - nowMs) / MIN));
+  const numbers = soon.map((m) => (m < 1 ? 'teď' : String(m))).join(' · ');
+  const minutes = soon.some((m) => m >= 1) ? `${numbers} min` : numbers;
+  const clocks = times.slice(soon.length).map(clockLabel);
+  return [minutes, ...clocks].filter(Boolean).join(' · ');
+}
+
+/**
+ * Direction names of one stop's platforms. Identical ones get the platform number from the id ("U1Z3" -> 3), or
+ * the whole id when that number repeats too.
+ */
+export function directionLabels(platforms: { id: string; dir: string }[]): string[] {
+  const number = (id: string) => /Z(\w+)$/.exec(id)?.[1];
+  return platforms.map(({ id, dir }) => {
+    const same = platforms.filter((p) => p.dir === dir);
+    if (same.length === 1) return dir;
+    const n = number(id);
+    const unique = n !== undefined && same.filter((p) => number(p.id) === n).length === 1;
+    return `${dir} (nástupiště ${unique ? n : id})`;
+  });
+}
+
+const FAVOURITES_NOTE = {
+  load: 'Oblíbené se nepodařilo načíst - změny se neuloží.',
+  save: 'Oblíbené se nepodařilo uložit.',
+  damaged: 'Uložené oblíbené byly poškozené a nešly načíst.',
+  outdated: 'Část uložených oblíbených byla poškozená - poslední změna může chybět.',
+};
+
+/** What to tell the user when something is wrong with the stored favourites. */
+export function favouritesNote(problem: keyof typeof FAVOURITES_NOTE): string {
+  return FAVOURITES_NOTE[problem];
 }
 
 /** "1 minutu" / "2 minuty" / "5 minut" for spoken labels. */

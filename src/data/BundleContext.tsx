@@ -1,11 +1,119 @@
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import type { Bundle } from '../../contracts/timetable';
-import { demoBundle } from '../dev/demoBundle';
-import { coverage } from '../engine/time';
+import { coverage, isStale } from '../engine/time';
+import { checkForUpdate, type FileIo, loadLocal } from './bundleStore';
+import { fileIo } from './fileIo';
 
 export type BundleStatus = 'loading' | 'ready' | 'missing' | 'expired';
 
-// TEMPORARY until Task 6 (bundle store): always the synthetic demo bundle. Task 6 swaps the implementation only.
-export function useBundle(): { bundle: Bundle | null; status: BundleStatus; refresh(): void } {
-  const status: BundleStatus = coverage(demoBundle, Date.now()) === 'expired' ? 'expired' : 'ready';
-  return { bundle: demoBundle, status, refresh: () => {} };
+/** Returning to the app checks again only this long after the last check finished. */
+const RECHECK_AFTER_OK_MS = 60 * 60_000;
+const RECHECK_AFTER_FAILURE_MS = 60_000;
+
+interface Store {
+  bundle: Bundle | null;
+  loaded: boolean;
+  updateFailed: boolean;
+  refresh(): void;
+}
+
+const BundleStoreContext = createContext<Store>({ bundle: null, loaded: false, updateFailed: false, refresh: () => {} });
+
+interface ProviderProps {
+  children: ReactNode;
+  io?: FileIo;
+  fetchFn?: typeof fetch;
+}
+
+/** Loads the stored timetable once, then checks for a newer one in the background, also on return to the app. */
+export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: ProviderProps) {
+  const [bundle, setBundle] = useState<Bundle | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [updateFailed, setUpdateFailed] = useState(false);
+  const current = useRef<Bundle | null>(null);
+  const busy = useRef(true); // until the stored bundle has been read
+  const started = useRef(false);
+  const nextCheck = useRef({ at: 0, wait: 0 }); // when the last check finished and how long to leave it
+
+  const refresh = useCallback(() => {
+    if (busy.current) return;
+    busy.current = true;
+    setUpdateFailed(false);
+    let wait = RECHECK_AFTER_FAILURE_MS;
+    checkForUpdate(io, current.current, fetchFn)
+      .then((next) => {
+        wait = RECHECK_AFTER_OK_MS;
+        if (!next) return;
+        current.current = next;
+        setBundle(next);
+      })
+      .catch((e: unknown) => {
+        console.warn('[odjezdy] timetable update failed', e);
+        setUpdateFailed(true);
+      })
+      .finally(() => {
+        busy.current = false;
+        nextCheck.current = { at: Date.now(), wait };
+      });
+  }, [io, fetchFn]);
+
+  // Android keeps the app alive for days, so checking on start alone is not enough.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      const { at, wait } = nextCheck.current;
+      // Math.abs: a phone clock moved backwards must not postpone the check.
+      if (state === 'active' && Math.abs(Date.now() - at) >= wait) refresh();
+    });
+    return () => sub.remove();
+  }, [refresh]);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    loadLocal(io)
+      .catch((e: unknown) => {
+        console.warn('[odjezdy] reading the stored timetable failed', e);
+        return null;
+      })
+      .then((stored) => {
+        current.current = stored;
+        setBundle(stored);
+        setLoaded(true);
+        busy.current = false;
+        refresh();
+      });
+  }, [io, refresh]);
+
+  return <BundleStoreContext value={{ bundle, loaded, updateFailed, refresh }}>{children}</BundleStoreContext>;
+}
+
+/** Depends on today's date, so it is worked out on every render, never stored. */
+function statusOf(bundle: Bundle | null, loaded: boolean): BundleStatus {
+  if (!loaded) return 'loading';
+  if (!bundle) return 'missing';
+  return coverage(bundle, Date.now()) === 'expired' ? 'expired' : 'ready';
+}
+
+/** Date-dependent like the status. An expired timetable has its own, stronger notice. */
+function staleOf(bundle: Bundle | null, status: BundleStatus): boolean {
+  return status === 'ready' && bundle !== null && isStale(bundle, Date.now());
+}
+
+/**
+ * The timetable on the phone. `stale`: not expired, but so old that updating has evidently stopped working.
+ * `updateFailed`: the last update attempt threw; `refresh` tries again.
+ */
+export function useBundle(): {
+  bundle: Bundle | null;
+  status: BundleStatus;
+  stale: boolean;
+  updateFailed: boolean;
+  refresh(): void;
+} {
+  'use no memo'; // the React Compiler must not cache the date-dependent status
+  const { bundle, loaded, updateFailed, refresh } = useContext(BundleStoreContext);
+  const status = statusOf(bundle, loaded);
+  const stale = staleOf(bundle, status);
+  return { bundle, status, stale, updateFailed, refresh };
 }
