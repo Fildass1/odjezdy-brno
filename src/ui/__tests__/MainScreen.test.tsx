@@ -197,6 +197,7 @@ describe('favourites follow location (AC13)', () => {
     setup({ cards: [FROM, TO] });
     await render(<Home />);
     expect(headers()).toEqual(['Ze školy', 'Do školy']);
-    expect(screen.getAllByText(/Technologický park/).length).toBeGreaterThan(0);
+    expect(screen.getByLabelText('Sbalit Ze školy')).toBeTruthy();
+    expect(screen.getByLabelText('Sbalit Do školy')).toBeTruthy();
   });
 });

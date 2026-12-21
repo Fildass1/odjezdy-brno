@@ -13,8 +13,7 @@ const FIX_TIMEOUT_MS = 12000;
 /** A position older than this is not trusted after coming back to the app. */
 const MAX_AGE_MS = 300000;
 
-const toCoords = (p: Location.LocationObject | null) =>
-  p ? { lat: p.coords.latitude, lon: p.coords.longitude } : null;
+const toCoords = (p: Location.LocationObject) => ({ lat: p.coords.latitude, lon: p.coords.longitude });
 
 /**
  * Foreground location, looked up on mount and on every return to the app: fast cached fix first, then a
@@ -25,62 +24,58 @@ export function useLocation(): LocationState {
   useEffect(() => {
     let cancelled = false;
     let running = false; // the permission dialog itself also sends the app to the background and back
-    let fixedAt = -Infinity;
-    const set = (s: LocationState) => {
-      if (!cancelled) setState(s);
+    let fixedAt = -Infinity; // when the position now shown was measured
+    const set = (next: LocationState) => {
+      if (!cancelled) setState(next);
     };
-    const lookUp = async () => {
+    const tooOld = () => Date.now() - fixedAt > MAX_AGE_MS;
+    const show = (p: Location.LocationObject, measuredAt: number) => {
+      fixedAt = measuredAt;
+      set({ status: 'granted', coords: toCoords(p) });
+    };
+    const lookUp = async (mayAsk: boolean) => {
       try {
         let perm = await Location.getForegroundPermissionsAsync();
-        if (perm.status !== 'granted' && perm.canAskAgain) {
+        if (mayAsk && perm.status !== 'granted' && perm.canAskAgain) {
           perm = await Location.requestForegroundPermissionsAsync();
         }
         if (perm.status !== 'granted') return set({ status: 'denied', coords: null });
       } catch {
         return set({ status: 'denied', coords: null });
       }
-      let got = false;
       try {
-        const c = toCoords(await Location.getLastKnownPositionAsync({ maxAge: MAX_AGE_MS }));
-        if (c) {
-          got = true;
-          fixedAt = Date.now();
-          set({ status: 'granted', coords: c });
-        } else if (Date.now() - fixedAt > MAX_AGE_MS) {
-          set({ status: 'pending', coords: null });
-        }
+        const p = await Location.getLastKnownPositionAsync({ maxAge: MAX_AGE_MS });
+        if (p && p.timestamp > fixedAt) show(p, p.timestamp);
       } catch {
         // fall through to a fresh fix
       }
+      if (tooOld()) set({ status: 'pending', coords: null });
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         const timeout = new Promise<null>((resolve) => {
           timer = setTimeout(() => resolve(null), FIX_TIMEOUT_MS);
         });
-        const c = toCoords(
-          await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), timeout]),
-        );
-        if (c) {
-          got = true;
-          fixedAt = Date.now();
-          set({ status: 'granted', coords: c });
-        }
+        const p = await Promise.race([
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+          timeout,
+        ]);
+        if (p) show(p, Date.now());
       } catch {
-        // keep the cached fix, if any
+        // keep the position shown, if it is recent enough
       } finally {
         clearTimeout(timer);
       }
-      if (!got) set({ status: 'unavailable', coords: null });
+      if (tooOld()) set({ status: 'unavailable', coords: null });
     };
-    const run = async () => {
+    const run = async (mayAsk: boolean) => {
       if (running) return;
       running = true;
-      await lookUp();
+      await lookUp(mayAsk);
       running = false;
     };
-    void run();
+    void run(true);
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') void run();
+      if (s === 'active') void run(false); // never pop the permission dialog just for coming back
     });
     return () => {
       cancelled = true;

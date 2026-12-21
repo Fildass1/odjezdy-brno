@@ -11,7 +11,8 @@ jest.mock('expo-location', () => ({
   getCurrentPositionAsync: jest.fn(),
 }));
 const m = Location as jest.Mocked<typeof Location>;
-const pos = (lat: number, lon: number) => ({ coords: { latitude: lat, longitude: lon } }) as never;
+const pos = (lat: number, lon: number, ageMs = 0) =>
+  ({ coords: { latitude: lat, longitude: lon }, timestamp: Date.now() - ageMs }) as never;
 
 let emit: (s: AppStateStatus) => void;
 beforeEach(() => {
@@ -105,6 +106,53 @@ describe('useLocation', () => {
       await act(async () => emit('active'));
       expect(result.current).toEqual({ status: 'pending', coords: null });
       clock.mockRestore();
+    });
+
+    it('drops an old position even when reading the cached one fails', async () => {
+      const { result } = await renderHook(() => useLocation());
+      await waitFor(() => expect(result.current.status).toBe('granted'));
+      const later = Date.now() + 301000;
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(later);
+      m.getLastKnownPositionAsync.mockRejectedValue(new Error('x'));
+      m.getCurrentPositionAsync.mockReturnValue(new Promise(() => {}) as never);
+      await act(async () => emit('active'));
+      expect(result.current.status).toBe('pending');
+      clock.mockRestore();
+    });
+
+    it('counts the age of a cached position from when it was measured', async () => {
+      m.getLastKnownPositionAsync.mockResolvedValue(pos(1, 2, 240000));
+      m.getCurrentPositionAsync.mockRejectedValue(new Error('x'));
+      const { result } = await renderHook(() => useLocation());
+      await waitFor(() => expect(result.current.status).toBe('granted'));
+      const later = Date.now() + 120000; // measured 6 min ago by now
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(later);
+      m.getLastKnownPositionAsync.mockResolvedValue(null);
+      m.getCurrentPositionAsync.mockReturnValue(new Promise(() => {}) as never);
+      await act(async () => emit('active'));
+      expect(result.current.status).toBe('pending');
+      clock.mockRestore();
+    });
+
+    it('keeps a recent position when the new fix fails', async () => {
+      const { result } = await renderHook(() => useLocation());
+      await waitFor(() => expect(result.current.status).toBe('granted'));
+      m.getCurrentPositionAsync.mockRejectedValue(new Error('indoors'));
+      await act(async () => emit('active'));
+      expect(m.getCurrentPositionAsync).toHaveBeenCalledTimes(2);
+      expect(result.current).toEqual({ status: 'granted', coords: { lat: 1, lon: 2 } });
+    });
+
+    it('asks for permission only on start, but notices it was granted in settings', async () => {
+      m.getForegroundPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: true } as never);
+      m.requestForegroundPermissionsAsync.mockResolvedValue({ status: 'denied', canAskAgain: true } as never);
+      const { result } = await renderHook(() => useLocation());
+      await waitFor(() => expect(result.current.status).toBe('denied'));
+      await act(async () => emit('active'));
+      expect(m.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
+      m.getForegroundPermissionsAsync.mockResolvedValue({ status: 'granted', canAskAgain: true } as never);
+      await act(async () => emit('active'));
+      expect(result.current.status).toBe('granted');
     });
 
     it('does not start a second lookup while one is running', async () => {
