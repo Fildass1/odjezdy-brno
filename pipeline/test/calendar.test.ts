@@ -53,6 +53,29 @@ describe('expandServices', () => {
     expect(() => expandServices([], [exception('X', '20261220', '3')], '2026-12-19', 3)).toThrow(/exception_type.*X/);
   });
 
+  it.each(['monday', 'sunday', 'start_date', 'end_date'])('names the service whose %s column is missing', (column) => {
+    const row = service('BAD', {});
+    delete row[column];
+    expect(() => expandServices([row], [], '2026-12-19', 3)).toThrow(new RegExp(`BAD.*${column}`));
+  });
+
+  it('rejects a calendar row without service_id', () => {
+    const row = service('', {});
+    expect(() => expandServices([row], [], '2026-12-19', 3)).toThrow(/service_id/);
+  });
+
+  it.each(['2026-12-01', '2026121', '20261301', '20260230', ''])('names the service with the malformed date "%s"', (date) => {
+    const calendar = [service('BAD', {}, date)];
+    expect(() => expandServices(calendar, [], '2026-12-19', 3)).toThrow(/BAD.*start_date/);
+    expect(() => expandServices([service('BAD', {}, '20261201', date)], [], '2026-12-19', 3)).toThrow(/BAD.*end_date/);
+    expect(() => expandServices([], [exception('BAD', date, '1')], '2026-12-19', 3)).toThrow(/BAD.*date/);
+  });
+
+  it('names a service listed twice in calendar.txt', () => {
+    const rows = [service('DUP', { monday: '1' }), service('DUP', { sunday: '1' })];
+    expect(() => expandServices(rows, [], '2026-12-19', 3)).toThrow(/DUP.*twice/);
+  });
+
   it('works on rows read from the feed files', async () => {
     const dir = fileURLToPath(new URL('./fixtures/mini-gtfs', import.meta.url));
     const all = async (file: string) => {

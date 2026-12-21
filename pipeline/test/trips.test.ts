@@ -40,6 +40,11 @@ describe('loadTrips', () => {
     await expect(loadTrips(dir)).rejects.toThrow(/trip 888\b.*service_id/);
   });
 
+  it('rejects a row without trip_id', async () => {
+    writeTrips('L1D99,1,101', 'L1D99,1,');
+    await expect(loadTrips(dir)).rejects.toThrow(/trips\.txt.*without trip_id/);
+  });
+
   it('rejects a trip_id listed twice', async () => {
     writeTrips('L1D99,1,101', 'L1D99,2,101');
     await expect(loadTrips(dir)).rejects.toThrow(/trip 101\b.*twice/);
