@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -114,6 +115,20 @@ describe('validateBundle', () => {
 
   it('rejects a missing sentinel platform', () => {
     expect(check(bundleWith(50), { sentinels: ['U9Z9'] })).toEqual([expect.stringContaining('U9Z9 has 0')]);
+  });
+
+  it('expects about half of the patterns of a real bundle', () => {
+    expect(MINIMUMS.patterns).toBe(2800);
+  });
+
+  it('allows the short window at the end of a feed, which holds far fewer trips', () => {
+    expect(MINIMUMS.trips).toBe(10000);
+  });
+
+  it('rejects a bundle of 5 MB or more when compressed', () => {
+    const big = bundleWith(1);
+    big.groups[0].name = randomBytes(6e6).toString('base64'); // random, so it hardly compresses
+    expect(check(big)).toEqual([expect.stringMatching(/bytes compressed, expected under 5000000/)]);
   });
 
   it('rejects an empty bundle with the real limits', () => {

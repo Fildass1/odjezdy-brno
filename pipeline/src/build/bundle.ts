@@ -33,18 +33,28 @@ const isoDate = (yyyymmdd: string) => yyyymmdd.replace(/(....)(..)(..)/, '$1-$2-
 const dayMs = (date: string) => Date.parse(`${date}T00:00:00Z`);
 const addDays = (date: string, n: number) => new Date(dayMs(date) + n * 86400e3).toISOString().slice(0, 10);
 
-// The days the bundle covers: the feed's calendar range, at most MAX_DAYS from its start.
-async function loadServices(feedDir: string) {
+// Monday of the week before buildDate: it always includes yesterday, whose trips may run past midnight,
+// and moves only once a week, so an unchanged feed keeps its bundle version in between.
+function windowAnchor(buildDate: string): string {
+  const daysSinceMonday = (new Date(dayMs(buildDate)).getUTCDay() + 6) % 7;
+  return addDays(buildDate, -daysSinceMonday - 7);
+}
+
+// The days the bundle covers: the feed's calendar range without its long past part, at most MAX_DAYS.
+async function loadServices(feedDir: string, buildDate: string) {
   const calendar = await allRows(feedDir, 'calendar.txt');
   const dates = await allRows(feedDir, 'calendar_dates.txt');
   const all = [...calendar.flatMap((r) => [r.start_date, r.end_date]), ...dates.map((r) => r.date)]
     .filter(Boolean)
     .sort();
   if (all.length === 0) throw new Error('calendar.txt and calendar_dates.txt hold no dates');
-  const startDate = isoDate(all[0]);
+  const first = isoDate(all[0]);
+  const anchor = windowAnchor(buildDate);
+  const startDate = first > anchor ? first : anchor;
   const range = (dayMs(isoDate(all[all.length - 1])) - dayMs(startDate)) / 86400e3 + 1;
   // A malformed date makes the range NaN; expandServices then reports it with its service.
-  const days = Number.isFinite(range) ? Math.min(MAX_DAYS, range) : 0;
+  // A calendar that ended before the window leaves no days; validation then rejects the bundle.
+  const days = Number.isFinite(range) ? Math.max(0, Math.min(MAX_DAYS, range)) : 0;
   return { startDate, days, masks: expandServices(calendar, dates, startDate, days) };
 }
 
@@ -88,7 +98,7 @@ export async function buildBundle(
   feedDir: string,
   { buildDate }: { buildDate: string },
 ): Promise<{ bundle: Bundle; manifest: Manifest }> {
-  const { startDate, days, masks } = await loadServices(feedDir);
+  const { startDate, days, masks } = await loadServices(feedDir, buildDate);
   const feedRoutes = await loadRoutes(feedDir);
   const feedTrips = await loadTrips(feedDir);
 

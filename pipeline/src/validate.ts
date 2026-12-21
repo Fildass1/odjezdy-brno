@@ -1,5 +1,6 @@
 import { closeSync, existsSync, openSync, readSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { parse } from 'csv-parse/sync';
 import type { Bundle } from '../../contracts/timetable';
 
@@ -19,14 +20,16 @@ const COLUMNS: Record<string, string[]> = {
 
 export type Minimums = Record<'groups' | 'platforms' | 'routes' | 'patterns' | 'trips', number>;
 
-// About half of what the GTFS spike counted in the area (787 groups, 1908 platforms, 1826 patterns,
-// 45,411 trips); routes from the 124 of the first real bundle.
-export const MINIMUMS: Minimums = { groups: 390, platforms: 950, routes: 60, patterns: 900, trips: 22000 };
+// About half of what the GTFS spike counted in the area (787 groups, 1908 platforms), and of the routes
+// and patterns of the first real bundle (124, 5647). Trips: the window shrinks towards the end of a feed
+// and then holds as few as 19,439 (45,028 with the full 120 days), so half of that.
+export const MINIMUMS: Minimums = { groups: 390, platforms: 950, routes: 60, patterns: 2800, trips: 10000 };
 
 // Both directions at Česká, Grohova and Konečného náměstí: at least 170 departures a day, holidays included.
 export const SENTINELS = ['U1073Z1', 'U1073Z4', 'U1121Z1', 'U1121Z2', 'U1262Z1', 'U1262Z2'];
 const SENTINEL_DEPARTURES = 50;
 const DAYS_AHEAD = 7;
+const MAX_COMPRESSED_BYTES = 5e6; // the phone's download budget
 
 // The column names of a CSV file, read without loading the rest of it.
 function header(path: string): string[] {
@@ -88,6 +91,11 @@ export function validateBundle(
   };
   for (const key of Object.keys(counts) as (keyof Minimums)[]) {
     if (counts[key] < minimums[key]) errors.push(`${counts[key]} ${key}, expected at least ${minimums[key]}`);
+  }
+
+  const compressed = gzipSync(JSON.stringify(bundle)).length;
+  if (compressed >= MAX_COMPRESSED_BYTES) {
+    errors.push(`${compressed} bytes compressed, expected under ${MAX_COMPRESSED_BYTES}`);
   }
 
   for (const id of sentinels) {

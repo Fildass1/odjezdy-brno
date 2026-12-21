@@ -32,7 +32,7 @@ jobs:
       - run: npm test
       - name: Download the GTFS feed
         run: >
-          curl --fail --silent --show-error --location --retry 3 --max-time 300 --create-dirs
+          curl --fail --silent --show-error --location --retry 3 --retry-all-errors --max-time 300 --create-dirs
           --output "$RUNNER_TEMP/feed/gtfs.zip" https://kordis-jmk.cz/gtfs/gtfs.zip
       # The site directory is new in every run, so only this run's files can be published.
       - run: npm run build-bundle -- --zip "$RUNNER_TEMP/feed/gtfs.zip" --out "$RUNNER_TEMP/site"

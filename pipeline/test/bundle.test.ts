@@ -157,6 +157,29 @@ describe('buildBundle', () => {
     for (const mask of bundle.services) expect(mask).toHaveLength(120);
   });
 
+  it('starts the window on Monday of the previous week when the feed started long before', async () => {
+    // 2027-05-01 is 134 days after the first calendar date of the feed.
+    const { bundle: late, manifest: m } = await buildBundle(fixture, { buildDate: '2027-05-01' });
+    expect([late.startDate, late.days, m.startDate, m.endDate]).toEqual(['2027-04-19', 73, '2027-04-19', '2027-06-30']);
+    const mask = late.services[late.trips.service[late.trips.id.indexOf('T1')]];
+    expect(mask).toHaveLength(73);
+    expect(mask.slice(0, 8)).toBe('11111001'); // Mon 19 Apr .. Mon 26 Apr
+    expect(late.trips.id).not.toContain('T3'); // its Saturday service ended in December
+  });
+
+  it('moves the window only when a new week starts, also on a Monday or Sunday build', async () => {
+    const start = async (buildDate: string) => (await buildBundle(fixture, { buildDate })).bundle.startDate;
+    expect(await start('2027-04-26')).toBe('2027-04-19');
+    expect(await start('2027-05-02')).toBe('2027-04-19');
+    expect(await start('2027-05-03')).toBe('2027-04-26');
+  });
+
+  it('builds an empty window, not an error, when the whole calendar is in the past', async () => {
+    const { bundle: expired } = await buildBundle(fixture, { buildDate: '2027-08-01' });
+    expect(expired.days).toBe(0);
+    expect(expired.trips.id).toEqual([]);
+  });
+
   it('does not extend a calendar range shorter than 120 days', async () => {
     const short = mutated('calendar.txt', (t) => t.replaceAll('20270630', '20261227'));
     const built = await buildBundle(short, opts);
@@ -187,8 +210,8 @@ describe('buildBundle', () => {
     expect(version).toBe(createHash('sha256').update(JSON.stringify(content)).digest('hex').slice(0, 12));
   });
 
-  it('keeps the version when only the build date changes and changes it with the content', async () => {
-    expect((await buildBundle(fixture, { buildDate: '2027-01-05' })).bundle.version).toBe(bundle.version);
+  it('keeps the version within a week of build dates and changes it with the content', async () => {
+    expect((await buildBundle(fixture, { buildDate: '2026-12-27' })).bundle.version).toBe(bundle.version);
     const later = mutated('stop_times.txt', (t) => t.replace('T1,8:05:00,8:05:00', 'T1,8:06:00,8:06:00'));
     expect((await buildBundle(later, opts)).bundle.version).not.toBe(bundle.version);
   });

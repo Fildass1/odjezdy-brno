@@ -12,8 +12,8 @@ trolleybuses and buses around Brno, and publishes a compact bundle on GitHub Pag
 a hash of its content, so the app downloads it only when something in it changed.
 
 Before anything is published, [the pipeline](pipeline/src/validate.ts) checks that the feed has the files
-and columns it needs, that the bundle covers today and the next 7 days, that it is not suspiciously small
-and that a few busy stops have departures today. If a check fails, the job fails and the previous bundle
+and columns it needs, that the bundle covers today and the next 7 days, that it is not suspiciously small, that it stays under
+5 MB compressed and that a few busy stops have departures today. If a check fails, the job fails and the previous bundle
 stays published.
 
 Build it locally: `npm ci` in `pipeline/`, then `npm run build-bundle -- --zip <gtfs.zip> --out <dir>`
