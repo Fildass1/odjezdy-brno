@@ -35,8 +35,8 @@ Spec: `.claude/specs/2026-12-19-mvp.md`. **Speed through minimal data** is the g
   `docs/ARCHITECTURE.md` section 3** (code map, boundaries, where to change what) and update it in
   the same commit when it stops being true.
 - Import alias `@/` -> `src/` (tsconfig paths + jest moduleNameMapper).
-- `pipeline/` (now only `pipeline/spike/`) is a separate package, excluded from the app tsconfig,
-  jest and ESLint.
+- `pipeline/` is a separate package (own `npm test` and `npm run typecheck`; `pipeline/spike/` holds
+  the throwaway GTFS spike), excluded from the app tsconfig, jest and ESLint.
 - Tests: `@testing-library/react-native` v14 `render` is async (`await render(...)`).
 - Add Expo packages with `npx expo install`; on Windows dev deps need `"--" --dev`.
 - `react-dom` is kept only as a peer dependency of expo-router (no web target).
