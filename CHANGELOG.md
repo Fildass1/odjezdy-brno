@@ -19,6 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - Repository layout: app in `src/`, tests in `tests/`, data contract in `contracts/`; import boundaries checked by lint (2026-12-21)
 
 ### Fixed
+- Clearing a favourite's name keeps the old name instead of its first letter
 - Android cloud backup of the app data is off, so favourites really stay on the phone
 - Stop detail: "další spoj" for a first departure over an hour away, directions with the same name told apart,
   a note instead of an empty screen, spoken and shown times agree

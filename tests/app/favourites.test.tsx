@@ -40,14 +40,47 @@ it('lists platforms by stop and direction, telling apart equal directions and mi
   expect(screen.getByText('U9Z9 - v jízdním řádu už není')).toBeTruthy();
 });
 
-it('renames while typing; an emptied name is not saved and comes back on blur', async () => {
+it('renames while typing; an emptied field brings back the name from before editing', async () => {
   const cards = await setup();
   const input = screen.getByDisplayValue('Do školy');
   await fireEvent.changeText(input, 'Škola');
   await waitFor(() => expect(cards()[0].name).toBe('Škola'));
   await fireEvent.changeText(input, '');
   await fireEvent(input, 'blur');
-  expect(screen.getByDisplayValue('Škola')).toBeTruthy();
+  expect(screen.getByDisplayValue('Do školy')).toBeTruthy();
+  await waitFor(() => expect(cards()[0].name).toBe('Do školy'));
+});
+
+it.each([
+  ['without a pause', 0],
+  ['with pauses long enough to save', 600],
+])('deleting a name character by character %s does not leave its first letter', async (_, pause) => {
+  const cards = await setup();
+  const input = screen.getByDisplayValue('Do školy');
+  jest.useFakeTimers();
+  try {
+    for (let length = 'Do školy'.length - 1; length >= 0; length--) {
+      await fireEvent.changeText(input, 'Do školy'.slice(0, length));
+      await act(async () => jest.advanceTimersByTimeAsync(pause));
+    }
+    expect(screen.getByDisplayValue('')).toBeTruthy(); // the field stays empty for the new name
+    await act(async () => jest.advanceTimersByTimeAsync(600));
+    expect(cards()[0].name).toBe('Do školy');
+    await fireEvent(input, 'blur');
+    expect(screen.getByDisplayValue('Do školy')).toBeTruthy();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('each editing session remembers its own name', async () => {
+  const cards = await setup();
+  const input = screen.getByDisplayValue('Do školy');
+  await fireEvent.changeText(input, 'Škola');
+  await fireEvent(input, 'blur');
+  await fireEvent(input, 'focus');
+  await fireEvent.changeText(input, '');
+  await waitFor(() => expect(cards()[0].name).toBe('Škola'));
 });
 
 it('moves cards up and down', async () => {

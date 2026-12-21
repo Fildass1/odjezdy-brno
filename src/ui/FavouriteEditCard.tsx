@@ -16,7 +16,8 @@ interface Props {
 export function FavouriteEditCard(props: Props) {
   const { name, platforms, isFirst, isLast, onRename, onMove, onDelete, onRemovePlatform } = props;
   // Only while editing; a name is saved as it is typed, because leaving the screen may not blur the field.
-  const [draft, setDraft] = useState<string | null>(null);
+  // `original` is the name from before editing: an emptied field saves it back, not the last letter left.
+  const [edit, setEdit] = useState<{ draft: string; original: string } | null>(null);
 
   const icon = (text: string, label: string, onPress: () => void, disabled = false) => (
     <Pressable
@@ -36,12 +37,13 @@ export function FavouriteEditCard(props: Props) {
       <View style={styles.row}>
         <TextInput
           style={styles.input}
-          value={draft ?? name}
+          value={edit?.draft ?? name}
           onChangeText={(text) => {
-            setDraft(text);
-            if (text.trim()) onRename(text);
+            const original = edit?.original ?? name;
+            setEdit({ draft: text, original });
+            onRename(text.trim() ? text : original);
           }}
-          onBlur={() => setDraft(null)}
+          onBlur={() => setEdit(null)}
           accessibilityLabel={`Název karty ${name}`}
         />
         {icon('↑', `Posunout ${name} nahoru`, () => onMove(-1), isFirst)}
