@@ -39,7 +39,7 @@ Where things live today. Names are given without links on purpose: search for th
 | `src/ui/` | Components, Czech labels, clock and location hooks | `StopCard`, `DepartureRow`, `minutesLabel`, `useNow`, `useLocation` |
 | `src/dev/` | Synthetic demo timetable until the pipeline exists | `demoBundle` |
 | `contracts/` | The data contract between pipeline and app: types and constants only | `timetable.ts`: `Bundle`, `Manifest`, `FORMAT_VERSION` |
-| `pipeline/` | *Planned.* Download, validate and convert GTFS into the bundle. Will have its own package and tests | - |
+| `pipeline/` | Convert the GTFS feed into the bundle. Own package and tests (`npm test`, `npm run typecheck` inside it). So far reads the feed, calendar and trips; *planned:* download, validation, bundle build | `readRows`, `expandServices`, `loadTrips` |
 | `pipeline/spike/` | Throwaway exploration of the KORDIS feed; delete once the real pipeline replaces it | `inventory.ts`, `rt-check.ts` |
 | `tests/` | App tests, same subfolders as `src/`; `fixtures/` holds a real GTFS-RT sample | `engine/fixture.ts`, `fixtures/rt-sample.pb` |
 | `.claude/` | Specs, plans, reviews, spike notes, mockups | `specs/`, `plans/` |
