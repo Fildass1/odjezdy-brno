@@ -30,7 +30,8 @@ export function departuresAt(
   const pl = b.platforms[platform];
   if (!pl || toMs <= fromMs) return out;
   const firstDate = addDays(localDate(fromMs), -1);
-  const lastDate = localDate(toMs);
+  // The DST-start service day begins at 23:00 the evening before, so look one day further.
+  const lastDate = addDays(localDate(toMs), 1);
   for (let date = firstDate; date <= lastDate; date = addDays(date, 1)) {
     const idx = dayIndex(b, date);
     if (idx < 0 || idx >= b.days) continue;

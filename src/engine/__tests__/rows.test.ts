@@ -67,4 +67,8 @@ describe('buildRows', () => {
     const [gone] = buildRows(b, [0], at(D, '08:20')).filter((r) => r.route === 0);
     expect(gone.first!.trip).toBe(1);
   });
+  it('an unknown platform gives no rows instead of throwing', () => {
+    expect(buildRows(b, [99], at(D, '08:05'))).toEqual([]);
+    expect(buildRows(b, [99, 0], at(D, '08:05'))).toEqual(buildRows(b, [0], at(D, '08:05')));
+  });
 });

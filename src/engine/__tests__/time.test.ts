@@ -27,4 +27,9 @@ describe('time', () => {
     expect(coverage(bundleFrom('2026-12-01', 10), Date.parse('2026-12-19T10:00:00Z'))).toBe('expired');
     expect(coverage(bundleFrom('2026-12-01', 30), Date.parse('2026-12-19T10:00:00Z'))).toBe('ok');
   });
+  it('coverage is expired before the first day of the bundle window', () => {
+    const later = bundleFrom('2026-12-20', 10);
+    expect(coverage(later, Date.parse('2026-12-19T22:59:00Z'))).toBe('expired'); // 23:59 local on 12-19
+    expect(coverage(later, Date.parse('2026-12-19T23:00:00Z'))).toBe('ok'); // 00:00 local on 12-20
+  });
 });

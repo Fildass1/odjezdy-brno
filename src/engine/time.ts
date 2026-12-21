@@ -33,7 +33,8 @@ export function dayIndex(b: Bundle, date: string): number {
   return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(sy, sm - 1, sd)) / DAY_MS);
 }
 
-/** 'expired' once today (local) is past the last day the bundle covers. */
+/** 'expired' whenever today (local) is outside the days the bundle covers, before or after. */
 export function coverage(b: Bundle, nowMs: number): 'ok' | 'expired' {
-  return dayIndex(b, localDate(nowMs)) >= b.days ? 'expired' : 'ok';
+  const idx = dayIndex(b, localDate(nowMs));
+  return idx < 0 || idx >= b.days ? 'expired' : 'ok';
 }

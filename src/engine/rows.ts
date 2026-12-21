@@ -45,6 +45,7 @@ export function platformLines(
 ): PlatformLine[] {
   const lines = new Map<string, PlatformLine>();
   const pl = b.platforms[platform];
+  if (!pl) return [];
   for (let i = 0; i + 1 < pl.stops.length; i += 2) {
     const p = b.patterns[pl.stops[i]];
     const key = `${platform}:${p.route}:${p.headsign}`;
