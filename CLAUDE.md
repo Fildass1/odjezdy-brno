@@ -23,10 +23,11 @@ Spec: `docs/specs/2026-12-19-mvp.md`. **Speed through minimal data** is the guid
 ## Project conventions
 
 - Expo SDK 58 (expo ~58.1, React Native 0.88, React 19.3), TypeScript strict, Android only.
-- Layout: `app/` expo-router routes only (thin); `src/engine/` pure departure logic;
-  `src/realtime/` pure real-time logic; `src/data/` bundle store + favourites store
-  (I/O behind interfaces); `src/ui/` components + formatting; `shared/bundle-format.ts`
-  the bundle contract (types + constants only, zero imports). Tests live in `__tests__/`.
+- Layout: `app/` routes only (thin), `src/` app code, `shared/` data contract between pipeline
+  and app. **Before adding or moving a file, or changing how modules depend on each other, read
+  `docs/ARCHITECTURE.md` section 3** (code map, dependency rules, where to change what) and update
+  it in the same commit when it stops being true.
+- Tests live in `__tests__/` next to the code.
 - Import alias `@/` -> `src/` (tsconfig paths + jest moduleNameMapper).
 - `scripts/` (spike) and `pipeline/` are separate packages, excluded from the app tsconfig,
   jest and ESLint.

@@ -25,18 +25,59 @@ No own backend. Location never leaves the phone.
 | Bundle hosting | GitHub Pages or Releases | Static files: `manifest.json` (version, validity dates) + compressed bundle. |
 | Mobile app | Expo (React Native + TypeScript), Android | Local timetable store, departures engine, real-time delay estimation, favourites, UI. |
 
-## 3. Key modules (app)
+## 3. Code map
 
-| Module | Responsibility | Depends on |
+Where things live today. Names are given without links on purpose: search for the symbol.
+"Planned" = agreed in the spec or plan, no code yet.
+
+| Path | Responsibility | Look for |
 |---|---|---|
-| bundle store | Download (atomic swap), keep and query the local timetable | storage lib |
-| departures engine | Next departures per platform+line+headsign for a time window, calendar-aware, past-midnight aware | bundle store |
-| realtime | Fetch + decode GTFS-RT, keep only relevant vehicles, estimate delay conservatively | bundle store |
-| favourites | Named cards of platform entries, persisted locally | storage lib |
-| location | Current position, nearby stop groups within 800 m | bundle store |
-| UI | Main screen (cards), stop detail (by line), favourite editor, info/attribution | all above |
+| `app/` | Screens and navigation (expo-router: file name = route). Thin, no departure logic. | `index.tsx` main screen, `stop/[group].tsx` stop detail (placeholder), `about.tsx` attribution |
+| `src/engine/` | Pure departure logic: calendar, next departures, rows, applying delays, nearby stops | `departuresAt`, `buildRows`, `buildDetail`, `applyDelay`, `nearbyGroups`, `arrangeFavourites` |
+| `src/realtime/` | *Planned.* Fetch + decode GTFS-RT, estimate delays conservatively | - |
+| `src/data/` | Access to the timetable and favourites. Both are temporary in-memory demos; persistent stores are planned behind the same hooks | `useBundle`, `useFavourites` |
+| `src/ui/` | Components, Czech labels, clock and location hooks | `StopCard`, `DepartureRow`, `minutesLabel`, `useNow`, `useLocation` |
+| `src/dev/` | Synthetic demo timetable until the pipeline exists | `demoBundle` |
+| `shared/` | The data contract between pipeline and app: types and constants only | `Bundle`, `Manifest`, `FORMAT_VERSION` |
+| `pipeline/` | *Planned.* Download, validate and convert GTFS into the bundle. Holds only a real-time sample now | `rt-sample.pb` |
+| `scripts/spike/` | Throwaway exploration of the KORDIS feed, not used by the app | - |
+| `.github/workflows/` | CI; the daily pipeline job is planned (GitHub requires this location) | `ci.yml` |
 
-The departures engine and delay estimation are pure logic with unit tests, separate from UI.
+### How a departure reaches the screen
+
+1. `useBundle` provides the timetable, `useFavourites` the cards, `useLocation` the position.
+2. `arrangeFavourites` and `nearbyGroups` choose which cards and platforms to show.
+3. `StopCard` calls `buildRows` for its platforms only; that reads departures through
+   `departuresAt` and corrects them with `applyDelay` when a delay is known.
+4. `DepartureRow` turns a row into Czech text using `src/ui/format.ts`.
+
+### Rules the code must keep
+
+- `src/engine/` has no React, network, storage or clock access: the current time is a parameter.
+- `src/engine/` never imports from `src/ui/`, `src/data/` or `app/`.
+- `shared/` imports nothing and holds only what both the pipeline and the app use.
+- The app and the pipeline never import each other; they meet only in `shared/`.
+- The first screen never waits for the network.
+- A wrong delay is worse than none: when unsure, show the timetable time.
+- An incompatible change of the bundle format raises `FORMAT_VERSION`; an installed app can be
+  older than the published bundle, so it must reject an unknown version and keep its last good one.
+
+### Where to change what
+
+| Change | Start in |
+|---|---|
+| Which departures are shown, sorting, `+N` | `src/engine/rows.ts` |
+| Service days, midnight, daylight saving | `src/engine/time.ts`, `src/engine/departures.ts` |
+| Texts and time labels | `src/ui/format.ts` |
+| Look of a card or row | `src/ui/StopCard.tsx`, `src/ui/DepartureRow.tsx` |
+| Fields the phone downloads | `shared/bundle-format.ts` first, then both sides |
+
+### Agreed target layout (2026-12-21, not moved yet)
+
+One repo with simple folders, no workspace packages: `src/` (app, including `src/app/` routes),
+`tests/` (app tests), `pipeline/` (data acquisition + its own tests), `shared/` (contract),
+`docs/` (architecture, ADRs), `.claude/` (specs, plans, reviews, spikes, mockups).
+Until the move happens, put new files where the code map above says.
 
 ## 4. Data
 
