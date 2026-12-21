@@ -52,11 +52,31 @@ it('renders favourite card "Do školy" with only the favourited platforms, one r
   expect(screen.queryByText(/Novolíšeňská/)).toBeNull();
 });
 
-it('shows "(Česká)" platform group hint when a card spans several stops', async () => {
-  setup({ cards: [SCHOOL] });
+it('multi-stop favourite card lists one stop after the other, each under its own heading (AC2)', async () => {
+  setup({ cards: [SCHOOL], now: at(8, 1) });
   await render(<Home />);
-  expect(screen.getAllByText(/\(Česká\)/).length).toBeGreaterThan(0);
-  expect(screen.getAllByText(/\(Grohova\)/).length).toBeGreaterThan(0);
+  const texts = screen.getAllByText(/^(Česká|Grohova)$|^→ /).map((n) => [n.props.children].flat().join(''));
+  const ceska = texts.indexOf('Česká');
+  const grohova = texts.indexOf('Grohova');
+  expect(ceska).toBe(0);
+  expect(grohova).toBeGreaterThan(1);
+  expect(texts.length).toBeGreaterThan(grohova + 1);
+  const spoken = screen.getAllByLabelText(/ směr /).map((n) => String(n.props.accessibilityLabel));
+  expect(spoken.slice(0, grohova - 1).every((l) => l.includes(', Česká,'))).toBe(true);
+  expect(spoken.slice(grohova - 1).every((l) => l.includes(', Grohova,'))).toBe(true);
+});
+
+it('stops follow the order saved in the favourite card, not the soonest departure', async () => {
+  setup({ cards: [{ ...SCHOOL, platformIds: ['U1121Z1', 'U1073Z1'] }], now: at(8, 1) });
+  await render(<Home />);
+  const names = screen.getAllByText(/^(Česká|Grohova)$/).map((n) => n.props.children);
+  expect(names).toEqual(['Grohova', 'Česká']);
+});
+
+it('single-stop favourite card has no stop heading inside the card', async () => {
+  setup({ cards: [{ ...SCHOOL, name: 'Domů', platformIds: ['U1073Z1', 'U1073Z2'] }] });
+  await render(<Home />);
+  expect(screen.queryByText('Česká')).toBeNull();
 });
 
 it('later-state row shows "další spoj v HH:MM" (AC7)', async () => {

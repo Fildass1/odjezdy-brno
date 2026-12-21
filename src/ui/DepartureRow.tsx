@@ -4,9 +4,9 @@ import type { Row } from '../engine/rows';
 import { minutesLabel, minutesSpoken, nextAtLabel, plusLabel, vehicleName } from './format';
 import { LineBadge } from './LineBadge';
 
-interface Props { row: Row; bundle: Bundle; now: number; stopHint?: string }
+interface Props { row: Row; bundle: Bundle; now: number; spokenStop?: string }
 
-export function DepartureRow({ row, bundle, now, stopHint }: Props) {
+export function DepartureRow({ row, bundle, now, spokenStop }: Props) {
   const route = bundle.routes[row.route];
   const { first, second } = row;
   let main = '';
@@ -27,14 +27,13 @@ export function DepartureRow({ row, bundle, now, stopHint }: Props) {
     spoken = urgent ? 'odjíždí teď' : `za ${minutesSpoken(mins)}`;
     if (second) spoken += `, další za ${minutesSpoken(Math.floor((second.expectedMs - now) / 60000))}`;
   }
-  const label = `${vehicleName(route.type)} ${route.name} směr ${row.headsign}${stopHint ? `, ${stopHint}` : ''}, ${spoken}`;
+  const label = `${vehicleName(route.type)} ${route.name} směr ${row.headsign}${spokenStop ? `, ${spokenStop}` : ''}, ${spoken}`;
   const later = row.state !== 'soon';
   return (
     <View style={styles.row} accessible accessibilityLabel={label}>
       <LineBadge name={route.name} type={route.type} />
       <Text style={styles.head} numberOfLines={1}>
         {`→ ${row.headsign}`}
-        {stopHint ? <Text style={styles.hint}>{` (${stopHint})`}</Text> : null}
       </Text>
       <Text style={[later ? styles.later : styles.minutes, urgent && styles.now]}>{main}</Text>
       {next ? <Text style={styles.next}>{next}</Text> : null}
@@ -45,7 +44,6 @@ export function DepartureRow({ row, bundle, now, stopHint }: Props) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, minHeight: 28 },
   head: { flex: 1, color: '#333', fontSize: 14 },
-  hint: { color: '#999' },
   minutes: { fontWeight: '700', fontSize: 16, minWidth: 48, textAlign: 'right', color: '#111' },
   later: { fontSize: 12, color: '#777', textAlign: 'right', maxWidth: 110 },
   now: { color: '#d4232b' },

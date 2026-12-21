@@ -76,7 +76,7 @@ export default function Home() {
             accessibilityTitle={`Oblíbené ${item.card.name}, ${count}. Otevřít detail`}
             onPress={() => {
               const first = item.platforms[0];
-              if (first !== undefined) router.push('/stop/' + bundle.platforms[first].group);
+              if (first !== undefined) router.push(`/stop/${bundle.platforms[first].group}`);
             }}
           />
         );
@@ -91,7 +91,7 @@ export default function Home() {
           title={name}
           right={dist}
           accessibilityTitle={`Zastávka ${name}, ${dist}. Otevřít detail`}
-          onPress={() => router.push('/stop/' + item.ng.group)}
+          onPress={() => router.push(`/stop/${item.ng.group}`)}
         />
       );
     },

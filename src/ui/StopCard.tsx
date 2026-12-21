@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Bundle } from '../../shared/bundle-format';
 import { buildRows } from '../engine/rows';
 import { DepartureRow } from './DepartureRow';
@@ -17,11 +17,16 @@ interface Props {
 
 export const StopCard = memo(function StopCard({ bundle, now, platforms, title, star, right, accessibilityTitle, onPress }: Props) {
   const rows = useMemo(() => buildRows(bundle, platforms, now), [bundle, now, platforms]);
-  const groups = useMemo(
-    () => [...new Set(platforms.map((p) => bundle.platforms[p].group))],
-    [bundle, platforms],
-  );
-  const multi = groups.length > 1;
+  // One section per stop, in the order the platforms were saved, so a stop never jumps around.
+  const sections = useMemo(() => {
+    const groups = [...new Set(platforms.map((p) => bundle.platforms[p].group))];
+    return groups.map((group) => ({
+      group,
+      name: bundle.groups[group].name,
+      rows: rows.filter((r) => bundle.platforms[r.platform].group === group),
+    }));
+  }, [bundle, platforms, rows]);
+  const multi = sections.length > 1;
   return (
     <Pressable style={styles.card} onPress={onPress} accessible={false}>
       <Pressable
@@ -36,15 +41,13 @@ export const StopCard = memo(function StopCard({ bundle, now, platforms, title, 
         </Text>
         {right ? <Text style={styles.right}>{right}</Text> : null}
       </Pressable>
-      {multi ? <Text style={styles.grp}>{groups.map((g) => bundle.groups[g].name).join(' · ')}</Text> : null}
-      {rows.map((r) => (
-        <DepartureRow
-          key={r.key}
-          row={r}
-          bundle={bundle}
-          now={now}
-          stopHint={multi ? bundle.groups[bundle.platforms[r.platform].group].name : undefined}
-        />
+      {sections.map((s, i) => (
+        <View key={s.group} style={multi && i > 0 ? styles.nextStop : undefined}>
+          {multi ? <Text style={styles.stop} accessibilityRole="header">{s.name}</Text> : null}
+          {s.rows.map((r) => (
+            <DepartureRow key={r.key} row={r} bundle={bundle} now={now} spokenStop={multi ? s.name : undefined} />
+          ))}
+        </View>
       ))}
     </Pressable>
   );
@@ -59,5 +62,6 @@ const styles = StyleSheet.create({
   title: { fontWeight: '700', fontSize: 16, flexShrink: 1, color: '#111' },
   star: { color: '#f0a500' },
   right: { fontSize: 13, color: '#888' },
-  grp: { fontSize: 12, color: '#c8102e', fontWeight: '600' },
+  stop: { fontSize: 14, color: '#c8102e', fontWeight: '700' },
+  nextStop: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#e4e4e8' },
 });
