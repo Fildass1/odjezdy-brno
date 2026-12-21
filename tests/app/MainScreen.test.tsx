@@ -29,10 +29,11 @@ function setup(opts: {
   now?: number;
   loc?: ReturnType<typeof useLocation>;
   status?: 'ready' | 'expired';
+  stale?: boolean;
   favError?: 'load' | 'save' | 'damaged';
 }) {
   const cards = opts.cards ?? [];
-  jest.mocked(useBundle).mockReturnValue({ bundle: cityBundle, status: opts.status ?? 'ready', updateFailed: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({ bundle: cityBundle, status: opts.status ?? 'ready', updateFailed: false, stale: opts.stale ?? false, refresh: jest.fn() });
   jest.mocked(useFavourites).mockReturnValue({
     cards,
     dispatch: jest.fn(),
@@ -174,6 +175,17 @@ it('expired timetable shows the banner and the clock', async () => {
   expect(screen.getByText('7:41')).toBeTruthy();
 });
 
+const STALE = 'Jízdní řád se dlouho neaktualizoval - časy mohou být neplatné';
+
+it('a stale timetable shows a warning, a fresh one does not', async () => {
+  setup({ stale: true });
+  const view = await render(<Home />);
+  expect(screen.getByText(STALE)).toBeTruthy();
+  setup({});
+  await view.rerender(<Home />);
+  expect(screen.queryByText(STALE)).toBeNull();
+});
+
 it('a collapsed nearby card stays with its stop when a new timetable renumbers the groups', async () => {
   const loc = { status: 'granted' as const, coords: { lat: 49.2041, lon: 16.5946 } };
   setup({ loc });
@@ -182,7 +194,7 @@ it('a collapsed nearby card stays with its stop when a new timetable renumbers t
   const swapped = structuredClone(cityBundle);
   swapped.groups.reverse();
   swapped.platforms.forEach((p) => (p.group = swapped.groups.length - 1 - p.group));
-  jest.mocked(useBundle).mockReturnValue({ bundle: swapped, status: 'ready', updateFailed: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({ bundle: swapped, status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
   await view.rerender(<Home />);
   expect(screen.getByLabelText('Rozbalit Konečného nám.')).toBeTruthy();
 });
@@ -199,7 +211,7 @@ it('a platform that became arrivals-only counts as changed, also on a collapsed 
   const bundle = structuredClone(cityBundle);
   bundle.platforms.find((p) => p.id === 'U1073Z1')!.stops = [];
   setup({ cards: [{ ...SCHOOL, platformIds: ['U1073Z1'] }] });
-  jest.mocked(useBundle).mockReturnValue({ bundle, status: 'ready', updateFailed: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({ bundle, status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
   await render(<Home />);
   expect(screen.getByText('zastávka se změnila - uprav oblíbenou')).toBeTruthy();
   expect(screen.queryByText(/0 zastávek/)).toBeNull();

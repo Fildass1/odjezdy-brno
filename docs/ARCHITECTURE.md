@@ -33,7 +33,7 @@ Where things live today. Names are given without links on purpose: search for th
 | Path | Responsibility | Look for |
 |---|---|---|
 | `src/app/` | Screens and navigation (expo-router: file name = route). Thin, no departure logic. | `index.tsx` main screen, `stop/[platformId].tsx` stop detail (routed by platform id, stable across timetables), `favourites.tsx` edit favourites, `about.tsx` attribution |
-| `src/engine/` | Pure departure logic: calendar, next departures, rows, applying delays, nearby stops | `departuresAt`, `buildRows`, `buildDetail`, `applyDelay`, `nearbyGroups`, `arrangeFavourites` |
+| `src/engine/` | Pure departure logic: calendar, next departures, rows, applying delays, nearby stops | `departuresAt`, `buildRows`, `buildDetail`, `applyDelay`, `nearbyGroups`, `arrangeFavourites`, `coverage`, `isStale` |
 | `src/realtime/` | *Planned.* Fetch + decode GTFS-RT, estimate delays conservatively | - |
 | `src/data/` | Access to the timetable and favourites. The timetable is stored on the phone and updated from the published bundle; favourites are saved on the phone in their own folder, through the same `FileIo` contract | `useBundle`, `loadLocal`, `checkForUpdate`, `FileIo`, `useFavourites`, `favouritesReducer`, `openFavourites` (two-slot storage) |
 | `src/ui/` | Components, Czech labels, clock and location hooks | `StopCard`, `DepartureRow`, `DetailLineRow`, `AddFavouriteSheet`, `FavouriteEditCard`, `minutesLabel`, `useNow`, `useLocation` |

@@ -26,7 +26,7 @@ jest.mock('@/data/favourites', () => ({
 }));
 
 const state = (over: Partial<ReturnType<typeof useBundle>>) =>
-  jest.mocked(useBundle).mockReturnValue({ bundle: null, status: 'loading', updateFailed: false, refresh: jest.fn(), ...over });
+  jest.mocked(useBundle).mockReturnValue({ bundle: null, status: 'loading', updateFailed: false, stale: false, refresh: jest.fn(), ...over });
 
 const favourites = (loaded: boolean) =>
   jest.mocked(useFavourites).mockReturnValue({ cards: [], dispatch: jest.fn(), favouritedIds: new Set(), loaded, error: null, flush: jest.fn() });

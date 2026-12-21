@@ -19,6 +19,10 @@ const mount = (io: FileIo, fetchFn: typeof fetch) =>
 const shows = (text: string) => waitFor(() => expect(screen.getByText(text)).toBeTruthy());
 const storedIo = (b: ReturnType<typeof bundle>) =>
   memoryIo({ [`bundle-${b.version}.json`]: JSON.stringify(b), 'current.json': JSON.stringify({ version: b.version }) });
+function StaleProbe() {
+  const { status, stale } = useBundle();
+  return <Text>{`${status}|${stale}`}</Text>;
+}
 const never = (() => new Promise(() => {})) as unknown as typeof fetch;
 
 it('serves the stored bundle without waiting for the network (AC1)', async () => {
@@ -65,4 +69,18 @@ it('unreadable storage counts as missing', async () => {
 it('a bundle that no longer covers today is expired but still served', async () => {
   await mount(storedIo(bundle('aaa', addDays(today(), -30))), fakeFetch({}));
   await shows('expired|aaa|true');
+});
+
+it.each([
+  [-21, 400, 'ready|false'],
+  [-22, 400, 'ready|true'],
+  [-30, 14, 'expired|false'], // the expired notice already says it
+])('a stored bundle starting %i days from today, %i days long: %s', async (start, days, text) => {
+  const old = { ...bundle('aaa', addDays(today(), start)), days, services: ['1'.repeat(days)] };
+  await render(
+    <BundleProvider io={storedIo(old)} fetchFn={never}>
+      <StaleProbe />
+    </BundleProvider>,
+  );
+  await shows(text);
 });

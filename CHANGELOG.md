@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - Timetable stored on the phone and updated in the background; first-launch download screen with retry
   (replaces the built-in demo timetable)
 - Stop detail: all lines of a stop grouped by direction with the next 3 departures (2026-12-21)
+- Warning on the main screen when the timetable has not been updated for over three weeks
 - Favourites: add from the stop detail (☆), rename, reorder, delete; saved on the phone. A card says when its
   platform is gone from the timetable. The built-in demo card is removed, a fresh install starts empty
 

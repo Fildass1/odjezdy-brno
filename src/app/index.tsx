@@ -36,7 +36,7 @@ function platformIndexes(bundle: Bundle, ids: string[]): number[] {
 export default function Home() {
   const router = useRouter();
   const now = useNow();
-  const { bundle, status } = useBundle();
+  const { bundle, status, stale } = useBundle();
   const { cards, favouritedIds, error } = useFavourites();
   const loc = useLocation();
   const lat = loc.coords?.lat;
@@ -166,6 +166,7 @@ export default function Home() {
       {status === 'expired' ? (
         <Text style={styles.banner}>Jízdní řád je zastaralý - připoj se k internetu</Text>
       ) : null}
+      {stale ? <Text style={styles.banner}>Jízdní řád se dlouho neaktualizoval - časy mohou být neplatné</Text> : null}
       <FlatList
         data={items}
         keyExtractor={(i) => i.key}

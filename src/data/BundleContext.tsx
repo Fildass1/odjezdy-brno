@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Bundle } from '../../contracts/timetable';
-import { coverage } from '../engine/time';
+import { coverage, isStale } from '../engine/time';
 import { checkForUpdate, type FileIo, loadLocal } from './bundleStore';
 import { fileIo } from './fileIo';
 
@@ -70,10 +70,25 @@ function statusOf(bundle: Bundle | null, loaded: boolean): BundleStatus {
   return coverage(bundle, Date.now()) === 'expired' ? 'expired' : 'ready';
 }
 
-/** The timetable on the phone. `updateFailed`: the last update attempt threw; `refresh` tries again. */
-export function useBundle(): { bundle: Bundle | null; status: BundleStatus; updateFailed: boolean; refresh(): void } {
+/** Date-dependent like the status. An expired timetable has its own, stronger notice. */
+function staleOf(bundle: Bundle | null, status: BundleStatus): boolean {
+  return status === 'ready' && bundle !== null && isStale(bundle, Date.now());
+}
+
+/**
+ * The timetable on the phone. `stale`: not expired, but so old that updating has evidently stopped working.
+ * `updateFailed`: the last update attempt threw; `refresh` tries again.
+ */
+export function useBundle(): {
+  bundle: Bundle | null;
+  status: BundleStatus;
+  stale: boolean;
+  updateFailed: boolean;
+  refresh(): void;
+} {
   'use no memo'; // the React Compiler must not cache the date-dependent status
   const { bundle, loaded, updateFailed, refresh } = useContext(BundleStoreContext);
   const status = statusOf(bundle, loaded);
-  return { bundle, status, updateFailed, refresh };
+  const stale = staleOf(bundle, status);
+  return { bundle, status, stale, updateFailed, refresh };
 }

@@ -23,7 +23,7 @@ jest.mock('@/ui/useNow');
 function setup(opts: { bundle?: Bundle; now?: number; param?: string; coords?: { lat: number; lon: number }; status?: 'expired' } = {}) {
   mockParam = opts.param ?? 'U1Z1';
   jest.mocked(useBundle).mockReturnValue({
-    bundle: opts.bundle ?? makeBundle(), status: opts.status ?? 'ready', updateFailed: false, refresh: jest.fn(),
+    bundle: opts.bundle ?? makeBundle(), status: opts.status ?? 'ready', updateFailed: false, stale: false, refresh: jest.fn(),
   });
   jest.mocked(useLocation).mockReturnValue(
     opts.coords ? { status: 'granted', coords: opts.coords } : { status: 'denied', coords: null },
