@@ -18,6 +18,7 @@ const opts = {
     routes: 1,
     patterns: 1,
     trips: 1,
+    tripsByType: { tram: 0, trolleybus: 0, bus: 0 },
     dailyTrips: { tram: 0, trolleybus: 0, bus: 0 },
   },
   sentinels: [],

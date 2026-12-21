@@ -38,6 +38,9 @@ function seconds(time: string, trip: string): number {
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+// The real feed has none; more than this share means stop_times.txt is incomplete.
+const MAX_WITHOUT_STOP_TIMES = 0.001;
+
 // Streams stop_times.txt and groups the kept trips into patterns, trimmed to the area. `known` holds every
 // trip_id of trips.txt, `wanted` the trips to keep. Patterns with nowhere to board are left out.
 export async function buildPatterns(
@@ -70,6 +73,13 @@ export async function buildPatterns(
     if (inArea(stop)) {
       visit.calls.push({ sequence, stopId, departure: row.departure_time, noPickup: row.pickup_type === '1' });
     }
+  }
+
+  const missing = [...wanted.keys()].filter((id) => !visits.has(id));
+  if (missing.length > wanted.size * MAX_WITHOUT_STOP_TIMES) {
+    throw new Error(
+      `stop_times.txt: ${missing.length} of ${wanted.size} trips have no stop times, e.g. ${missing.slice(0, 3).join(', ')}`,
+    );
   }
 
   const patterns = new Map<string, PatternDraft>();

@@ -250,6 +250,21 @@ describe('buildBundle', () => {
     expect(built.platforms.find((p) => p.id === 'U3Z1')!.stops).toHaveLength(2);
   });
 
+  it('fails when trips that should run have no stop times', async () => {
+    const feed = mutated('stop_times.txt', (text) => text.replace(/^T[456],.*\n/gm, ''));
+    await expect(buildBundle(feed, opts)).rejects.toThrow(/3 of 9 trips.*no stop times.*T4/);
+  });
+
+  it('tolerates a very small share of trips without stop times', async () => {
+    cpSync(fixture, dir, { recursive: true });
+    const add = (file: string, lines: string[]) =>
+      writeFileSync(join(dir, file), readFileSync(join(dir, file), 'utf8') + lines.join(''));
+    const extra = Array.from({ length: 1000 }, (_, i) => `X${i}`);
+    add('trips.txt', [...extra, 'EMPTY'].map((id) => `L67D99,WD,${id}\n`));
+    add('stop_times.txt', extra.map((id) => `${id},17:00:00,17:00:00,U1Z1,1,0\n${id},17:05:00,17:05:00,U4Z1,2,0\n`));
+    expect((await buildBundle(dir, opts)).bundle.trips.id).toContain('X999');
+  });
+
   it.each(['', 'tram', '1.5'])('names the route with route_type "%s"', async (type) => {
     const feed = mutated('routes.txt', (t) => t.replace('Trolleybus,800', `Trolleybus,${type}`));
     await expect(buildBundle(feed, opts)).rejects.toThrow(/L25D99.*route_type/);

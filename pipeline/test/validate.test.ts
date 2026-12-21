@@ -71,7 +71,7 @@ const bundleWith = (count: number, mask = '1111111111'): Bundle => ({
   },
 });
 const noTrips = { tram: 0, trolleybus: 0, bus: 0 };
-const none = { groups: 0, platforms: 0, routes: 0, patterns: 0, trips: 0, dailyTrips: noTrips };
+const none = { groups: 0, platforms: 0, routes: 0, patterns: 0, trips: 0, tripsByType: noTrips, dailyTrips: noTrips };
 const check = (b: Bundle, opts: Partial<Parameters<typeof validateBundle>[1]> = {}) =>
   validateBundle(b, { buildDate: '2026-12-21', minimums: none, sentinels: [], ...opts });
 
@@ -129,6 +129,18 @@ describe('validateBundle', () => {
     ]);
   });
 
+  it('rejects a vehicle type with too few trips in the whole bundle', () => {
+    const minimums = { ...none, tripsByType: { tram: 3, trolleybus: 1, bus: 0 } };
+    expect(check(bundleWith(2), { minimums })).toEqual([
+      '2 tram trips, expected at least 3',
+      '0 trolleybus trips, expected at least 1',
+    ]);
+  });
+
+  it('keeps the limits per type at about half of the short window at the end of a feed', () => {
+    expect(MINIMUMS.tripsByType).toEqual({ tram: 2500, trolleybus: 1700, bus: 5000 });
+  });
+
   it('keeps the daily limits at about half of the quietest real day, 24 December', () => {
     expect(MINIMUMS.dailyTrips).toEqual({ tram: 550, trolleybus: 390, bus: 1200 });
   });
@@ -160,6 +172,6 @@ describe('validateBundle', () => {
       services: [],
       patterns: [],
     };
-    expect(check(empty, { minimums: MINIMUMS, sentinels: SENTINELS })).toHaveLength(5 + 3 + SENTINELS.length);
+    expect(check(empty, { minimums: MINIMUMS, sentinels: SENTINELS })).toHaveLength(5 + 3 + 3 + SENTINELS.length);
   });
 });

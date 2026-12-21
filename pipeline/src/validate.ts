@@ -22,8 +22,8 @@ const VEHICLES = { tram: 0, trolleybus: 800, bus: 3 } as const;
 type Vehicle = keyof typeof VEHICLES;
 type Counts = Record<'groups' | 'platforms' | 'routes' | 'patterns' | 'trips', number>;
 
-// Counts are for the whole bundle, dailyTrips for each single day from buildDate on.
-export type Minimums = Counts & { dailyTrips: Record<Vehicle, number> };
+// Counts and tripsByType are for the whole bundle, dailyTrips for each single day from buildDate on.
+export type Minimums = Counts & { tripsByType: Record<Vehicle, number>; dailyTrips: Record<Vehicle, number> };
 
 // About half of what the GTFS spike counted in the area (787 groups, 1908 platforms), and of the routes
 // and patterns of the first real bundle (124, 5647). Trips: the window shrinks towards the end of a feed
@@ -36,6 +36,8 @@ export const MINIMUMS: Minimums = {
   routes: 60,
   patterns: 2800,
   trips: 10000,
+  // The end-of-feed window holds 5163 tram, 3552 trolleybus and 10,724 bus trips (full: 12,967, 7439, 24,622).
+  tripsByType: { tram: 2500, trolleybus: 1700, bus: 5000 },
   dailyTrips: { tram: 550, trolleybus: 390, bus: 1200 },
 };
 
@@ -83,13 +85,13 @@ function departuresOn(bundle: Bundle, platformId: string, day: number): number {
   return count;
 }
 
-// How many trips of one vehicle type run on one day of the bundle window.
-function tripsOn(bundle: Bundle, vehicle: Vehicle, day: number): number {
+// How many trips of one vehicle type run on one day of the bundle window, or are in the bundle at all.
+function tripsOf(bundle: Bundle, vehicle: Vehicle, day?: number): number {
   let count = 0;
   for (const { route, tripStart, tripCount } of bundle.patterns) {
     if (bundle.routes[route].type !== VEHICLES[vehicle]) continue;
     for (let trip = tripStart; trip < tripStart + tripCount; trip++) {
-      if (bundle.services[bundle.trips.service[trip]][day] === '1') count++;
+      if (day === undefined || bundle.services[bundle.trips.service[trip]][day] === '1') count++;
     }
   }
   return count;
@@ -126,6 +128,12 @@ export function validateBundle(
     errors.push(`${compressed} bytes compressed, expected under ${MAX_COMPRESSED_BYTES}`);
   }
 
+  for (const vehicle of Object.keys(VEHICLES) as Vehicle[]) {
+    const count = tripsOf(bundle, vehicle);
+    const minimum = minimums.tripsByType[vehicle];
+    if (count < minimum) errors.push(`${count} ${vehicle} trips, expected at least ${minimum}`);
+  }
+
   // A feed can be full today and nearly empty tomorrow, so activity is checked for every day ahead. Days
   // outside the window are already reported above.
   const ahead = Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => day + i).filter((d) => d >= 0 && d < bundle.days);
@@ -139,7 +147,7 @@ export function validateBundle(
 
   for (const vehicle of Object.keys(VEHICLES) as Vehicle[]) {
     const minimum = minimums.dailyTrips[vehicle];
-    checkDaily(minimum, (d) => tripsOn(bundle, vehicle, d), (n, date) =>
+    checkDaily(minimum, (d) => tripsOf(bundle, vehicle, d), (n, date) =>
       `${n} ${vehicle} trips on ${date}, expected at least ${minimum} on every day`);
   }
 
