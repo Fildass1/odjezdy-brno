@@ -17,9 +17,9 @@ const toCoords = (p: Location.LocationObject) => ({ lat: p.coords.latitude, lon:
 
 /**
  * Foreground location, looked up on mount and on every return to the app: fast cached fix first, then a
- * balanced-accuracy fix. Never throws.
+ * balanced-accuracy fix. Never throws. With `ask` false no permission or "turn on location" dialog is shown.
  */
-export function useLocation(): LocationState {
+export function useLocation(ask = true): LocationState {
   const [state, setState] = useState<LocationState>({ status: 'pending', coords: null });
   useEffect(() => {
     let cancelled = false;
@@ -87,7 +87,7 @@ export function useLocation(): LocationState {
       // That lookup may have been cut off in the background: try once more unless it gave a usable position.
       if (resumed && !cancelled && tooOld()) void run(false);
     };
-    void run(true);
+    void run(ask);
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') void run(false); // never pop the permission dialog just for coming back
     });
@@ -96,6 +96,6 @@ export function useLocation(): LocationState {
       clearTimeout(timer);
       sub.remove();
     };
-  }, []);
+  }, [ask]);
   return state;
 }

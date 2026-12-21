@@ -28,6 +28,7 @@ function platformIndexes(bundle: Bundle, ids: string[]): number[] {
   return ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
 }
 
+// Main screen: favourite cards and nearby stops.
 export default function Home() {
   const router = useRouter();
   const now = useNow();
@@ -58,9 +59,12 @@ export default function Home() {
     out.push({ kind: 'section', key: 's-near', title: 'V okolí' });
     if (loc.status !== 'granted') out.push({ kind: 'note', key: 'n-loc', text: LOCATION_NOTE[loc.status] });
     else if (nearby.length === 0) out.push({ kind: 'note', key: 'n-none', text: 'V okolí 800 m není žádná zastávka.' });
-    for (const ng of nearby) out.push({ kind: 'nearby', key: `g-${ng.group}`, ng });
+    // Keyed by a platform id: group indexes change between timetables, and the key holds the collapsed state.
+    for (const ng of nearby) {
+      out.push({ kind: 'nearby', key: `g-${bundle!.platforms[bundle!.groups[ng.group].platforms[0]].id}`, ng });
+    }
     return out;
-  }, [favs, arranged, nearby, loc.status]);
+  }, [bundle, favs, arranged, nearby, loc.status]);
 
   // Cards the user flipped from their default. A favourite's key includes its default, so a choice made while
   // the card was far does not carry over to when it is near.
@@ -73,7 +77,7 @@ export default function Home() {
     });
   }, []);
 
-  const openStop = useCallback((group: number) => router.push(`/stop/${group}`), [router]);
+  const openStop = useCallback((platformId: string) => router.push(`/stop/${platformId}`), [router]);
 
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {

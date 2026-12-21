@@ -142,25 +142,25 @@ it('info button navigates to /about (AC12)', async () => {
   expect(mockPush).toHaveBeenCalledWith('/about');
 });
 
-it('tapping a nearby card opens /stop/<group index>', async () => {
+it('tapping a nearby card opens /stop/<platform id>', async () => {
   setup({ loc: { status: 'granted', coords: { lat: 49.2041, lon: 16.5946 } } });
   await render(<Home />);
   await fireEvent.press(screen.getByLabelText(/^Zastávka Konečného nám\./));
-  expect(mockPush).toHaveBeenCalledWith('/stop/2');
+  expect(mockPush).toHaveBeenCalledWith('/stop/U1262Z1');
 });
 
 it('in a card with several stops, tapping a stop opens that stop', async () => {
   setup({ cards: [SCHOOL], now: at(8, 1) });
   await render(<Home />);
   await fireEvent.press(screen.getByText('Grohova'));
-  expect(mockPush).toHaveBeenLastCalledWith('/stop/1');
+  expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');
   const rows = screen.getAllByText('→ Osová'); // Česká first, then Grohova
   await fireEvent.press(rows[1]);
-  expect(mockPush).toHaveBeenLastCalledWith('/stop/1');
+  expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');
   await fireEvent.press(rows[0]);
-  expect(mockPush).toHaveBeenLastCalledWith('/stop/0');
+  expect(mockPush).toHaveBeenLastCalledWith('/stop/U1073Z1');
   await fireEvent.press(screen.getByLabelText('Grohova. Otevřít detail'));
-  expect(mockPush).toHaveBeenLastCalledWith('/stop/1');
+  expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');
 });
 
 it('expired timetable shows the banner and the clock', async () => {
@@ -168,6 +168,19 @@ it('expired timetable shows the banner and the clock', async () => {
   await render(<Home />);
   expect(screen.getByText('Jízdní řád je zastaralý - připoj se k internetu')).toBeTruthy();
   expect(screen.getByText('7:41')).toBeTruthy();
+});
+
+it('a collapsed nearby card stays with its stop when a new timetable renumbers the groups', async () => {
+  const loc = { status: 'granted' as const, coords: { lat: 49.2041, lon: 16.5946 } };
+  setup({ loc });
+  const view = await render(<Home />);
+  await fireEvent.press(screen.getByLabelText('Sbalit Konečného nám.'));
+  const swapped = structuredClone(demoBundle);
+  swapped.groups.reverse();
+  swapped.platforms.forEach((p) => (p.group = swapped.groups.length - 1 - p.group));
+  jest.mocked(useBundle).mockReturnValue({ bundle: swapped, status: 'ready', updateFailed: false, refresh: jest.fn() });
+  await view.rerender(<Home />);
+  expect(screen.getByLabelText('Rozbalit Konečného nám.')).toBeTruthy();
 });
 
 describe('favourites follow location (AC13)', () => {

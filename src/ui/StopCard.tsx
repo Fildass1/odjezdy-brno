@@ -12,13 +12,14 @@ interface Props {
   star?: boolean;
   right?: string;
   accessibilityTitle: string;
-  onOpenStop: (group: number) => void;
+  onOpenStop: (platformId: string) => void; // any platform of the stop to open
   collapsed: boolean;
   onToggle: () => void;
 }
 
 const NO_PLATFORMS: number[] = [];
 
+// A favourite or nearby card: departure rows of its platforms, sectioned by stop.
 export const StopCard = memo(function StopCard({ bundle, now, platforms, title, star, right, accessibilityTitle, onOpenStop, collapsed, onToggle }: Props) {
   const rows = useMemo(
     () => buildRows(bundle, collapsed ? NO_PLATFORMS : platforms, now),
@@ -30,6 +31,7 @@ export const StopCard = memo(function StopCard({ bundle, now, platforms, title, 
     const groups = [...new Set(platforms.map((p) => bundle.platforms[p].group))];
     return groups.map((group) => ({
       group,
+      platformId: bundle.platforms[platforms.find((p) => bundle.platforms[p].group === group)!].id,
       name: bundle.groups[group].name,
       rows: rows.filter((r) => bundle.platforms[r.platform].group === group),
     }));
@@ -37,7 +39,7 @@ export const StopCard = memo(function StopCard({ bundle, now, platforms, title, 
   const multi = sections.length > 1;
   const onHeader = () => {
     if (collapsed) onToggle();
-    else if (sections.length > 0) onOpenStop(sections[0].group);
+    else if (sections.length > 0) onOpenStop(sections[0].platformId);
   };
   return (
     <View style={[styles.card, collapsed && styles.cardCollapsed]}>
@@ -69,13 +71,13 @@ export const StopCard = memo(function StopCard({ bundle, now, platforms, title, 
         <Pressable
           key={s.group}
           style={multi && i > 0 ? styles.nextStop : undefined}
-          onPress={() => onOpenStop(s.group)}
+          onPress={() => onOpenStop(s.platformId)}
           accessible={false}
         >
           {multi ? (
             <Text
               style={styles.stop}
-              onPress={() => onOpenStop(s.group)}
+              onPress={() => onOpenStop(s.platformId)}
               accessibilityRole="button"
               accessibilityLabel={`${s.name}. Otevřít detail`}
             >

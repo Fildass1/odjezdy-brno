@@ -26,6 +26,18 @@ export function plusLabel(second: TimedDeparture | null, nowMs: number): string 
   return second ? `+${Math.floor((second.expectedMs - nowMs) / MIN)}` : '';
 }
 
+/**
+ * Next departures on one line: "2 · 9 · 17 min". Those more than 60 minutes away are clock times
+ * ("5 · 60 min · 9:30"), so the list never reads like "1452 min".
+ */
+export function timesLabel(times: number[], nowMs: number): string {
+  const soon = times.filter((t) => t - nowMs <= 60 * MIN).map((t) => Math.floor((t - nowMs) / MIN));
+  const numbers = soon.map((m) => (m < 1 ? 'teď' : String(m))).join(' · ');
+  const minutes = soon.some((m) => m >= 1) ? `${numbers} min` : numbers;
+  const clocks = times.slice(soon.length).map(clockLabel);
+  return [minutes, ...clocks].filter(Boolean).join(' · ');
+}
+
 /** "1 minutu" / "2 minuty" / "5 minut" for spoken labels. */
 export function minutesSpoken(n: number): string {
   return `${n} ${n === 1 ? 'minutu' : n >= 2 && n <= 4 ? 'minuty' : 'minut'}`;

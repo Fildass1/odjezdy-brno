@@ -20,7 +20,7 @@ function Screens() {
   return (
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="stop/[group]" options={{ title: 'Zastávka' }} />
+      <Stack.Screen name="stop/[platformId]" options={{ headerShown: false }} />
       <Stack.Screen name="about" options={{ title: 'O aplikaci' }} />
     </Stack>
   );

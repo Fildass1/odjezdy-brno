@@ -1,4 +1,4 @@
-import { clockLabel, minutesLabel, nextAtLabel, plusLabel } from '@/ui/format';
+import { clockLabel, minutesLabel, nextAtLabel, plusLabel, timesLabel } from '@/ui/format';
 import type { TimedDeparture } from '@/engine/rows';
 import { at } from '../engine/fixture';
 
@@ -41,5 +41,19 @@ describe('format', () => {
     expect(clockLabel(Date.parse('2026-12-16T07:43:00Z'))).toBe('8:43');
     expect(clockLabel(Date.parse('2026-07-16T07:43:00Z'))).toBe('9:43');
     expect(nextAtLabel(Date.parse('2026-12-16T03:32:00Z'))).toBe('další spoj ve 4:32');
+  });
+});
+
+describe('timesLabel', () => {
+  const now = at(D, '08:00');
+  const times = (...hhmm: string[]) => timesLabel(hhmm.map((t) => at(D, t)), now);
+  it('lists minutes, with "teď" for an imminent departure', () => {
+    expect(times('08:02', '08:09', '08:17')).toBe('2 · 9 · 17 min');
+    expect(times('08:00', '08:09')).toBe('teď · 9 min');
+    expect(times('08:00')).toBe('teď');
+  });
+  it('shows clock times for departures more than 60 minutes away', () => {
+    expect(times('08:05', '09:00', '09:30')).toBe('5 · 60 min · 9:30');
+    expect(times('10:00', '10:30')).toBe('10:00 · 10:30');
   });
 });
