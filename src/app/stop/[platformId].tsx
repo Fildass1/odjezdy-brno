@@ -21,7 +21,7 @@ export default function StopDetail() {
   const { platformId } = useLocalSearchParams<{ platformId: string }>();
   const router = useRouter();
   const now = useNow();
-  const { bundle, status, refresh } = useBundle();
+  const { bundle, status, stale, refresh } = useBundle();
   const { coords } = useLocation(false); // the main screen is the one that asks for permission
   const { cards, dispatch, favouritedIds } = useFavourites();
   const [adding, setAdding] = useState(false);
@@ -72,6 +72,7 @@ export default function StopDetail() {
       </View>
       {distance ? <Text style={styles.sub}>{distance}</Text> : null}
       {status === 'expired' ? <TimetableBanner problem="expired" onRetry={refresh} /> : null}
+      {stale ? <TimetableBanner problem="stale" onRetry={refresh} /> : null}
       <ScrollView contentContainerStyle={styles.list}>
         {!stop ? <Text style={styles.note}>Tato zastávka už v jízdním řádu není.</Text> : null}
         {stop && sections.length === 0 ? <Text style={styles.note}>Z této zastávky nic neodjíždí.</Text> : null}

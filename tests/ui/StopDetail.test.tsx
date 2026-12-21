@@ -20,10 +20,10 @@ jest.mock('@/data/BundleContext');
 jest.mock('@/ui/useLocation');
 jest.mock('@/ui/useNow');
 
-function setup(opts: { bundle?: Bundle; now?: number; param?: string; coords?: { lat: number; lon: number }; status?: 'expired' } = {}) {
+function setup(opts: { bundle?: Bundle; now?: number; param?: string; coords?: { lat: number; lon: number }; status?: 'expired'; stale?: boolean; refresh?: () => void } = {}) {
   mockParam = opts.param ?? 'U1Z1';
   jest.mocked(useBundle).mockReturnValue({
-    bundle: opts.bundle ?? makeBundle(), status: opts.status ?? 'ready', updateFailed: false, stale: false, refresh: jest.fn(),
+    bundle: opts.bundle ?? makeBundle(), status: opts.status ?? 'ready', updateFailed: false, stale: opts.stale ?? false, refresh: opts.refresh ?? jest.fn(),
   });
   jest.mocked(useLocation).mockReturnValue(
     opts.coords ? { status: 'granted', coords: opts.coords } : { status: 'denied', coords: null },
@@ -103,6 +103,14 @@ it('warns when the timetable is out of date', async () => {
   setup({ status: 'expired' });
   await render(<StopDetail />);
   expect(screen.getByText('Jízdní řád je zastaralý - připoj se k internetu')).toBeTruthy();
+});
+
+it('warns about a stale timetable too, and tapping the warning checks for a new one', async () => {
+  const refresh = jest.fn();
+  setup({ stale: true, refresh });
+  await render(<StopDetail />);
+  await fireEvent.press(screen.getByText('Jízdní řád se dlouho neaktualizoval - časy mohou být neplatné'));
+  expect(refresh).toHaveBeenCalledTimes(1);
 });
 
 it('does not ask for location permission', async () => {
