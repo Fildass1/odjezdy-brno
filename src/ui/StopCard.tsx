@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { Bundle } from '../../shared/bundle-format';
+import type { Bundle } from '../../contracts/timetable';
 import { buildRows } from '../engine/rows';
 import { DepartureRow } from './DepartureRow';
 

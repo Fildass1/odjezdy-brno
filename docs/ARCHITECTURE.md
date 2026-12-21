@@ -1,7 +1,7 @@
 # Architecture - odjezdy-brno
 
 Keep this short and current. Update it in the same commit as any ADR that changes it.
-Product requirements: [MVP spec](specs/2026-12-19-mvp.md). Guiding principle: **speed through
+Product requirements: [MVP spec](../.claude/specs/2026-12-19-mvp.md). Guiding principle: **speed through
 minimal data**.
 
 ## 1. Context (C4 level 1)
@@ -25,18 +25,76 @@ No own backend. Location never leaves the phone.
 | Bundle hosting | GitHub Pages or Releases | Static files: `manifest.json` (version, validity dates) + compressed bundle. |
 | Mobile app | Expo (React Native + TypeScript), Android | Local timetable store, departures engine, real-time delay estimation, favourites, UI. |
 
-## 3. Key modules (app)
+## 3. Code map
 
-| Module | Responsibility | Depends on |
+Where things live today. Names are given without links on purpose: search for the symbol.
+"Planned" = agreed in the spec or plan, no code yet.
+
+| Path | Responsibility | Look for |
 |---|---|---|
-| bundle store | Download (atomic swap), keep and query the local timetable | storage lib |
-| departures engine | Next departures per platform+line+headsign for a time window, calendar-aware, past-midnight aware | bundle store |
-| realtime | Fetch + decode GTFS-RT, keep only relevant vehicles, estimate delay conservatively | bundle store |
-| favourites | Named cards of platform entries, persisted locally | storage lib |
-| location | Current position, nearby stop groups within 800 m | bundle store |
-| UI | Main screen (cards), stop detail (by line), favourite editor, info/attribution | all above |
+| `src/app/` | Screens and navigation (expo-router: file name = route). Thin, no departure logic. | `index.tsx` main screen, `stop/[group].tsx` stop detail (placeholder), `about.tsx` attribution |
+| `src/engine/` | Pure departure logic: calendar, next departures, rows, applying delays, nearby stops | `departuresAt`, `buildRows`, `buildDetail`, `applyDelay`, `nearbyGroups`, `arrangeFavourites` |
+| `src/realtime/` | *Planned.* Fetch + decode GTFS-RT, estimate delays conservatively | - |
+| `src/data/` | Access to the timetable and favourites. Both are temporary in-memory demos; persistent stores are planned behind the same hooks | `useBundle`, `useFavourites` |
+| `src/ui/` | Components, Czech labels, clock and location hooks | `StopCard`, `DepartureRow`, `minutesLabel`, `useNow`, `useLocation` |
+| `src/dev/` | Synthetic demo timetable until the pipeline exists | `demoBundle` |
+| `contracts/` | The data contract between pipeline and app: types and constants only | `timetable.ts`: `Bundle`, `Manifest`, `FORMAT_VERSION` |
+| `pipeline/` | *Planned.* Download, validate and convert GTFS into the bundle. Will have its own package and tests | - |
+| `pipeline/spike/` | Throwaway exploration of the KORDIS feed; delete once the real pipeline replaces it | `inventory.ts`, `rt-check.ts` |
+| `tests/` | App tests, same subfolders as `src/`; `fixtures/` holds a real GTFS-RT sample | `engine/fixture.ts`, `fixtures/rt-sample.pb` |
+| `.claude/` | Specs, plans, reviews, spike notes, mockups | `specs/`, `plans/` |
+| `.github/workflows/` | CI; the daily pipeline job is planned (GitHub requires this location) | `ci.yml` |
 
-The departures engine and delay estimation are pure logic with unit tests, separate from UI.
+### How a departure reaches the screen
+
+1. `useBundle` provides the timetable, `useFavourites` the cards, `useLocation` the position.
+2. `arrangeFavourites` and `nearbyGroups` choose which cards and platforms to show.
+3. `StopCard` calls `buildRows` for its platforms only; that reads departures through
+   `departuresAt` and corrects them with `applyDelay` when a delay is known.
+4. `DepartureRow` turns a row into Czech text using `src/ui/format.ts`.
+
+### Module boundaries
+
+Folders are separate parts that talk through contracts: exported types and functions, never each
+other's internals. ESLint (`import/no-restricted-paths` in `eslint.config.js`) enforces this table;
+change both together. The package ban for `src/engine/` and `contracts/` sees static imports only, so do
+not work around it with `require()` or `import()`.
+
+| Folder | May import from |
+|---|---|
+| `contracts/` | nothing |
+| `src/engine/` | `contracts/`; no packages |
+| `src/realtime/`, `src/dev/` | `contracts/`, `src/engine/` |
+| `src/data/` | `contracts/`, `src/engine/`, `src/realtime/`, `src/dev/` |
+| `src/ui/` | `contracts/`, `src/engine/` (data arrives through props) |
+| `src/app/` | `contracts/` and everything in `src/`; the only place that connects data with components |
+| `pipeline/` | `contracts/`, never `src/` (not linted yet, see ADR-0005) |
+
+- A type used on both sides of a boundary is exported by the folder being imported
+  (e.g. `DelayMap` belongs to `src/engine/`, `src/realtime/` produces it).
+- Data exchanged between the pipeline and the app is described only in `contracts/`.
+- A component in `src/ui/` declares its own props instead of importing a type from `src/data/` or
+  `src/realtime/`; actions reach it as callbacks.
+- Storage, network and location sit behind a hook or interface, so tests can replace them.
+
+### Rules the code must keep
+
+- `src/engine/` has no React, network, storage or clock access: the current time is a parameter.
+- `contracts/` holds types and constants only, and only what both the pipeline and the app use.
+- The first screen never waits for the network.
+- A wrong delay is worse than none: when unsure, show the timetable time.
+- An incompatible change of the bundle format raises `FORMAT_VERSION`; an installed app can be
+  older than the published bundle, so it must reject an unknown version and keep its last good one.
+
+### Where to change what
+
+| Change | Start in |
+|---|---|
+| Which departures are shown, sorting, `+N` | `src/engine/rows.ts` |
+| Service days, midnight, daylight saving | `src/engine/time.ts`, `src/engine/departures.ts` |
+| Texts and time labels | `src/ui/format.ts` |
+| Look of a card or row | `src/ui/StopCard.tsx`, `src/ui/DepartureRow.tsx` |
+| Fields the phone downloads | `contracts/timetable.ts` first, then both sides |
 
 ## 4. Data
 

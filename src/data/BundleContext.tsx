@@ -1,4 +1,4 @@
-import type { Bundle } from '../../shared/bundle-format';
+import type { Bundle } from '../../contracts/timetable';
 import { demoBundle } from '../dev/demoBundle';
 import { coverage } from '../engine/time';
 

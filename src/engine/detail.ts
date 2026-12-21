@@ -1,4 +1,4 @@
-import type { Bundle } from '../../shared/bundle-format';
+import type { Bundle } from '../../contracts/timetable';
 import { platformLines, type DelayMap, type TimedDeparture } from './rows';
 
 export interface DetailLine { route: number; headsign: string; next: TimedDeparture[] } // <= 3

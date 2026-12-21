@@ -28,7 +28,7 @@ Thumbs.db
 
 # Spike
 .data/
-scripts/spike/node_modules/
+pipeline/spike/node_modules/
 
 # Expo / Node
 node_modules/

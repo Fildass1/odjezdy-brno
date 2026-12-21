@@ -1,4 +1,4 @@
-import type { Bundle } from '../../shared/bundle-format';
+import type { Bundle } from '../../contracts/timetable';
 
 export interface NearbyGroup {
   group: number;

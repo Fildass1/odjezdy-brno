@@ -5,8 +5,8 @@ Fast glance at the next tram, trolleybus and bus departures from my favourite an
 ## Docs
 
 - [Architecture](docs/ARCHITECTURE.md)
-- [Specs](docs/specs/) - what we build and acceptance criteria
+- [Specs](.claude/specs/) - what we build and acceptance criteria
 - [Decisions (ADR)](docs/adr/README.md)
-- [Plans](docs/plans/) - implementation plans
-- [Reviews](docs/reviews/) - adversarial review reports
+- [Plans](.claude/plans/) - implementation plans
+- [Reviews](.claude/reviews/) - adversarial review reports
 - [Changelog](CHANGELOG.md)
