@@ -1,0 +1,5 @@
+service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date
+WD,1,1,1,1,1,0,0,20261218,20270630
+WD2,1,1,1,1,1,0,0,20261218,20270630
+SAT,0,0,0,0,0,1,0,20261219,20261231
+NEVER,0,0,0,0,0,0,0,20261218,20270630

@@ -2,6 +2,23 @@
 
 Fast glance at the next tram, trolleybus and bus departures from my favourite and nearby stops in Brno (Android, Expo).
 
+## Timetable data
+
+Data: KORDIS JMK (CC BY), from their [GTFS feed](https://kordis-jmk.cz/gtfs/gtfs.zip).
+
+Every night [a GitHub Actions job](.github/workflows/bundle.yml) downloads the feed, keeps trams,
+trolleybuses and buses around Brno, and publishes a compact bundle on GitHub Pages:
+<https://fildass1.github.io/odjezdy-brno/manifest.json> names the current bundle. The bundle version is
+a hash of its content, so the app downloads it only when something in it changed.
+
+Before anything is published, [the pipeline](pipeline/src/validate.ts) checks that the feed has the files
+and columns it needs, that the bundle covers today and the next 7 days, that it is not suspiciously small
+and that a few busy stops have departures today. If a check fails, the job fails and the previous bundle
+stays published.
+
+Build it locally: `npm ci` in `pipeline/`, then `npm run build-bundle -- --zip <gtfs.zip> --out <dir>`
+with absolute paths.
+
 ## Docs
 
 - [Architecture](docs/ARCHITECTURE.md)

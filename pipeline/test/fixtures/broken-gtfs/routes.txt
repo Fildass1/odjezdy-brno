@@ -1,0 +1,5 @@
+route_id,agency_id,route_short_name,route_long_name,route_type
+L1D99,99,1,Tram one,0
+L25D99,99,25,Trolleybus,800
+L67D99,99,67,Bus,3
+LS3D99,99,S3,Rail,2

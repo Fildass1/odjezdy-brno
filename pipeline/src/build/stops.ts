@@ -30,6 +30,11 @@ export async function loadStops(feedDir: string): Promise<Map<string, Stop>> {
   return stops;
 }
 
+// The stop group a stop belongs to: its parent station, else all stops of the same name.
+export function groupKey({ parent, name }: Stop): string {
+  return parent ? `station:${parent}` : `name:${name}`;
+}
+
 const round5 = (value: number) => Math.round(value * 1e5) / 1e5;
 const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -42,8 +47,7 @@ export function buildGroups(
 ): { groups: Group[]; platforms: Platform[]; index: Map<string, number> } {
   const members = new Map<string, string[]>();
   for (const id of [...ids].sort(compare)) {
-    const { parent, name } = stops.get(id)!;
-    const key = parent ? `station:${parent}` : `name:${name}`;
+    const key = groupKey(stops.get(id)!);
     const list = members.get(key);
     if (list) list.push(id);
     else members.set(key, [id]);

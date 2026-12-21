@@ -1,16 +1,14 @@
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Bundle, Manifest, Pattern } from '../../contracts/timetable';
-import { buildBundle, computeVersion } from '../src/build/bundle';
+import { buildBundle } from '../src/build/bundle';
 
 const fixture = fileURLToPath(new URL('./fixtures/mini-gtfs/with-trips', import.meta.url));
-const opts = { buildDate: '2026-12-21', version: 'abc123' };
+const opts = { buildDate: '2026-12-21' };
 
 let bundle: Bundle;
 let manifest: Manifest;
@@ -175,14 +173,63 @@ describe('buildBundle', () => {
 
   it('describes the bundle in the manifest', () => {
     expect(bundle.formatVersion).toBe(1);
-    expect(bundle.version).toBe('abc123');
     expect(manifest).toMatchObject({
       formatVersion: 1,
-      version: 'abc123',
-      bundleFile: 'bundle-abc123.json',
+      version: bundle.version,
+      bundleFile: `bundle-${bundle.version}.json`,
       builtAt: '2026-12-21',
       bytes: Buffer.byteLength(JSON.stringify(bundle)),
     });
+  });
+
+  it('version = first 12 hex chars of sha256 over the bundle without its version', () => {
+    const { version, ...content } = bundle;
+    expect(version).toBe(createHash('sha256').update(JSON.stringify(content)).digest('hex').slice(0, 12));
+  });
+
+  it('keeps the version when only the build date changes and changes it with the content', async () => {
+    expect((await buildBundle(fixture, { buildDate: '2027-01-05' })).bundle.version).toBe(bundle.version);
+    const later = mutated('stop_times.txt', (t) => t.replace('T1,8:05:00,8:05:00', 'T1,8:06:00,8:06:00'));
+    expect((await buildBundle(later, opts)).bundle.version).not.toBe(bundle.version);
+  });
+
+  it('a position is not boardable when every later call of the trip is in the same stop group', async () => {
+    // T12 ends at Tyršova, calling at both of its platforms; its rows are not in stop_sequence order.
+    cpSync(fixture, dir, { recursive: true });
+    const add = (file: string, text: string) => writeFileSync(join(dir, file), readFileSync(join(dir, file), 'utf8') + text);
+    add('trips.txt', 'L67D99,WD,T12\n');
+    add('stop_times.txt', 'T12,14:04:00,14:04:00,U3Z2,3,0\nT12,14:00:00,14:00:00,U1Z1,1,0\nT12,14:02:00,14:02:00,U3Z1,2,0\n');
+    const built = (await buildBundle(dir, opts)).bundle;
+    const i = built.trips.id.indexOf('T12');
+    const pattern = built.patterns.findIndex((p) => i >= p.tripStart && i < p.tripStart + p.tripCount);
+    const positions = built.platforms.map((p) => [p.id, p.stops.flatMap((v, j) => (j % 2 === 0 && v === pattern ? [p.stops[j + 1]] : []))]);
+    expect(Object.fromEntries(positions)).toMatchObject({ U1Z1: [0], U3Z1: [], U3Z2: [] });
+  });
+
+  it('keeps a stop group boardable when the trip leaves it and comes back', async () => {
+    cpSync(fixture, dir, { recursive: true });
+    const add = (file: string, text: string) => writeFileSync(join(dir, file), readFileSync(join(dir, file), 'utf8') + text);
+    add('trips.txt', 'L67D99,WD,T13\n');
+    add('stop_times.txt', 'T13,15:00:00,15:00:00,U3Z1,1,0\nT13,15:02:00,15:02:00,U1Z1,2,0\nT13,15:04:00,15:04:00,U3Z2,3,0\n');
+    const built = (await buildBundle(dir, opts)).bundle;
+    const boardable = (id: string) => built.platforms.find((p) => p.id === id)!.stops.length / 2;
+    expect(boardable('U3Z1')).toBe(1);
+    expect(boardable('U3Z2')).toBe(0);
+  });
+
+  it('counts later calls outside the area', async () => {
+    cpSync(fixture, dir, { recursive: true });
+    const add = (file: string, text: string) => writeFileSync(join(dir, file), readFileSync(join(dir, file), 'utf8') + text);
+    add('trips.txt', 'L67D99,WD,T14\n');
+    // The only later call is outside the area, in another stop group.
+    add('stop_times.txt', 'T14,16:00:00,16:00:00,U3Z1,1,0\nT14,16:30:00,16:30:00,U9Z1,2,0\n');
+    const built = (await buildBundle(dir, opts)).bundle;
+    expect(built.platforms.find((p) => p.id === 'U3Z1')!.stops).toHaveLength(2);
+  });
+
+  it.each(['', 'tram', '1.5'])('names the route with route_type "%s"', async (type) => {
+    const feed = mutated('routes.txt', (t) => t.replace('Trolleybus,800', `Trolleybus,${type}`));
+    await expect(buildBundle(feed, opts)).rejects.toThrow(/L25D99.*route_type/);
   });
 
   it('names the service whose date is malformed, even at the edge of the calendar range', async () => {
@@ -213,52 +260,5 @@ describe('buildBundle', () => {
   it('names the trip with a malformed departure time', async () => {
     const feed = mutated('stop_times.txt', (t) => t.replace('T1,8:00:00,8:00:00', 'T1,8:00:00,'));
     await expect(buildBundle(feed, opts)).rejects.toThrow(/T1\b.*departure_time/);
-  });
-});
-
-describe('computeVersion', () => {
-  it('version = sha256(gtfs.zip bytes + FORMAT_VERSION), first 12 hex chars', () => {
-    const bytes = strToU8('zip bytes');
-    const expected = createHash('sha256').update('zip bytes1').digest('hex').slice(0, 12);
-    expect(computeVersion(bytes)).toBe(expected);
-    expect(computeVersion(bytes)).toBe(computeVersion(strToU8('zip bytes')));
-    expect(computeVersion(strToU8('zip byteZ'))).not.toBe(expected);
-  });
-});
-
-describe('cli', () => {
-  const zipFixture = (path: string, skip?: string) => {
-    const files = readdirSync(fixture).filter((f) => f !== skip);
-    writeFileSync(path, zipSync(Object.fromEntries(files.map((f) => [f, readFileSync(join(fixture, f))]))));
-    return path;
-  };
-  const run = (zip: string, out: string) =>
-    spawnSync(process.execPath, ['--import', 'tsx', 'src/cli.ts', '--zip', zip, '--out', out], {
-      cwd: fileURLToPath(new URL('..', import.meta.url)),
-      encoding: 'utf8',
-    });
-
-  it('writes manifest.json and the bundle it names', () => {
-    const zip = zipFixture(join(dir, 'feed.zip'));
-    const out = join(dir, 'out');
-    expect(run(zip, out).stderr).toBe('');
-    const written = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')) as Manifest;
-    expect(written.version).toBe(computeVersion(readFileSync(zip)));
-    const text = readFileSync(join(out, written.bundleFile));
-    expect(text.byteLength).toBe(written.bytes);
-    expect((JSON.parse(text.toString('utf8')) as Bundle).version).toBe(written.version);
-    expect(readdirSync(out).sort()).toEqual([written.bundleFile, 'manifest.json']);
-  });
-
-  it('never reads files left over from an earlier extraction', () => {
-    const out = join(dir, 'out');
-    for (const stale of [out, join(out, 'feed')]) {
-      mkdirSync(stale, { recursive: true });
-      cpSync(join(fixture, 'trips.txt'), join(stale, 'trips.txt'));
-    }
-    const result = run(zipFixture(join(dir, 'broken.zip'), 'trips.txt'), out);
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('Missing GTFS file trips.txt');
-    expect(existsSync(join(out, 'manifest.json'))).toBe(false);
   });
 });

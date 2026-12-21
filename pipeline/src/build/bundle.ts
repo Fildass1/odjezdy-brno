@@ -17,9 +17,10 @@ const MAX_DAYS = 120;
 // Tram, bus, trolleybus. Rail (2) is out of scope.
 const ROUTE_TYPES: readonly number[] = [0, 3, 800] satisfies RouteType[];
 
-// Bundle version: changes with the feed bytes or the bundle format, so the app downloads only then.
-export function computeVersion(zipBytes: Uint8Array): string {
-  return createHash('sha256').update(zipBytes).update(String(FORMAT_VERSION)).digest('hex').slice(0, 12);
+// Bundle version: changes with anything the phone would download, whether the feed or the pipeline
+// caused it, so the app downloads only then.
+function contentVersion(content: Omit<Bundle, 'version'>): string {
+  return createHash('sha256').update(JSON.stringify(content)).digest('hex').slice(0, 12);
 }
 
 async function allRows(feedDir: string, file: string): Promise<Row[]> {
@@ -50,7 +51,11 @@ async function loadServices(feedDir: string) {
 async function loadRoutes(feedDir: string): Promise<Map<string, { name: string; type: number }>> {
   const routes = new Map<string, { name: string; type: number }>();
   for await (const row of readRows(feedDir, 'routes.txt')) {
-    routes.set(row.route_id, { name: row.route_short_name, type: Number(row.route_type || NaN) });
+    const type = Number(row.route_type || NaN);
+    if (!Number.isInteger(type)) {
+      throw new Error(`routes.txt: route ${row.route_id} has no valid route_type "${row.route_type ?? ''}"`);
+    }
+    routes.set(row.route_id, { name: row.route_short_name, type });
   }
   return routes;
 }
@@ -81,7 +86,7 @@ function fillPlatforms(platforms: Platform[], index: Map<string, number>, drafts
 // the window are left out, and so is everything that only they used.
 export async function buildBundle(
   feedDir: string,
-  { buildDate, version }: { buildDate: string; version: string },
+  { buildDate }: { buildDate: string },
 ): Promise<{ bundle: Bundle; manifest: Manifest }> {
   const { startDate, days, masks } = await loadServices(feedDir);
   const feedRoutes = await loadRoutes(feedDir);
@@ -134,9 +139,8 @@ export async function buildBundle(
     };
   });
 
-  const bundle: Bundle = {
+  const content: Omit<Bundle, 'version'> = {
     formatVersion: FORMAT_VERSION as 1,
-    version,
     startDate,
     days,
     groups,
@@ -146,6 +150,8 @@ export async function buildBundle(
     patterns,
     trips,
   };
+  const version = contentVersion(content);
+  const bundle: Bundle = { version, ...content };
   const manifest: Manifest = {
     formatVersion: bundle.formatVersion,
     version,

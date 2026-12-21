@@ -1,5 +1,5 @@
 import { readRows } from '../gtfs/read';
-import { inArea, type Stop } from './stops';
+import { groupKey, inArea, type Stop } from './stops';
 
 /** A trip the bundle keeps: what is known before its stop times are read. */
 export interface TripInfo {
@@ -27,6 +27,7 @@ interface Visit {
   calls: Call[]; // only the calls inside the area
   lastSequence: number;
   lastStopId: string;
+  otherSequence: number; // last call in a stop group other than that of lastStopId
 }
 
 function seconds(time: string, trip: string): number {
@@ -56,10 +57,15 @@ export async function buildPatterns(
     if (!Number.isInteger(sequence)) throw new Error(`stop_times.txt: trip ${trip} has no valid stop_sequence`);
 
     let visit = visits.get(trip);
-    if (!visit) visits.set(trip, (visit = { calls: [], lastSequence: -1, lastStopId: '' }));
+    if (!visit) visits.set(trip, (visit = { calls: [], lastSequence: -1, lastStopId: '', otherSequence: -1 }));
+    // Rows may come in any order, and calls outside the area count too.
+    const newGroup = visit.lastStopId !== '' && groupKey(stop) !== groupKey(stops.get(visit.lastStopId)!);
     if (sequence > visit.lastSequence) {
+      if (newGroup) visit.otherSequence = visit.lastSequence;
       visit.lastSequence = sequence;
       visit.lastStopId = stopId;
+    } else if (newGroup && sequence > visit.otherSequence) {
+      visit.otherSequence = sequence;
     }
     if (inArea(stop)) {
       visit.calls.push({ sequence, stopId, departure: row.departure_time, noPickup: row.pickup_type === '1' });
@@ -67,11 +73,12 @@ export async function buildPatterns(
   }
 
   const patterns = new Map<string, PatternDraft>();
-  for (const [id, { calls, lastSequence, lastStopId }] of visits) {
+  for (const [id, { calls, lastStopId, otherSequence }] of visits) {
     if (calls.length === 0) continue;
     calls.sort((a, b) => a.sequence - b.sequence);
-    // The final stop of the full trip is an arrival; where the area trims a trip, it goes on.
-    const boardable = calls.map((c) => !c.noPickup && c.sequence !== lastSequence);
+    // Where only the final stop group of the full trip is still to come, there is nowhere to ride to
+    // (this covers the final stop itself); where the area trims a trip, it goes on.
+    const boardable = calls.map((c) => !c.noPickup && c.sequence <= otherSequence);
     if (!boardable.includes(true)) continue;
 
     const times = calls.map((c) => seconds(c.departure, id));

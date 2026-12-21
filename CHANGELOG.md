@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ### Added
 - Project scaffold (2026-12-19)
+- Daily timetable bundle from the KORDIS GTFS feed, validated and published on GitHub Pages (2026-12-21)
 
 ### Changed
 - Repository layout: app in `src/`, tests in `tests/`, data contract in `contracts/`; import boundaries checked by lint (2026-12-21)

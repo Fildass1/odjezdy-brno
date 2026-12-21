@@ -1,0 +1,57 @@
+# Builds the timetable bundle from the KORDIS GTFS feed and publishes it on GitHub Pages.
+# Last-good policy: any failure stops before the deploy, so Pages keeps serving the previous bundle.
+name: Timetable bundle
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pipeline/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Download the GTFS feed
+        run: >
+          curl --fail --silent --show-error --location --retry 3 --max-time 300 --create-dirs
+          --output "$RUNNER_TEMP/feed/gtfs.zip" https://kordis-jmk.cz/gtfs/gtfs.zip
+      # The site directory is new in every run, so only this run's files can be published.
+      - run: npm run build-bundle -- --zip "$RUNNER_TEMP/feed/gtfs.zip" --out "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    # Only the default branch publishes; a manual run on another branch just builds.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
