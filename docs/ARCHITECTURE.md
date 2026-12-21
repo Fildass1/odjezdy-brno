@@ -57,7 +57,8 @@ Where things live today. Names are given without links on purpose: search for th
 
 Folders are separate parts that talk through contracts: exported types and functions, never each
 other's internals. ESLint (`import/no-restricted-paths` in `eslint.config.js`) enforces this table;
-change both together.
+change both together. The package ban for `src/engine/` and `contracts/` sees static imports only, so do
+not work around it with `require()` or `import()`.
 
 | Folder | May import from |
 |---|---|

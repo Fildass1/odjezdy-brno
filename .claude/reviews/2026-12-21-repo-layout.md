@@ -15,3 +15,12 @@
 
 Found by us before the review: with `<rootDir>/tests/**` in `testMatch`, jest on Windows found no tests inside
 `.worktrees/` and still exited with success. Fixed with `roots`, and `passWithNoTests: false` makes an empty run fail.
+
+## Round 2 (scoped to the fixes) - verdict: MERGE
+
+F1-F3 confirmed resolved. New findings, both fixed after round 2 in documents only:
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| N1 | minor | The package ban does not see `require()` and `import()`. | Limit stated in `docs/ARCHITECTURE.md`; folder boundaries do cover both forms. |
+| N2 | minor | Task 6 no longer said who starts the first download or where `failed` comes from. | Plan: the hook starts it, `useBundle` returns `updateFailed`. |
