@@ -205,5 +205,30 @@ describe('useLocation', () => {
       expect(err).not.toHaveBeenCalled();
       expect(jest.getTimerCount()).toBe(0);
     });
+
+    it('stops its timer at once when unmounted', async () => {
+      m.getLastKnownPositionAsync.mockResolvedValue(null);
+      const start = jest.spyOn(global, 'setTimeout');
+      const stop = jest.spyOn(global, 'clearTimeout');
+      const { unmount } = await renderHook(() => useLocation());
+      const i = start.mock.calls.findIndex(([, ms]) => ms === 12000);
+      expect(i).toBeGreaterThanOrEqual(0);
+      const timer = start.mock.results[i].value;
+      expect(stop).not.toHaveBeenCalledWith(timer);
+      await unmount();
+      expect(stop).toHaveBeenCalledWith(timer);
+      start.mockRestore();
+      stop.mockRestore();
+    });
+
+    it('starts no location request when unmounted during the permission check', async () => {
+      let release: (v: never) => void = () => {};
+      m.getForegroundPermissionsAsync.mockReturnValue(new Promise((r) => (release = r)) as never);
+      const { unmount } = await renderHook(() => useLocation());
+      await unmount();
+      await act(async () => release({ status: 'granted', canAskAgain: true } as never));
+      expect(m.getLastKnownPositionAsync).not.toHaveBeenCalled();
+      expect(m.getCurrentPositionAsync).not.toHaveBeenCalled();
+    });
   });
 });

@@ -24,6 +24,7 @@ export function useLocation(): LocationState {
   useEffect(() => {
     let cancelled = false;
     let running = false; // the permission dialog itself also sends the app to the background and back
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let fixedAt = -Infinity; // when the position now shown was measured
     const set = (next: LocationState) => {
       if (!cancelled) setState(next);
@@ -36,6 +37,7 @@ export function useLocation(): LocationState {
     const lookUp = async (mayAsk: boolean) => {
       try {
         let perm = await Location.getForegroundPermissionsAsync();
+        if (cancelled) return;
         if (mayAsk && perm.status !== 'granted' && perm.canAskAgain) {
           perm = await Location.requestForegroundPermissionsAsync();
         }
@@ -43,14 +45,15 @@ export function useLocation(): LocationState {
       } catch {
         return set({ status: 'denied', coords: null });
       }
+      if (cancelled) return;
       try {
         const p = await Location.getLastKnownPositionAsync({ maxAge: MAX_AGE_MS });
         if (p && p.timestamp > fixedAt) show(p, p.timestamp);
       } catch {
         // fall through to a fresh fix
       }
+      if (cancelled) return;
       if (tooOld()) set({ status: 'pending', coords: null });
-      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
         const timeout = new Promise<null>((resolve) => {
           timer = setTimeout(() => resolve(null), FIX_TIMEOUT_MS);
@@ -79,6 +82,7 @@ export function useLocation(): LocationState {
     });
     return () => {
       cancelled = true;
+      clearTimeout(timer);
       sub.remove();
     };
   }, []);
