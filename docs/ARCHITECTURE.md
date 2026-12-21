@@ -37,11 +37,10 @@ Where things live today. Names are given without links on purpose: search for th
 | `src/realtime/` | *Planned.* Fetch + decode GTFS-RT, estimate delays conservatively | - |
 | `src/data/` | Access to the timetable and favourites. The timetable is stored on the phone and updated from the published bundle; favourites are saved on the phone in their own folder, through the same `FileIo` contract | `useBundle`, `loadLocal`, `checkForUpdate`, `FileIo`, `useFavourites`, `favouritesReducer`, `openFavourites` (two-slot storage) |
 | `src/ui/` | Components, Czech labels, clock and location hooks | `StopCard`, `DepartureRow`, `DetailLineRow`, `AddFavouriteSheet`, `FavouriteEditCard`, `minutesLabel`, `useNow`, `useLocation` |
-| `src/dev/` | Synthetic demo timetable, now used only by tests; to be removed | `demoBundle` |
 | `contracts/` | The data contract between pipeline and app: types and constants only | `timetable.ts`: `Bundle`, `Manifest`, `FORMAT_VERSION` |
 | `pipeline/` | *Planned.* Download, validate and convert GTFS into the bundle. Will have its own package and tests | - |
 | `pipeline/spike/` | Throwaway exploration of the KORDIS feed; delete once the real pipeline replaces it | `inventory.ts`, `rt-check.ts` |
-| `tests/` | App tests, same subfolders as `src/`; `fixtures/` holds a real GTFS-RT sample | `engine/fixture.ts`, `fixtures/rt-sample.pb` |
+| `tests/` | App tests, same subfolders as `src/`; `fixtures/` holds a real GTFS-RT sample | `engine/fixture.ts`, `fixtures/cityBundle.ts`, `fixtures/rt-sample.pb` |
 | `.claude/` | Specs, plans, reviews, spike notes, mockups | `specs/`, `plans/` |
 | `.github/workflows/` | CI; the daily pipeline job is planned (GitHub requires this location) | `ci.yml` |
 
@@ -64,8 +63,8 @@ not work around it with `require()` or `import()`.
 |---|---|
 | `contracts/` | nothing |
 | `src/engine/` | `contracts/`; no packages |
-| `src/realtime/`, `src/dev/` | `contracts/`, `src/engine/` |
-| `src/data/` | `contracts/`, `src/engine/`, `src/realtime/`, `src/dev/` |
+| `src/realtime/` | `contracts/`, `src/engine/` |
+| `src/data/` | `contracts/`, `src/engine/`, `src/realtime/` |
 | `src/ui/` | `contracts/`, `src/engine/` (data arrives through props) |
 | `src/app/` | `contracts/` and everything in `src/`; the only place that connects data with components |
 | `pipeline/` | `contracts/`, never `src/` (not linted yet, see ADR-0005) |

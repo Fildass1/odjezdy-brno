@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import Home from '@/app/index';
 import { useBundle } from '@/data/BundleContext';
 import { useFavourites } from '@/data/favourites';
-import { demoBundle } from '@/dev/demoBundle';
+import { cityBundle } from '../fixtures/cityBundle';
 import { at as prague } from '../engine/fixture';
 import { buildRows } from '@/engine/rows';
 import { localDate } from '@/engine/time';
@@ -32,7 +32,7 @@ function setup(opts: {
   favError?: 'load' | 'save' | 'damaged';
 }) {
   const cards = opts.cards ?? [];
-  jest.mocked(useBundle).mockReturnValue({ bundle: demoBundle, status: opts.status ?? 'ready', updateFailed: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({ bundle: cityBundle, status: opts.status ?? 'ready', updateFailed: false, refresh: jest.fn() });
   jest.mocked(useFavourites).mockReturnValue({
     cards,
     dispatch: jest.fn(),
@@ -63,8 +63,8 @@ it('multi-stop favourite card lists one stop after the other, soonest first with
   await render(<Home />);
   // Expected rows come from the engine per platform, independent of how the card groups them.
   const expected = [['Česká', 'U1073Z1'], ['Grohova', 'U1121Z1']].map(([stop, id]) => {
-    const rows = buildRows(demoBundle, [demoBundle.platforms.findIndex((p) => p.id === id)], now);
-    return [stop, ...rows.flatMap((r) => [demoBundle.routes[r.route].name, `→ ${r.headsign}`, minutesLabel(r.first!.expectedMs, now)])];
+    const rows = buildRows(cityBundle, [cityBundle.platforms.findIndex((p) => p.id === id)], now);
+    return [stop, ...rows.flatMap((r) => [cityBundle.routes[r.route].name, `→ ${r.headsign}`, minutesLabel(r.first!.expectedMs, now)])];
   });
   expect(expected[0].slice(1)).not.toEqual(expected[1].slice(1)); // the two stops must differ for this to prove anything
   const shown = screen
@@ -179,7 +179,7 @@ it('a collapsed nearby card stays with its stop when a new timetable renumbers t
   setup({ loc });
   const view = await render(<Home />);
   await fireEvent.press(screen.getByLabelText('Sbalit Konečného nám.'));
-  const swapped = structuredClone(demoBundle);
+  const swapped = structuredClone(cityBundle);
   swapped.groups.reverse();
   swapped.platforms.forEach((p) => (p.group = swapped.groups.length - 1 - p.group));
   jest.mocked(useBundle).mockReturnValue({ bundle: swapped, status: 'ready', updateFailed: false, refresh: jest.fn() });
@@ -196,7 +196,7 @@ it('a favourite platform id missing from the bundle shows "zastávka se změnila
 });
 
 it('a platform that became arrivals-only counts as changed, also on a collapsed card', async () => {
-  const bundle = structuredClone(demoBundle);
+  const bundle = structuredClone(cityBundle);
   bundle.platforms.find((p) => p.id === 'U1073Z1')!.stops = [];
   setup({ cards: [{ ...SCHOOL, platformIds: ['U1073Z1'] }] });
   jest.mocked(useBundle).mockReturnValue({ bundle, status: 'ready', updateFailed: false, refresh: jest.fn() });
@@ -245,7 +245,7 @@ describe('favourites follow location (AC13)', () => {
     expect(headers()).toEqual(['Do školy', 'Ze školy']);
     const rowCount = () => screen.getAllByText(/^→ /).length;
     const closed = rowCount(); // rows of "Do školy" and of the nearby section
-    const farRows = buildRows(demoBundle, [demoBundle.platforms.findIndex((p) => p.id === 'U1073Z2')], at(8)).length;
+    const farRows = buildRows(cityBundle, [cityBundle.platforms.findIndex((p) => p.id === 'U1073Z2')], at(8)).length;
     expect(farRows).toBeGreaterThan(0);
     await fireEvent.press(screen.getByLabelText(/^Oblíbené Ze školy/));
     expect(rowCount()).toBe(closed + farRows);

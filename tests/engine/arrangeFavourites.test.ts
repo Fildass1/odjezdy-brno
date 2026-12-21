@@ -1,4 +1,4 @@
-import { demoBundle as b } from '@/dev/demoBundle';
+import { cityBundle as b } from '../fixtures/cityBundle';
 import { arrangeFavourites } from '@/engine/nearby';
 
 const idx = (id: string) => b.platforms.findIndex((p) => p.id === id);
