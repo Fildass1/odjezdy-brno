@@ -36,4 +36,8 @@ describe('demo bundle', () => {
   it('is expired once far in the future', () => {
     expect(coverage(buildDemoBundle(Date.now()), Date.now() + 90 * 86400e3)).toBe('expired');
   });
+  it('no demo line ends at a demo stop, so every listed departure can be boarded', () => {
+    const names = new Set(b.groups.map((g) => g.name));
+    expect(b.patterns.filter((p) => names.has(p.headsign))).toEqual([]);
+  });
 });

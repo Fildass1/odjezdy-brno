@@ -2,7 +2,10 @@ import type { Bundle, Group, Pattern, Platform, Route } from '../../shared/bundl
 import { addDays, localDate } from '../engine/time';
 
 // TEMPORARY demo data until the pipeline (Tasks 2a-3) works
-/** Synthetic demo timetable around Brno centre. NOT real data: lines and times are made up. */
+/**
+ * Synthetic demo timetable around Brno centre. NOT real data: lines and times are made up. Every line goes on to
+ * its headsign beyond the last demo stop, so all positions can be boarded.
+ */
 
 const DAYS = 60;
 

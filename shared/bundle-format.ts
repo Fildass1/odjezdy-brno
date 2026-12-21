@@ -23,6 +23,7 @@ export interface Platform {
   stops: number[];
 }
 export interface Route { name: string; type: RouteType }
+/** Trips share a pattern only if they also share every boardable position (see Platform.stops). */
 export interface Pattern {
   route: number; headsign: string;
   platforms: number[]; offsets: number[]; // departure seconds from trip start, same length
