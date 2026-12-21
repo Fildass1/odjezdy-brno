@@ -41,6 +41,7 @@ export function pragueClock(ms: number): { hours: number; minutes: number } {
   return { hours: d.getUTCHours(), minutes: d.getUTCMinutes() };
 }
 
+/** The date `n` days after `date` (before it when `n` is negative), as YYYY-MM-DD. */
 export function addDays(date: string, n: number): string {
   const [y, m, d] = parts(date);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);

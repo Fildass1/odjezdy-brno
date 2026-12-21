@@ -28,6 +28,7 @@ function platformIndexes(bundle: Bundle, ids: string[]): number[] {
   return ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
 }
 
+/** Main screen: current time, favourite stop cards arranged by location and nearby stops. */
 export default function Home() {
   const router = useRouter();
   const now = useNow();

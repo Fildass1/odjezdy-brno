@@ -35,6 +35,8 @@ Spec: `docs/specs/2026-12-19-mvp.md`. **Speed through minimal data** is the guid
 - **Before adding or moving a file, or changing how modules depend on each other, read
   `docs/ARCHITECTURE.md` section 3** (code map, boundaries, where to change what) and update it in
   the same commit when it stops being true.
+- Every exported function, component or hook has a short English comment above it saying what it
+  does (not how).
 - Import alias `@/` -> `src/` (tsconfig paths + jest moduleNameMapper).
 - `pipeline/` (now only `pipeline/spike/`) is a separate package, excluded from the app tsconfig,
   jest and ESLint.
