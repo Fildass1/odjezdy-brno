@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useBundle } from '@/data/BundleContext';
 
 // Placeholder until Task 8 (stop detail).
+/** Stop detail screen; shows only the stop name and a "coming soon" note for now. */
 export default function StopDetail() {
   const { group } = useLocalSearchParams<{ group: string }>();
   const { bundle } = useBundle();

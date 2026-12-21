@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 
+/** Stack navigation between the main screen, stop detail and about screens. */
 export default function RootLayout() {
   return (
     <Stack>

@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { StyleSheet, Text, View } from 'react-native';
 
+/** About screen: data attribution, app version and a placeholder for the timetable version. */
 export default function About() {
   const appVersion = Constants.expoConfig?.version ?? '?';
   return (

@@ -16,6 +16,7 @@ export function clockLabel(ms: number): string {
   return `${hours}:${String(minutes).padStart(2, '0')}`;
 }
 
+/** Czech "next departure at H:MM" text. */
 export function nextAtLabel(ms: number): string {
   const prep = VE_HOURS.has(pragueClock(ms).hours) ? 've' : 'v';
   return `další spoj ${prep} ${clockLabel(ms)}`;
@@ -32,4 +33,5 @@ export function minutesSpoken(n: number): string {
 }
 
 const VEHICLE: Record<number, string> = { 0: 'Tramvaj', 3: 'Autobus', 800: 'Trolejbus' };
+/** Czech vehicle name for a route type; a generic word for "line" when the type is unknown. */
 export const vehicleName = (type: number): string => VEHICLE[type] ?? 'Linka';

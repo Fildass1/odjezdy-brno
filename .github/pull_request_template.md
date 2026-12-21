@@ -1,5 +1,5 @@
 ## What & why
-<!-- Link the spec: .claude/specs/... -->
+<!-- Link the spec: docs/specs/... -->
 
 ## Acceptance criteria
 - [ ] ...
