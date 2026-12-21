@@ -1,4 +1,4 @@
-import { clockLabel, minutesLabel, nextAtLabel, plusLabel, timesLabel } from '@/ui/format';
+import { clockLabel, minutesLabel, nextAtLabel, plusLabel, timesLabel, directionLabels } from '@/ui/format';
 import type { TimedDeparture } from '@/engine/rows';
 import { at } from '../engine/fixture';
 
@@ -56,4 +56,11 @@ describe('timesLabel', () => {
     expect(times('08:05', '09:00', '09:30')).toBe('5 · 60 min · 9:30');
     expect(times('10:00', '10:30')).toBe('10:00 · 10:30');
   });
+});
+
+it('direction labels stay unique, also when two stop numbers share a platform suffix', () => {
+  const labels = directionLabels([
+    { id: 'U1Z1', dir: 'A' }, { id: 'U2Z1', dir: 'A' }, { id: 'U1Z2', dir: 'A' }, { id: 'U1Z3', dir: 'B' },
+  ]);
+  expect(labels).toEqual(['A (nástupiště U1Z1)', 'A (nástupiště U2Z1)', 'A (nástupiště 2)', 'B']);
 });

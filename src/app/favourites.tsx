@@ -1,13 +1,15 @@
+import { useEffect } from 'react';
 import { Alert, ScrollView, StyleSheet, Text } from 'react-native';
 import { useBundle } from '@/data/BundleContext';
 import { type FavouriteCard, useFavourites } from '@/data/favourites';
 import { FavouriteEditCard } from '@/ui/FavouriteEditCard';
-import { directionLabels } from '@/ui/format';
+import { directionLabels, favouritesNote } from '@/ui/format';
 
 /** Edit screen of the favourite cards: rename, reorder, delete, remove a platform. */
 export default function Favourites() {
   const { bundle } = useBundle();
-  const { cards, dispatch, error } = useFavourites();
+  const { cards, dispatch, error, flush } = useFavourites();
+  useEffect(() => flush, [flush]); // a name typed just before leaving
 
   const platformLabel = (id: string) => {
     const platform = bundle?.platforms.find((p) => p.id === id);
@@ -26,8 +28,8 @@ export default function Favourites() {
 
   return (
     <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
-      {error === 'save' ? <Text style={styles.note}>Oblíbené se nepodařilo uložit.</Text> : null}
-      {cards.length === 0 ? <Text style={styles.note}>Přidej oblíbenou zastávku ☆</Text> : null}
+      {error ? <Text style={styles.note}>{favouritesNote(error)}</Text> : null}
+      {cards.length === 0 && error !== 'load' ? <Text style={styles.note}>Přidej oblíbenou zastávku ☆</Text> : null}
       {cards.map((card, i) => (
         <FavouriteEditCard
           key={card.id}

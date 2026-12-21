@@ -44,3 +44,9 @@ export function fakeFetch(responses: Record<string, unknown>) {
 
 export const serving = (b: Bundle, over: Partial<Manifest> = {}) =>
   fakeFetch({ 'manifest.json': manifestFor(b, over), [`bundle-${b.version}.json`]: b });
+
+/** The cards of the newest favourites slot. */
+export function storedCards(io: ReturnType<typeof memoryIo>): { id: string; name: string; platformIds: string[] }[] {
+  const slots = ['favourites.a.json', 'favourites.b.json'].flatMap((n) => (io.files.has(n) ? [JSON.parse(io.files.get(n)!)] : []));
+  return slots.sort((a, b) => b.seq - a.seq)[0]?.cards ?? [];
+}

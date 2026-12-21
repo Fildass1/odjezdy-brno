@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert, type AlertButton } from 'react-native';
 import Favourites from '@/app/favourites';
 import { useBundle } from '@/data/BundleContext';
 import { FavouritesProvider } from '@/data/favourites';
-import { memoryIo } from '../data/memoryIo';
+import { memoryIo, storedCards } from '../data/memoryIo';
 import { makeBundle } from '../engine/fixture';
 
 jest.mock('@/data/BundleContext');
@@ -15,14 +15,14 @@ const CARDS = [
 
 async function setup() {
   jest.mocked(useBundle).mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, refresh: jest.fn() });
-  const io = memoryIo({ 'favourites.json': JSON.stringify({ version: 1, cards: CARDS }) });
+  const io = memoryIo({ 'favourites.a.json': JSON.stringify({ seq: 1, version: 1, cards: CARDS }) });
   await render(
     <FavouritesProvider io={io}>
       <Favourites />
     </FavouritesProvider>,
   );
   await screen.findByDisplayValue('Do školy');
-  return () => JSON.parse(io.files.get('favourites.json')!).cards as typeof CARDS;
+  return () => storedCards(io) as typeof CARDS;
 }
 
 /** Answers the confirmation dialog with its destructive button. */
@@ -76,4 +76,34 @@ it('removing the last platform of a card asks first, then deletes the card', asy
   confirm();
   await fireEvent.press(screen.getByRole('button', { name: 'Odebrat U9Z9 - v jízdním řádu už není' }));
   await waitFor(() => expect(cards().map((c) => c.id)).toEqual(['a']));
+});
+
+it('saves a rename that is still waiting when the screen is left', async () => {
+  const io = memoryIo({ 'favourites.a.json': JSON.stringify({ seq: 1, version: 1, cards: CARDS }) });
+  jest.mocked(useBundle).mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, refresh: jest.fn() });
+  const screenIn = (child: React.ReactNode) => <FavouritesProvider io={io}>{child}</FavouritesProvider>;
+  const editor = await render(screenIn(<Favourites />));
+  await fireEvent.changeText(await screen.findByDisplayValue('Do školy'), 'Škola');
+  expect(storedCards(io)[0].name).toBe('Do školy');
+  jest.useFakeTimers();
+  try {
+    await editor.rerender(screenIn(null));
+    await act(async () => jest.advanceTimersByTimeAsync(0));
+    expect(storedCards(io)[0].name).toBe('Škola');
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it.each([
+  ['{"seq":1,"version":2}', 'Oblíbené se nepodařilo načíst - změny se neuloží.'],
+  ['{', 'Uložené oblíbené byly poškozené a nešly načíst.'],
+])('says why the list is empty (%s)', async (text, note) => {
+  jest.mocked(useBundle).mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, refresh: jest.fn() });
+  await render(
+    <FavouritesProvider io={memoryIo({ 'favourites.a.json': text })}>
+      <Favourites />
+    </FavouritesProvider>,
+  );
+  expect(await screen.findByText(note)).toBeTruthy();
 });

@@ -29,7 +29,7 @@ function setup(opts: {
   now?: number;
   loc?: ReturnType<typeof useLocation>;
   status?: 'ready' | 'expired';
-  favError?: 'load' | 'save';
+  favError?: 'load' | 'save' | 'damaged';
 }) {
   const cards = opts.cards ?? [];
   jest.mocked(useBundle).mockReturnValue({ bundle: demoBundle, status: opts.status ?? 'ready', updateFailed: false, refresh: jest.fn() });
@@ -38,6 +38,7 @@ function setup(opts: {
     dispatch: jest.fn(),
     favouritedIds: new Set(cards.flatMap((c) => c.platformIds)),
     loaded: true,
+    flush: jest.fn(),
     error: opts.favError ?? null,
   });
   jest.mocked(useLocation).mockReturnValue(opts.loc ?? { status: 'denied', coords: null });
@@ -225,7 +226,8 @@ it('"Upravit" opens the favourites editor, only when there is something to edit'
 it.each([
   ['load', 'Oblíbené se nepodařilo načíst - změny se neuloží.'],
   ['save', 'Oblíbené se nepodařilo uložit.'],
-] as const)('says when favourites failed to %s', async (favError, text) => {
+  ['damaged', 'Uložené oblíbené byly poškozené a nešly načíst.'],
+] as const)('says when something is wrong with the favourites (%s)', async (favError, text) => {
   setup({ favError });
   await render(<Home />);
   expect(screen.getByText(text)).toBeTruthy();

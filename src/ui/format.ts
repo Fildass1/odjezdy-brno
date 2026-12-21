@@ -39,11 +39,30 @@ export function timesLabel(times: number[], nowMs: number): string {
   return [minutes, ...clocks].filter(Boolean).join(' · ');
 }
 
-/** Direction names of one stop's platforms; identical ones get the platform number from the id ("U1Z3" -> 3). */
+/**
+ * Direction names of one stop's platforms. Identical ones get the platform number from the id ("U1Z3" -> 3), or
+ * the whole id when that number repeats too.
+ */
 export function directionLabels(platforms: { id: string; dir: string }[]): string[] {
-  return platforms.map(({ id, dir }) =>
-    platforms.filter((p) => p.dir === dir).length > 1 ? `${dir} (nástupiště ${/Z(\w+)$/.exec(id)?.[1] ?? id})` : dir,
-  );
+  const number = (id: string) => /Z(\w+)$/.exec(id)?.[1];
+  return platforms.map(({ id, dir }) => {
+    const same = platforms.filter((p) => p.dir === dir);
+    if (same.length === 1) return dir;
+    const n = number(id);
+    const unique = n !== undefined && same.filter((p) => number(p.id) === n).length === 1;
+    return `${dir} (nástupiště ${unique ? n : id})`;
+  });
+}
+
+const FAVOURITES_NOTE = {
+  load: 'Oblíbené se nepodařilo načíst - změny se neuloží.',
+  save: 'Oblíbené se nepodařilo uložit.',
+  damaged: 'Uložené oblíbené byly poškozené a nešly načíst.',
+};
+
+/** What to tell the user when something is wrong with the stored favourites. */
+export function favouritesNote(problem: keyof typeof FAVOURITES_NOTE): string {
+  return FAVOURITES_NOTE[problem];
 }
 
 /** "1 minutu" / "2 minuty" / "5 minut" for spoken labels. */

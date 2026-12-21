@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import type { FileIo } from './bundleStore';
 import { favouritesIo } from './fileIo';
 
@@ -12,10 +13,15 @@ export type FavAction =
   | { type: 'delete'; cardId: string }
   | { type: 'removePlatform'; cardId: string; platformId: string };
 
-const FILE = 'favourites.json';
-// Written first: replacing a file deletes the old one before the rename, so a kill there must not lose anything.
-const BACKUP = 'favourites.backup.json';
-const BAD = 'favourites.bad.json';
+/**
+ * Two slots written in turn, each {seq, version, cards}. A save writes only the slot that does not hold the newest
+ * readable data, so the only good copy is never touched: a kill between the delete and the rename inside
+ * FileIo.write costs at most the change being saved.
+ * Residual risk: writes are not fsynced, so a power loss shortly after two saves in a row can damage both slots.
+ */
+const SLOTS = ['favourites.a.json', 'favourites.b.json'];
+/** Renaming saves only after this pause, not on every keystroke. */
+const RENAME_DELAY_MS = 500;
 const EMPTY: FavouritesFile = { version: 1, cards: [] };
 
 /** Applies one user action; returns the same object when nothing changes. No card is ever nameless or empty. */
@@ -58,43 +64,88 @@ export function favouritesReducer(s: FavouritesFile, a: FavAction): FavouritesFi
   }
 }
 
-/** The stored file, or null when the text is not a favourites file this app version understands. */
-function parse(text: string): FavouritesFile | null {
+type Slot =
+  | { kind: 'ok'; seq: number; file: FavouritesFile }
+  | { kind: 'newer' } // written by a later app version: not ours to overwrite
+  | { kind: 'damaged'; text: string }
+  | { kind: 'none' };
+
+/** What one slot holds. */
+function parseSlot(text: string | null): Slot {
+  if (text === null) return { kind: 'none' };
   try {
-    const f = JSON.parse(text) as FavouritesFile;
+    const { seq, version, cards } = JSON.parse(text) as { seq: number; version: number; cards: FavouriteCard[] };
+    if (typeof version === 'number' && version > 1) return { kind: 'newer' };
     const ok =
-      f?.version === 1 &&
-      Array.isArray(f.cards) &&
-      f.cards.every(
+      version === 1 &&
+      Number.isInteger(seq) &&
+      Array.isArray(cards) &&
+      cards.every(
         (c) =>
           typeof c?.id === 'string' &&
           typeof c.name === 'string' &&
           Array.isArray(c.platformIds) &&
           c.platformIds.every((p) => typeof p === 'string'),
       );
-    return ok ? f : null;
+    if (ok) return { kind: 'ok', seq, file: { version, cards } };
   } catch {
-    return null;
+    // not JSON: damaged
+  }
+  return { kind: 'damaged', text };
+}
+
+/** Copies an unreadable text to the first free numbered "bad" file, unless one of them already holds it. */
+async function keepAside(io: FileIo, text: string): Promise<void> {
+  const names = new Set(await io.list());
+  for (let i = 1; ; i++) {
+    const name = i === 1 ? 'favourites.bad.json' : `favourites.bad-${i}.json`;
+    if (!names.has(name)) return io.write(name, text);
+    if ((await io.read(name)) === text) return;
   }
 }
 
-/**
- * Reads the stored favourites; an unusable file is copied aside and counts as empty. Throws when the storage
- * cannot be read (or the copy cannot be made), so that the caller never overwrites what it has not seen.
- */
-export async function loadFavourites(io: FileIo): Promise<FavouritesFile> {
-  const text = (await io.read(FILE)) ?? (await io.read(BACKUP));
-  if (text === null) return EMPTY;
-  const file = parse(text);
-  if (file) return file;
-  await io.write(BAD, text);
-  return EMPTY;
+export interface OpenedFavourites {
+  file: FavouritesFile;
+  /** Something was stored but none of it is readable; copies were put aside. */
+  damaged: boolean;
+  /** Null when the stored data must not be overwritten (a newer app version wrote it). One call at a time. */
+  save: ((file: FavouritesFile) => Promise<void>) | null;
 }
 
-async function saveFavourites(io: FileIo, file: FavouritesFile): Promise<void> {
-  const text = JSON.stringify(file);
-  await io.write(BACKUP, text);
-  await io.write(FILE, text);
+/**
+ * Reads the newest readable favourites. Throws when the storage cannot be read (or a damaged text cannot be put
+ * aside), so that the caller never overwrites what it has not seen.
+ */
+export async function openFavourites(io: FileIo): Promise<OpenedFavourites> {
+  const slots = await Promise.all(SLOTS.map(async (name) => parseSlot(await io.read(name))));
+  let newest = -1;
+  let seq = 0;
+  let file = EMPTY;
+  slots.forEach((slot, i) => {
+    if (slot.kind === 'ok' && (newest < 0 || slot.seq > seq)) {
+      newest = i;
+      seq = slot.seq;
+      file = slot.file;
+    }
+  });
+  if (slots.some((slot) => slot.kind === 'newer')) return { file, damaged: false, save: null };
+
+  let damaged = false;
+  if (newest < 0) {
+    for (const slot of slots) {
+      if (slot.kind !== 'damaged') continue;
+      await keepAside(io, slot.text);
+      damaged = true;
+    }
+  }
+  let target = newest === 0 ? 1 : 0;
+  const save = async (next: FavouritesFile) => {
+    await io.write(SLOTS[target], JSON.stringify({ seq: seq + 1, ...next }));
+    // Only after a successful write: a failed one is retried into the same slot.
+    seq += 1;
+    target = 1 - target;
+  };
+  return { file, damaged, save };
 }
 
 interface Store {
@@ -103,12 +154,17 @@ interface Store {
   favouritedIds: ReadonlySet<string>;
   /** False until the stored favourites have been read. */
   loaded: boolean;
-  /** 'load': nothing will be saved in this run. 'save': the latest change is not on the phone. */
-  error: 'load' | 'save' | null;
+  /**
+   * 'load': nothing will be saved in this run. 'save': the latest change is not on the phone.
+   * 'damaged': what was stored could not be read.
+   */
+  error: 'load' | 'save' | 'damaged' | null;
+  /** Saves a change that is still waiting; call it when leaving a screen where the user types. */
+  flush(): void;
 }
 
 const FavouritesContext = createContext<Store>({
-  cards: [], dispatch: () => {}, favouritedIds: new Set(), loaded: true, error: null,
+  cards: [], dispatch: () => {}, favouritedIds: new Set(), loaded: true, error: null, flush: () => {},
 });
 
 /** Holds the favourites for all screens: reads them once and saves every change. */
@@ -117,53 +173,86 @@ export function FavouritesProvider({ children, io = favouritesIo }: { children?:
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<Store['error']>(null);
   const current = useRef(EMPTY); // latest value, so that several dispatches in a row build on each other
-  const mode = useRef<'loading' | 'saving' | 'memory'>('loading');
+  const saved = useRef(EMPTY); // what the phone holds
+  const ready = useRef(false);
+  const save = useRef<OpenedFavourites['save']>(null); // stays null when nothing may be written
   const writes = useRef(Promise.resolve()); // one write at a time, in order
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined); // set while a rename waits to be saved
+
+  const persist = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    writes.current = writes.current.then(async () => {
+      const next = current.current;
+      // Already stored: writing it again would only put both slots at risk at the same time.
+      if (!save.current || next === saved.current) return;
+      try {
+        await save.current(next);
+        saved.current = next;
+        setError((e) => (e === 'save' ? null : e));
+      } catch {
+        setError('save');
+      }
+    });
+  }, []);
+
+  const flush = useCallback(() => {
+    if (timer.current !== undefined) persist();
+  }, [persist]);
 
   useEffect(() => {
     let cancelled = false;
-    loadFavourites(io)
-      .then((stored) => {
+    openFavourites(io)
+      .then((opened) => {
         if (cancelled) return;
-        current.current = stored;
-        mode.current = 'saving';
-        setFile(stored);
+        current.current = saved.current = opened.file;
+        save.current = opened.save;
+        setFile(opened.file);
+        if (!opened.save) setError('load');
+        else if (opened.damaged) setError('damaged');
       })
       .catch(() => {
-        if (cancelled) return;
-        mode.current = 'memory';
-        setError('load');
+        if (!cancelled) setError('load');
       })
       .finally(() => {
-        if (!cancelled) setLoaded(true);
+        if (cancelled) return;
+        ready.current = true;
+        setLoaded(true);
       });
     return () => {
       cancelled = true;
     };
   }, [io]);
 
+  // The app may be killed once it is in the background.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') flush();
+    });
+    return () => {
+      sub.remove();
+      flush();
+    };
+  }, [flush]);
+
   const dispatch = useCallback(
     (a: FavAction) => {
-      if (mode.current === 'loading') return; // no screen is shown yet
+      if (!ready.current) return; // no screen is shown yet
       const next = favouritesReducer(current.current, a);
       if (next === current.current) return;
       current.current = next;
       setFile(next);
-      if (mode.current === 'memory') return;
-      writes.current = writes.current
-        .then(() => saveFavourites(io, current.current))
-        .then(
-          () => setError(null),
-          () => setError('save'),
-        );
+      if (a.type !== 'rename') return persist();
+      clearTimeout(timer.current);
+      timer.current = setTimeout(persist, RENAME_DELAY_MS);
     },
-    [io],
+    [persist],
   );
 
   const favouritedIds = useMemo<ReadonlySet<string>>(() => new Set(file.cards.flatMap((c) => c.platformIds)), [file]);
   const value = useMemo(
-    () => ({ cards: file.cards, dispatch, favouritedIds, loaded, error }),
-    [file, dispatch, favouritedIds, loaded, error],
+    () => ({ cards: file.cards, dispatch, favouritedIds, loaded, error, flush }),
+    [file, dispatch, favouritedIds, loaded, error, flush],
   );
   return <FavouritesContext value={value}>{children}</FavouritesContext>;
 }

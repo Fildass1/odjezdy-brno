@@ -6,7 +6,7 @@ import type { Bundle } from '../../contracts/timetable';
 import { useBundle } from '@/data/BundleContext';
 import { type FavouriteCard, useFavourites } from '@/data/favourites';
 import { arrangeFavourites, nearbyGroups, type NearbyGroup } from '@/engine/nearby';
-import { clockLabel } from '@/ui/format';
+import { clockLabel, favouritesNote } from '@/ui/format';
 import { StopCard } from '@/ui/StopCard';
 import { useLocation } from '@/ui/useLocation';
 import { useNow } from '@/ui/useNow';
@@ -64,10 +64,7 @@ export default function Home() {
 
   const items = useMemo<Item[]>(() => {
     const out: Item[] = [{ kind: 'section', key: 's-fav', title: '★ Oblíbené' }];
-    if (error) {
-      const text = error === 'load' ? 'Oblíbené se nepodařilo načíst - změny se neuloží.' : 'Oblíbené se nepodařilo uložit.';
-      out.push({ kind: 'note', key: 'n-faverr', text });
-    }
+    if (error) out.push({ kind: 'note', key: 'n-faverr', text: favouritesNote(error) });
     if (favs.length === 0 && error !== 'load') out.push({ kind: 'note', key: 'n-nofav', text: 'Přidej oblíbenou zastávku ☆' });
     for (const f of arranged) out.push({ kind: 'fav', key: `f-${f.card.id}`, ...f });
     out.push({ kind: 'section', key: 's-near', title: 'V okolí' });

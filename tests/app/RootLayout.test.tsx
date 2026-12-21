@@ -29,7 +29,7 @@ const state = (over: Partial<ReturnType<typeof useBundle>>) =>
   jest.mocked(useBundle).mockReturnValue({ bundle: null, status: 'loading', updateFailed: false, refresh: jest.fn(), ...over });
 
 const favourites = (loaded: boolean) =>
-  jest.mocked(useFavourites).mockReturnValue({ cards: [], dispatch: jest.fn(), favouritedIds: new Set(), loaded, error: null });
+  jest.mocked(useFavourites).mockReturnValue({ cards: [], dispatch: jest.fn(), favouritedIds: new Set(), loaded, error: null, flush: jest.fn() });
 
 beforeEach(() => {
   jest.mocked(SplashScreen.hide).mockClear();

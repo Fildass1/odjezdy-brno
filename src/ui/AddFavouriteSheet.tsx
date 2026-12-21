@@ -4,7 +4,7 @@ import { directionLabels } from './format';
 
 interface Props {
   platforms: { id: string; dir: string }[];
-  cards: { id: string; name: string }[];
+  cards: { id: string; name: string; platformIds: string[] }[];
   onAdd(platformIds: string[], cardId: string): void;
   onCreate(platformIds: string[], name: string): void;
   onClose(): void;
@@ -29,9 +29,9 @@ export function AddFavouriteSheet({ platforms, cards, onAdd, onCreate, onClose }
       return next;
     });
 
-  const button = (label: string, onPress: () => void, disabled = false) => (
+  const button = (label: string, onPress: () => void, disabled = false, key = label) => (
     <Pressable
-      key={label}
+      key={key}
       style={[styles.button, disabled && styles.disabled]}
       onPress={onPress}
       disabled={disabled}
@@ -63,7 +63,12 @@ export function AddFavouriteSheet({ platforms, cards, onAdd, onCreate, onClose }
               </Pressable>
             ))}
             <Text style={styles.heading} accessibilityRole="header">Kam přidat?</Text>
-            {cards.map((c) => button(`Přidat do „${c.name}“`, () => onAdd(ids, c.id), none))}
+            {cards.map((c) => {
+              // Nothing to add when the card holds everything ticked.
+              const held = !none && ids.every((id) => c.platformIds.includes(id));
+              const label = `Přidat do „${c.name}“${held ? ' (už tam je)' : ''}`;
+              return button(label, () => onAdd(ids, c.id), none || held, c.id);
+            })}
             {naming ? (
               <>
                 <TextInput
