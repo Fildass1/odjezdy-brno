@@ -35,9 +35,9 @@ Where things live today. Names are given without links on purpose: search for th
 | `src/app/` | Screens and navigation (expo-router: file name = route). Thin, no departure logic. | `index.tsx` main screen, `stop/[group].tsx` stop detail (placeholder), `about.tsx` attribution |
 | `src/engine/` | Pure departure logic: calendar, next departures, rows, applying delays, nearby stops | `departuresAt`, `buildRows`, `buildDetail`, `applyDelay`, `nearbyGroups`, `arrangeFavourites` |
 | `src/realtime/` | *Planned.* Fetch + decode GTFS-RT, estimate delays conservatively | - |
-| `src/data/` | Access to the timetable and favourites. Both are temporary in-memory demos; persistent stores are planned behind the same hooks | `useBundle`, `useFavourites` |
+| `src/data/` | Access to the timetable and favourites. The timetable is stored on the phone and updated from the published bundle; favourites are a temporary in-memory demo, a persistent store is planned behind the same hook | `useBundle`, `loadLocal`, `checkForUpdate`, `FileIo`, `useFavourites` |
 | `src/ui/` | Components, Czech labels, clock and location hooks | `StopCard`, `DepartureRow`, `minutesLabel`, `useNow`, `useLocation` |
-| `src/dev/` | Synthetic demo timetable until the pipeline exists | `demoBundle` |
+| `src/dev/` | Synthetic demo timetable, now used only by tests; to be removed | `demoBundle` |
 | `contracts/` | The data contract between pipeline and app: types and constants only | `timetable.ts`: `Bundle`, `Manifest`, `FORMAT_VERSION` |
 | `pipeline/` | *Planned.* Download, validate and convert GTFS into the bundle. Will have its own package and tests | - |
 | `pipeline/spike/` | Throwaway exploration of the KORDIS feed; delete once the real pipeline replaces it | `inventory.ts`, `rt-check.ts` |
@@ -47,7 +47,7 @@ Where things live today. Names are given without links on purpose: search for th
 
 ### How a departure reaches the screen
 
-1. `useBundle` provides the timetable, `useFavourites` the cards, `useLocation` the position.
+1. `useBundle` provides the stored timetable (the root layout shows the splash or the first-launch screen until there is one), `useFavourites` the cards, `useLocation` the position.
 2. `arrangeFavourites` and `nearbyGroups` choose which cards and platforms to show.
 3. `StopCard` calls `buildRows` for its platforms only; that reads departures through
    `departuresAt` and corrects them with `applyDelay` when a delay is known.

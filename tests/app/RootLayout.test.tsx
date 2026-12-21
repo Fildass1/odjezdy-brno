@@ -1,0 +1,50 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import * as SplashScreen from 'expo-splash-screen';
+import RootLayout from '@/app/_layout';
+import { useBundle } from '@/data/BundleContext';
+import { bundle } from '../data/memoryIo';
+
+jest.mock('expo-router', () => {
+  const { Text } = jest.requireActual('react-native');
+  function Stack() {
+    return <Text>screens</Text>;
+  }
+  Stack.Screen = function Screen() {
+    return null;
+  };
+  return { Stack };
+});
+jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: jest.fn(() => Promise.resolve()), hide: jest.fn() }));
+jest.mock('@/data/BundleContext', () => ({
+  BundleProvider: ({ children }: { children: React.ReactNode }) => children,
+  useBundle: jest.fn(),
+}));
+
+const state = (over: Partial<ReturnType<typeof useBundle>>) =>
+  jest.mocked(useBundle).mockReturnValue({ bundle: null, status: 'loading', updateFailed: false, refresh: jest.fn(), ...over });
+
+beforeEach(() => jest.mocked(SplashScreen.hide).mockClear());
+
+it('keeps the native splash while the stored bundle is being read', async () => {
+  state({});
+  await render(<RootLayout />);
+  expect(screen.toJSON()).toBeNull();
+  expect(SplashScreen.hide).not.toHaveBeenCalled();
+});
+
+it('shows the first-launch screen when there is no timetable, with retry wired to refresh', async () => {
+  const refresh = jest.fn();
+  state({ status: 'missing', updateFailed: true, refresh });
+  await render(<RootLayout />);
+  expect(screen.queryByText('screens')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Zkusit znovu' }));
+  expect(refresh).toHaveBeenCalled();
+  expect(SplashScreen.hide).toHaveBeenCalled();
+});
+
+it.each(['ready', 'expired'] as const)('shows the app when the bundle is %s', async (status) => {
+  state({ status, bundle: bundle('aaa') });
+  await render(<RootLayout />);
+  expect(screen.getByText('screens')).toBeTruthy();
+  expect(SplashScreen.hide).toHaveBeenCalled();
+});

@@ -31,7 +31,7 @@ function setup(opts: {
   status?: 'ready' | 'expired';
 }) {
   const cards = opts.cards ?? [];
-  jest.mocked(useBundle).mockReturnValue({ bundle: demoBundle, status: opts.status ?? 'ready', refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({ bundle: demoBundle, status: opts.status ?? 'ready', updateFailed: false, refresh: jest.fn() });
   jest.mocked(useFavourites).mockReturnValue({
     cards,
     dispatch: jest.fn(),

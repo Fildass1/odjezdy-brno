@@ -1,0 +1,68 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Text } from 'react-native';
+import { BundleProvider, useBundle } from '@/data/BundleContext';
+import type { FileIo } from '@/data/bundleStore';
+import { addDays, localDate } from '@/engine/time';
+import { bundle, fakeFetch, memoryIo, serving } from './memoryIo';
+
+const today = () => localDate(Date.now());
+function Probe() {
+  const { status, bundle: b, updateFailed, refresh } = useBundle();
+  return <Text onPress={refresh}>{`${status}|${b?.version ?? '-'}|${updateFailed}`}</Text>;
+}
+const mount = (io: FileIo, fetchFn: typeof fetch) =>
+  render(
+    <BundleProvider io={io} fetchFn={fetchFn}>
+      <Probe />
+    </BundleProvider>,
+  );
+const shows = (text: string) => waitFor(() => expect(screen.getByText(text)).toBeTruthy());
+const storedIo = (b: ReturnType<typeof bundle>) =>
+  memoryIo({ [`bundle-${b.version}.json`]: JSON.stringify(b), 'current.json': JSON.stringify({ version: b.version }) });
+const never = (() => new Promise(() => {})) as unknown as typeof fetch;
+
+it('serves the stored bundle without waiting for the network (AC1)', async () => {
+  await mount(storedIo(bundle('aaa', today())), never);
+  await shows('ready|aaa|false');
+});
+
+it('switches to a newer bundle downloaded in the background', async () => {
+  await mount(storedIo(bundle('aaa', today())), serving(bundle('bbb', today())));
+  await shows('ready|bbb|false');
+});
+
+it('with nothing stored it starts the first download by itself', async () => {
+  await mount(memoryIo(), serving(bundle('aaa', today())));
+  await shows('ready|aaa|false');
+});
+
+it('reports a failed first download and recovers on refresh()', async () => {
+  let online = false;
+  const up = serving(bundle('aaa', today()));
+  const down = fakeFetch({});
+  await mount(memoryIo(), ((url: string) => (online ? up : down)(url)) as typeof fetch);
+  await shows('missing|-|true');
+  online = true;
+  await fireEvent.press(screen.getByText('missing|-|true'));
+  await shows('ready|aaa|false');
+});
+
+it('refresh() while an update is running does not start a second one', async () => {
+  const fetchFn = jest.fn(never);
+  await mount(memoryIo(), fetchFn);
+  await shows('missing|-|false');
+  await fireEvent.press(screen.getByText('missing|-|false'));
+  expect(fetchFn).toHaveBeenCalledTimes(1);
+});
+
+it('unreadable storage counts as missing', async () => {
+  const io = memoryIo();
+  io.list = async () => Promise.reject(new Error('io'));
+  await mount(io, never);
+  await shows('missing|-|false');
+});
+
+it('a bundle that no longer covers today is expired but still served', async () => {
+  await mount(storedIo(bundle('aaa', addDays(today(), -30))), fakeFetch({}));
+  await shows('expired|aaa|true');
+});
