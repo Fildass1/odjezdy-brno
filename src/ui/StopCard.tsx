@@ -1,0 +1,90 @@
+import { memo, useMemo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { Bundle } from '../../shared/bundle-format';
+import { buildRows } from '../engine/rows';
+import { DepartureRow } from './DepartureRow';
+
+interface Props {
+  bundle: Bundle;
+  now: number;
+  platforms: number[]; // stable identity: rows are recomputed only when bundle, now or platforms change
+  title: string;
+  star?: boolean;
+  right?: string;
+  accessibilityTitle: string;
+  onPress: () => void;
+  collapsed: boolean;
+  onToggle: () => void;
+}
+
+const NO_PLATFORMS: number[] = [];
+
+export const StopCard = memo(function StopCard({ bundle, now, platforms, title, star, right, accessibilityTitle, onPress, collapsed, onToggle }: Props) {
+  const rows = useMemo(
+    () => buildRows(bundle, collapsed ? NO_PLATFORMS : platforms, now),
+    [bundle, now, platforms, collapsed],
+  );
+  // One section per stop, in the order the platforms were saved, so a stop never jumps around.
+  const sections = useMemo(() => {
+    if (collapsed) return [];
+    const groups = [...new Set(platforms.map((p) => bundle.platforms[p].group))];
+    return groups.map((group) => ({
+      group,
+      name: bundle.groups[group].name,
+      rows: rows.filter((r) => bundle.platforms[r.platform].group === group),
+    }));
+  }, [bundle, platforms, rows, collapsed]);
+  const multi = sections.length > 1;
+  return (
+    <Pressable style={[styles.card, collapsed && styles.cardCollapsed]} onPress={collapsed ? onToggle : onPress} accessible={false}>
+      <View style={styles.headerRow}>
+        <Pressable
+          onPress={collapsed ? onToggle : onPress}
+          accessibilityRole="button"
+          accessibilityLabel={`${accessibilityTitle}. ${collapsed ? 'Rozbalit' : 'Otevřít detail'}`}
+          style={styles.header}
+        >
+          <Text style={styles.title}>
+            {star ? <Text style={styles.star}>{'★ '}</Text> : null}
+            {title}
+          </Text>
+          {right ? <Text style={styles.right}>{right}</Text> : null}
+        </Pressable>
+        <Pressable
+          onPress={onToggle}
+          accessibilityRole="button"
+          accessibilityLabel={`${collapsed ? 'Rozbalit' : 'Sbalit'} ${title}`}
+          accessibilityState={{ expanded: !collapsed }}
+          style={styles.toggle}
+        >
+          <Text style={styles.arrow}>{collapsed ? '▾' : '▴'}</Text>
+        </Pressable>
+      </View>
+      {sections.map((s, i) => (
+        <View key={s.group} style={multi && i > 0 ? styles.nextStop : undefined}>
+          {multi ? <Text style={styles.stop} accessibilityRole="header">{s.name}</Text> : null}
+          {s.rows.map((r) => (
+            <DepartureRow key={r.key} row={r} bundle={bundle} now={now} spokenStop={multi ? s.name : undefined} />
+          ))}
+        </View>
+      ))}
+    </Pressable>
+  );
+});
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: '#fff', marginHorizontal: 10, marginVertical: 6, borderRadius: 12, padding: 12,
+    elevation: 1,
+  },
+  cardCollapsed: { paddingVertical: 2 },
+  headerRow: { flexDirection: 'row', alignItems: 'center' },
+  toggle: { width: 44, height: 44, marginRight: -8, alignItems: 'center', justifyContent: 'center' },
+  arrow: { fontSize: 18, color: '#777' },
+  header: { flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
+  title: { fontWeight: '700', fontSize: 16, flexShrink: 1, color: '#111' },
+  star: { color: '#f0a500' },
+  right: { fontSize: 13, color: '#888' },
+  stop: { fontSize: 14, color: '#c8102e', fontWeight: '700' },
+  nextStop: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#e4e4e8' },
+});

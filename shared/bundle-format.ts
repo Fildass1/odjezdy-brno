@@ -1,0 +1,29 @@
+export const FORMAT_VERSION = 1;
+export type RouteType = 0 | 3 | 800;
+export interface Manifest {
+  formatVersion: 1; version: string; bundleFile: string; // e.g. "bundle-<version>.json"
+  startDate: string; endDate: string;                       // YYYY-MM-DD, inclusive
+  builtAt: string; bytes: number;
+}
+export interface Bundle {
+  formatVersion: 1; version: string;
+  startDate: string;  // day index 0 of every service mask
+  days: number;
+  groups: Group[]; platforms: Platform[]; routes: Route[];
+  services: string[]; // '0'/'1' per day, length === days
+  patterns: Pattern[]; trips: Trips;
+}
+export interface Group { name: string; lat: number; lon: number; platforms: number[] }
+export interface Platform {
+  id: string;          // "U1234Z2" (unpadded)
+  group: number; lat: number; lon: number;
+  dir: string;         // up to 2 most frequent headsigns, " / " joined
+  stops: number[];     // flat pairs [patternIdx, positionInPattern, ...]
+}
+export interface Route { name: string; type: RouteType }
+export interface Pattern {
+  route: number; headsign: string;
+  platforms: number[]; offsets: number[]; // departure seconds from trip start, same length
+  tripStart: number; tripCount: number;   // trips[tripStart, tripStart+tripCount), sorted by start
+}
+export interface Trips { id: string[]; service: number[]; start: number[] } // start = GTFS seconds, may be > 86400

@@ -29,3 +29,22 @@ Thumbs.db
 # Spike
 .data/
 scripts/spike/node_modules/
+
+# Expo / Node
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.key
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.pem
+.env*.local
+*.tsbuildinfo
+/ios
+/android

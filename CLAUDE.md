@@ -13,13 +13,23 @@ Spec: `docs/specs/2026-12-19-mvp.md`. **Speed through minimal data** is the guid
 
 ## Commands
 
-<!-- Fill in after the stack is initialized. Agents rely on these. -->
-- Install: `TODO`
-- Dev / run: `TODO`
-- Test: `TODO`
-- Lint + typecheck: `TODO`
-- Build: `TODO`
+- Install: `npm install` (CI: `npm ci`)
+- Dev / run: `npx expo start` (open in Expo Go; `npm run android` for an emulator/device)
+- Test: `npm test` (jest-expo, TZ forced to Europe/Prague)
+- Lint + typecheck: `npm run lint` and `npm run typecheck`
+- Bundle check (no device): `npx expo export --platform android --output-dir <tmp dir outside repo>`
+- Build: see ADR-0004 (pending)
 
 ## Project conventions
 
-<!-- Folder structure, naming, state management, anything an agent must know. -->
+- Expo SDK 58 (expo ~58.1, React Native 0.88, React 19.3), TypeScript strict, Android only.
+- Layout: `app/` expo-router routes only (thin); `src/engine/` pure departure logic;
+  `src/realtime/` pure real-time logic; `src/data/` bundle store + favourites store
+  (I/O behind interfaces); `src/ui/` components + formatting; `shared/bundle-format.ts`
+  the bundle contract (types + constants only, zero imports). Tests live in `__tests__/`.
+- Import alias `@/` -> `src/` (tsconfig paths + jest moduleNameMapper).
+- `scripts/` (spike) and `pipeline/` are separate packages, excluded from the app tsconfig,
+  jest and ESLint.
+- Tests: `@testing-library/react-native` v14 `render` is async (`await render(...)`).
+- Add Expo packages with `npx expo install`; on Windows dev deps need `"--" --dev`.
+- `react-dom` is kept only as a peer dependency of expo-router (no web target).
