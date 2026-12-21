@@ -39,6 +39,8 @@ it('move -1 on the first card is a no-op; delete removes; removing the last plat
   expect(run(two, { type: 'removePlatform', cardId: 'a', platformId: 'U1Z1' }).cards.map((c) => c.id)).toEqual(['b']);
 });
 
+afterEach(() => jest.restoreAllMocks()); // some tests replace the AppState listener
+
 const provider = (io: ReturnType<typeof memoryIo>) =>
   function Wrapper({ children }: { children: ReactNode }) {
     return createElement(FavouritesProvider, { io }, children);
@@ -236,7 +238,6 @@ describe('renaming', () => {
   const settle = () => act(async () => jest.advanceTimersByTimeAsync(0));
   afterEach(() => {
     jest.useRealTimers();
-    jest.restoreAllMocks();
   });
 
   it('is saved once, after a pause in typing', async () => {
@@ -277,7 +278,6 @@ describe('renaming', () => {
   });
 });
 
-// Last in the file: it replaces the AppState listener.
 it.each(['background', 'flush'])('a change whose save failed is saved again on %s', async (how) => {
   const listeners: ((s: string) => void)[] = [];
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_, l) => {

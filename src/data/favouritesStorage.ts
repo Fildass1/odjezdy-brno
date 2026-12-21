@@ -32,6 +32,7 @@ function parseSlot(text: string | null): Slot {
           c.platformIds.every((p) => typeof p === 'string'),
       );
     if (ok) return { kind: 'ok', seq, file: { version, cards } };
+    console.warn('[odjezdy] favourites slot has a wrong shape');
   } catch (e) {
     // not JSON: damaged
     console.warn('[odjezdy] favourites slot is not JSON', e);

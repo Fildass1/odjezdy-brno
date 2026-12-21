@@ -43,15 +43,16 @@ export function useLocation(ask = true): LocationState {
           perm = await Location.requestForegroundPermissionsAsync();
         }
         if (perm.status !== 'granted') return set({ status: 'denied', coords: null });
-      } catch {
+      } catch (e) {
+        console.warn('[odjezdy] location permission check failed', e);
         return set({ status: 'denied', coords: null });
       }
       if (cancelled) return;
       try {
         const p = await Location.getLastKnownPositionAsync({ maxAge: MAX_AGE_MS });
         if (p && p.timestamp > fixedAt) show(p, p.timestamp);
-      } catch {
-        // fall through to a fresh fix
+      } catch (e) {
+        console.warn('[odjezdy] reading the last known position failed', e); // fall through to a fresh fix
       }
       if (cancelled) return;
       if (tooOld()) set({ status: 'pending', coords: null });
@@ -67,8 +68,8 @@ export function useLocation(ask = true): LocationState {
           timeout,
         ]);
         if (p) show(p, Date.now());
-      } catch {
-        // keep the position shown, if it is recent enough
+      } catch (e) {
+        console.warn('[odjezdy] getting the current position failed', e); // keep the one shown, if recent enough
       } finally {
         clearTimeout(timer);
       }
