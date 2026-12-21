@@ -60,7 +60,10 @@ export function useLocation(): LocationState {
           timer = setTimeout(() => resolve(null), FIX_TIMEOUT_MS);
         });
         const p = await Promise.race([
-          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+          Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+            mayShowUserSettingsDialog: mayAsk, // "turn on location": closing it is itself a return to the app
+          }),
           timeout,
         ]);
         if (p) show(p, Date.now());

@@ -36,7 +36,7 @@ describe('useLocation', () => {
     await waitFor(() => expect(result.current.coords).toEqual({ lat: 3, lon: 4 }));
     expect(result.current.status).toBe('granted');
     expect(m.getLastKnownPositionAsync).toHaveBeenCalledWith({ maxAge: 300000 });
-    expect(m.getCurrentPositionAsync).toHaveBeenCalledWith({ accuracy: 3 });
+    expect(m.getCurrentPositionAsync).toHaveBeenCalledWith({ accuracy: 3, mayShowUserSettingsDialog: true });
   });
 
   it('maps denied permission to denied', async () => {
@@ -181,6 +181,14 @@ describe('useLocation', () => {
       await act(async () => answer({ status: 'granted' } as never));
       expect(result.current.status).toBe('granted');
       expect(m.getCurrentPositionAsync).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers the system "turn on location" dialog only on start, never again after it is declined', async () => {
+      m.getCurrentPositionAsync.mockRejectedValue(new Error('settings unsatisfied'));
+      const { result } = await renderHook(() => useLocation());
+      await waitFor(() => expect(result.current.status).toBe('unavailable'));
+      await act(async () => emit('active'));
+      expect(m.getCurrentPositionAsync.mock.calls.map(([o]) => o?.mayShowUserSettingsDialog)).toEqual([true, false]);
     });
 
     it('does not start a second lookup while one is running', async () => {
