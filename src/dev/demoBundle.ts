@@ -1,4 +1,4 @@
-import type { Bundle, Group, Pattern, Platform, Route } from '../../shared/bundle-format';
+import type { Bundle, Group, Pattern, Platform, Route } from '../../contracts/timetable';
 import { addDays, localDate } from '../engine/time';
 
 // TEMPORARY demo data until the pipeline (Tasks 2a-3) works

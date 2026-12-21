@@ -9,7 +9,7 @@ project specifics only.
 
 Expo (React Native + TypeScript), Android only - see `docs/adr/0002-tech-stack-expo.md`.
 Timetable comes from a preprocessed bundle (ADR-0003); real-time from KORDIS GTFS-RT.
-Spec: `docs/specs/2026-12-19-mvp.md`. **Speed through minimal data** is the guiding principle.
+Spec: `.claude/specs/2026-12-19-mvp.md`. **Speed through minimal data** is the guiding principle.
 
 ## Commands
 
@@ -23,13 +23,19 @@ Spec: `docs/specs/2026-12-19-mvp.md`. **Speed through minimal data** is the guid
 ## Project conventions
 
 - Expo SDK 58 (expo ~58.1, React Native 0.88, React 19.3), TypeScript strict, Android only.
-- Layout: `app/` routes only (thin), `src/` app code, `shared/` data contract between pipeline
-  and app. **Before adding or moving a file, or changing how modules depend on each other, read
-  `docs/ARCHITECTURE.md` section 3** (code map, dependency rules, where to change what) and update
-  it in the same commit when it stops being true.
-- Tests live in `__tests__/` next to the code.
+- Layout: `src/` app code (`src/app/` = routes only, thin), `tests/` app tests in the same
+  subfolders, `pipeline/` data acquisition, `contracts/` data formats shared by both, `docs/`
+  architecture and ADRs.
+- Specs, plans, reviews, spike notes and mockups go to `.claude/specs|plans|reviews|spikes|design`.
+  This **overrides** the workspace default `docs/specs|plans|reviews`, also inside skills.
+- **Folders are separate parts that communicate through contracts / interfaces** (exported types,
+  hooks, `contracts/`), never through each other's internals. ESLint enforces who may import whom;
+  do not disable the rule, move the type or pass the data through props instead.
+- **Before adding or moving a file, or changing how modules depend on each other, read
+  `docs/ARCHITECTURE.md` section 3** (code map, boundaries, where to change what) and update it in
+  the same commit when it stops being true.
 - Import alias `@/` -> `src/` (tsconfig paths + jest moduleNameMapper).
-- `scripts/` (spike) and `pipeline/` are separate packages, excluded from the app tsconfig,
+- `pipeline/` (now only `pipeline/spike/`) is a separate package, excluded from the app tsconfig,
   jest and ESLint.
 - Tests: `@testing-library/react-native` v14 `render` is async (`await render(...)`).
 - Add Expo packages with `npx expo install`; on Windows dev deps need `"--" --dev`.

@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import type { Bundle } from '../../shared/bundle-format';
+import type { Bundle } from '../../contracts/timetable';
 import type { Row } from '../engine/rows';
 import { minutesLabel, minutesSpoken, nextAtLabel, plusLabel, vehicleName } from './format';
 import { LineBadge } from './LineBadge';

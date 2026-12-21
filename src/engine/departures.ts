@@ -1,4 +1,4 @@
-import type { Bundle } from '../../shared/bundle-format';
+import type { Bundle } from '../../contracts/timetable';
 import { addDays, dayIndex, localDate, serviceDayStartMs } from './time';
 
 export interface Departure {

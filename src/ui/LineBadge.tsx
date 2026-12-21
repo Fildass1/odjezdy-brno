@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import type { RouteType } from '../../shared/bundle-format';
+import type { RouteType } from '../../contracts/timetable';
 
 const COLORS: Record<RouteType, string> = { 0: '#d4232b', 800: '#1a8f3c', 3: '#1f5fbf' };
 

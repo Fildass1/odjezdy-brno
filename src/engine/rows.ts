@@ -1,4 +1,4 @@
-import type { Bundle } from '../../shared/bundle-format';
+import type { Bundle } from '../../contracts/timetable';
 import { departuresAt, type Departure } from './departures';
 
 export interface TripDelay { serviceDate: string; fromPosition: number; delaySec: number }
