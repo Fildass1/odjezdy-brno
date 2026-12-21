@@ -18,12 +18,14 @@ The project will stay small.
 
 ## Decision
 Option 1. `src/` app, `tests/` app tests, `pipeline/` data acquisition with its own tests,
-`contracts/` data formats agreed between them, `docs/` architecture and ADRs, `.claude/` specs,
+`contracts/` data formats agreed between them, `docs/` architecture, ADRs and specs, `.claude/`
 plans, reviews, spikes and mockups. ESLint (`import/no-restricted-paths`) enforces who may import whom.
 
 ## Consequences
 - Positive: each part can be changed or tested alone; a forbidden import fails CI.
 - Negative / trade-offs: data reaches `src/ui/` only through props, so screens pass more of them.
-- Negative / trade-offs: the workspace default `docs/specs|plans|reviews` does not apply here; the
+- Negative / trade-offs: the workspace default `docs/plans|reviews` does not apply here; the
   project `CLAUDE.md` overrides it.
 - Follow-ups: when `pipeline/` gets its own package, give it the same lint rule towards `src/`.
+
+_Amended 2026-12-21: specs moved from `.claude/specs/` to `docs/specs/`; plans, reviews, spikes and design stay in `.claude/`._

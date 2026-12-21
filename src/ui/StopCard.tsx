@@ -20,7 +20,7 @@ interface Props {
 
 const NO_PLATFORMS: number[] = [];
 
-/** A favourite or nearby card: departure rows of its platforms, sectioned by stop. */
+/** Collapsible favourite or nearby card: departures of its platforms, sectioned by stop; tapping a stop opens its detail. */
 export const StopCard = memo(function StopCard({ bundle, now, platforms, title, star, right, accessibilityTitle, onOpenStop, collapsed, onToggle, onFix }: Props) {
   const rows = useMemo(
     () => buildRows(bundle, collapsed ? NO_PLATFORMS : platforms, now),

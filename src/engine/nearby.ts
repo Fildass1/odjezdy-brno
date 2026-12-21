@@ -12,7 +12,7 @@ const rad = (d: number) => (d * Math.PI) / 180;
 
 export const NEARBY_RADIUS_M = 800;
 
-/** Great-circle distance in metres. */
+/** Great-circle distance between two coordinates, in metres. */
 export function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const dLat = rad(lat2 - lat1);
   const dLon = rad(lon2 - lon1);

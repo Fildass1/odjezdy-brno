@@ -4,7 +4,7 @@ import { useBundle } from '@/data/BundleContext';
 import { addDays } from '@/engine/time';
 import { dateLabel } from '@/ui/format';
 
-/** Data attribution and versions. */
+/** About screen: data attribution, app version, timetable version and validity. */
 export default function About() {
   const { bundle } = useBundle();
   const appVersion = Constants.expoConfig?.version ?? '?';

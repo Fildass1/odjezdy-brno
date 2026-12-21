@@ -33,7 +33,7 @@ function platformIndexes(bundle: Bundle, ids: string[]): number[] {
   });
 }
 
-/** Main screen: favourite cards and nearby stops. */
+/** Main screen: current time, favourite stop cards arranged by location and nearby stops. */
 export default function Home() {
   const router = useRouter();
   const now = useNow();

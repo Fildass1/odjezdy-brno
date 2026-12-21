@@ -78,5 +78,5 @@ export function minutesSpoken(n: number): string {
 }
 
 const VEHICLE: Record<number, string> = { 0: 'Tramvaj', 3: 'Autobus', 800: 'Trolejbus' };
-/** Czech vehicle type for spoken labels. */
+/** Czech vehicle name for a route type; a generic word for "line" when the type is unknown. */
 export const vehicleName = (type: number): string => VEHICLE[type] ?? 'Linka';

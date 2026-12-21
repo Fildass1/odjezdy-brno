@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ### Added
 - Project scaffold (2026-12-19)
+- Daily timetable bundle from the KORDIS GTFS feed, validated and published on GitHub Pages (2026-12-21)
 - Timetable stored on the phone and updated in the background; first-launch download screen with retry
   (replaces the built-in demo timetable)
 - Stop detail: all lines of a stop grouped by direction with the next 3 departures (2026-12-21)

@@ -1,7 +1,7 @@
 # Architecture - odjezdy-brno
 
 Keep this short and current. Update it in the same commit as any ADR that changes it.
-Product requirements: [MVP spec](../.claude/specs/2026-12-19-mvp.md). Guiding principle: **speed through
+Product requirements: [MVP spec](specs/2026-12-19-mvp.md). Guiding principle: **speed through
 minimal data**.
 
 ## 1. Context (C4 level 1)
@@ -10,7 +10,7 @@ minimal data**.
 flowchart LR
   user([Filip on Android]) --> app[odjezdy-brno app]
   gha[GitHub Actions pipeline] -->|daily: download + validate| gtfs[(KORDIS static GTFS<br/>kordis-jmk.cz/gtfs/gtfs.zip)]
-  gha -->|publish compact bundle| host[(GitHub Pages / Releases<br/>public repo)]
+  gha -->|publish compact bundle| host[(GitHub Pages<br/>public repo)]
   app -->|on start and on return, if version changed| host
   app -->|every ~30 s while open| rt[(KORDIS GTFS-RT<br/>vehicle positions)]
 ```
@@ -21,8 +21,8 @@ No own backend. Location never leaves the phone.
 
 | Container | Tech | Responsibility |
 |---|---|---|
-| Pipeline | Script run by GitHub Actions (language chosen in the plan) | Download GTFS, validate, filter (tram/trolleybus/bus), precompute trip -> line/headsign/service, stop groups, emit versioned bundle + manifest. Keep last good bundle on failure. |
-| Bundle hosting | GitHub Pages or Releases | Static files: `manifest.json` (version, validity dates) + compressed bundle. |
+| Pipeline | TypeScript script run daily by GitHub Actions | Download GTFS, validate, filter (tram/trolleybus/bus), precompute trip -> line/headsign/service, stop groups, emit versioned bundle + manifest. Keep last good bundle on failure. |
+| Bundle hosting | GitHub Pages | Static files: `manifest.json` (version, validity dates) + compressed bundle. |
 | Mobile app | Expo (React Native + TypeScript), Android | Local timetable store, departures engine, real-time delay estimation, favourites, UI. |
 
 ## 3. Code map
@@ -38,11 +38,12 @@ Where things live today. Names are given without links on purpose: search for th
 | `src/data/` | Access to the timetable and favourites. The timetable is stored on the phone and updated from the published bundle; favourites are saved on the phone in their own folder, through the same `FileIo` contract | `useBundle`, `loadLocal`, `checkForUpdate`, `FileIo`, `useFavourites`, `favouritesReducer`, `openFavourites` (two-slot storage) |
 | `src/ui/` | Components, Czech labels, clock and location hooks | `StopCard`, `DepartureRow`, `DetailLineRow`, `AddFavouriteSheet`, `FavouriteEditCard`, `TimetableBanner`, `ErrorScreen`, `minutesLabel`, `useNow`, `useLocation` |
 | `contracts/` | The data contract between pipeline and app: types and constants only | `timetable.ts`: `Bundle`, `Manifest`, `FORMAT_VERSION` |
-| `pipeline/` | *Planned.* Download, validate and convert GTFS into the bundle. Will have its own package and tests | - |
+| `pipeline/` | Convert the GTFS feed into the bundle. Own package and tests (`npm test`, `npm run typecheck` inside it). Validates the feed, builds the bundle, validates it and writes it with its manifest (`npm run build-bundle -- --zip <path> --out <dir>`); the download is a workflow step | `publish`, `buildBundle`, `validateFeed`, `validateBundle` |
 | `pipeline/spike/` | Throwaway exploration of the KORDIS feed; delete once the real pipeline replaces it | `inventory.ts`, `rt-check.ts` |
 | `tests/` | App tests, same subfolders as `src/`; `fixtures/` holds a real GTFS-RT sample | `engine/fixture.ts`, `fixtures/cityBundle.ts`, `fixtures/rt-sample.pb` |
-| `.claude/` | Specs, plans, reviews, spike notes, mockups | `specs/`, `plans/` |
-| `.github/workflows/` | CI; the daily pipeline job is planned (GitHub requires this location) | `ci.yml` |
+| `docs/` | Architecture, decisions, specs | `ARCHITECTURE.md`, `adr/`, `specs/` |
+| `.claude/` | Plans, reviews, spike notes, mockups | `plans/`, `reviews/` |
+| `.github/workflows/` | CI and the daily bundle publish to GitHub Pages (GitHub requires this location) | `ci.yml`, `bundle.yml` |
 
 ### How a departure reaches the screen
 
