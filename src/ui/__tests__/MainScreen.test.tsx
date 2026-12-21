@@ -3,6 +3,8 @@ import Home from '../../../app/index';
 import { useBundle } from '../../data/BundleContext';
 import { useFavourites } from '../../data/favourites';
 import { demoBundle } from '../../dev/demoBundle';
+import { buildRows } from '../../engine/rows';
+import { minutesLabel } from '../format';
 import { useLocation } from '../useLocation';
 import { useNow } from '../useNow';
 
@@ -52,18 +54,20 @@ it('renders favourite card "Do školy" with only the favourited platforms, one r
   expect(screen.queryByText(/Novolíšeňská/)).toBeNull();
 });
 
-it('multi-stop favourite card lists one stop after the other, each under its own heading (AC2)', async () => {
-  setup({ cards: [SCHOOL], now: at(8, 1) });
+it('multi-stop favourite card lists one stop after the other, soonest first within each (AC2)', async () => {
+  const now = at(8, 1);
+  setup({ cards: [SCHOOL], now });
   await render(<Home />);
-  const texts = screen.getAllByText(/^(Česká|Grohova)$|^→ /).map((n) => [n.props.children].flat().join(''));
-  const ceska = texts.indexOf('Česká');
-  const grohova = texts.indexOf('Grohova');
-  expect(ceska).toBe(0);
-  expect(grohova).toBeGreaterThan(1);
-  expect(texts.length).toBeGreaterThan(grohova + 1);
-  const spoken = screen.getAllByLabelText(/ směr /).map((n) => String(n.props.accessibilityLabel));
-  expect(spoken.slice(0, grohova - 1).every((l) => l.includes(', Česká,'))).toBe(true);
-  expect(spoken.slice(grohova - 1).every((l) => l.includes(', Grohova,'))).toBe(true);
+  // Expected rows come from the engine per platform, independent of how the card groups them.
+  const expected = [['Česká', 'U1073Z1'], ['Grohova', 'U1121Z1']].map(([stop, id]) => {
+    const rows = buildRows(demoBundle, [demoBundle.platforms.findIndex((p) => p.id === id)], now);
+    return [stop, ...rows.flatMap((r) => [demoBundle.routes[r.route].name, `→ ${r.headsign}`, minutesLabel(r.first!.expectedMs, now)])];
+  });
+  expect(expected[0].slice(1)).not.toEqual(expected[1].slice(1)); // the two stops must differ for this to prove anything
+  const shown = screen
+    .getAllByText(/^(Česká|Grohova)$|^→ |^\d+$|^\d+ min$|^teď$/)
+    .map((n) => [n.props.children].flat().join(''));
+  expect(shown).toEqual(expected.flat());
 });
 
 it('stops follow the order saved in the favourite card, not the soonest departure', async () => {
