@@ -9,7 +9,7 @@ export interface Row {
   key: string;
   platform: number;
   route: number;
-  headsign: string;
+  headsign: string; // of the next departure (display only)
   state: RowState;
   first: TimedDeparture | null;
   second: TimedDeparture | null;
@@ -27,6 +27,8 @@ export function applyDelay(d: Departure, delays?: DelayMap): TimedDeparture {
   }
   return { ...d, expectedMs: d.scheduledMs, delaySec: null };
 }
+
+const byExpected = (a: TimedDeparture, c: TimedDeparture) => a.expectedMs - c.expectedMs || a.trip - c.trip;
 
 export interface PlatformLine {
   key: string;
@@ -62,13 +64,14 @@ export function platformLines(
     lines.get(`${platform}:${p.route}:${p.headsign}`)!.departures.push(td);
   }
   for (const l of lines.values()) {
-    l.departures.sort((a, c) => a.expectedMs - c.expectedMs || a.trip - c.trip);
+    l.departures.sort(byExpected);
   }
   return [...lines.values()];
 }
 
 const RANK: Record<RowState, number> = { soon: 0, later: 1, none: 2 };
 
+/** One row per platform+route: the direction is the platform, so short-turn variants share their line's row. */
 export function buildRows(
   b: Bundle,
   platforms: number[],
@@ -77,21 +80,26 @@ export function buildRows(
 ): Row[] {
   const rows: Row[] = [];
   for (const platform of platforms) {
+    const byRoute = new Map<number, PlatformLine[]>();
     for (const l of platformLines(b, platform, nowMs, delays)) {
-      const first = l.departures[0] ?? null;
+      byRoute.set(l.route, [...(byRoute.get(l.route) ?? []), l]);
+    }
+    for (const [route, variants] of byRoute) {
+      const departures = variants.flatMap((l) => l.departures).sort(byExpected);
+      const first = departures[0] ?? null;
       const state: RowState = !first
         ? 'none'
         : first.expectedMs - nowMs <= SOON_MS
           ? 'soon'
           : 'later';
       rows.push({
-        key: l.key,
+        key: `${platform}:${route}`,
         platform,
-        route: l.route,
-        headsign: l.headsign,
+        route,
+        headsign: first ? b.patterns[first.pattern].headsign : variants[0].headsign,
         state,
         first,
-        second: l.departures[1] ?? null,
+        second: departures[1] ?? null,
       });
     }
   }
