@@ -22,6 +22,12 @@ export function nextAtLabel(ms: number): string {
   return `další spoj ${prep} ${clockLabel(ms)}`;
 }
 
+/** "2026-12-05" -> "5. 12. 2026". */
+export function dateLabel(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return `${day}. ${month}. ${year}`;
+}
+
 /** "+N" = whole minutes from now to the second departure; "" if there is none. */
 export function plusLabel(second: TimedDeparture | null, nowMs: number): string {
   return second ? `+${Math.floor((second.expectedMs - nowMs) / MIN)}` : '';
