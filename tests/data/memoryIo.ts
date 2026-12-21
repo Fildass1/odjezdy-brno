@@ -21,7 +21,10 @@ export const bundle = (version: string, startDate = '2026-12-14'): Bundle => ({
   version,
 });
 
-export const manifestFor = (b: Bundle, over: Partial<Manifest> = {}): Manifest => ({
+/** Fields to replace in a manifest; `undefined` removes one, to build an invalid manifest. */
+type ManifestOverride = { [K in keyof Manifest]?: Manifest[K] | undefined };
+
+export const manifestFor = (b: Bundle, over: ManifestOverride = {}) => ({
   formatVersion: 1,
   version: b.version,
   bundleFile: `bundle-${b.version}.json`,
@@ -42,7 +45,7 @@ export function fakeFetch(responses: Record<string, unknown>) {
   }) as unknown as typeof fetch & jest.Mock;
 }
 
-export const serving = (b: Bundle, over: Partial<Manifest> = {}) =>
+export const serving = (b: Bundle, over: ManifestOverride = {}) =>
   fakeFetch({ 'manifest.json': manifestFor(b, over), [`bundle-${b.version}.json`]: b });
 
 /** The cards of the newest favourites slot. */

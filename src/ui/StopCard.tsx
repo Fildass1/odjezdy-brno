@@ -10,12 +10,12 @@ interface Props {
   platforms: number[]; // stable identity: rows are recomputed only when bundle, now or platforms change
   title: string;
   star?: boolean;
-  right?: string;
+  right?: string | undefined;
   accessibilityTitle: string;
   onOpenStop: (platformId: string) => void; // any platform of the stop to open
   collapsed: boolean;
   onToggle: () => void;
-  onFix?: () => void; // given when a saved platform is gone from the timetable: shows the notice
+  onFix?: (() => void) | undefined; // given when a saved platform is gone from the timetable: shows the notice
 }
 
 const NO_PLATFORMS: number[] = [];

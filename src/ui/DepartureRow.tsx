@@ -4,7 +4,7 @@ import type { Row } from '../engine/rows';
 import { minutesLabel, minutesSpoken, nextAtLabel, plusLabel, vehicleName } from './format';
 import { LineBadge } from './LineBadge';
 
-interface Props { row: Row; bundle: Bundle; now: number; spokenStop?: string }
+interface Props { row: Row; bundle: Bundle; now: number; spokenStop?: string | undefined }
 
 /** One line+direction on a card: headsign, minutes (or next time) and +N. */
 export function DepartureRow({ row, bundle, now, spokenStop }: Props) {
