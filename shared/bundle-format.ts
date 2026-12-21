@@ -18,7 +18,9 @@ export interface Platform {
   id: string;          // "U1234Z2" (unpadded)
   group: number; lat: number; lon: number;
   dir: string;         // up to 2 most frequent headsigns, " / " joined
-  stops: number[];     // flat pairs [patternIdx, positionInPattern, ...]
+  // Flat pairs [patternIdx, positionInPattern, ...], ONLY where passengers can board: never the final stop of
+  // the full trip, nor a stop with pickup_type 1. Empty = arrivals only, the app does not show the platform.
+  stops: number[];
 }
 export interface Route { name: string; type: RouteType }
 export interface Pattern {

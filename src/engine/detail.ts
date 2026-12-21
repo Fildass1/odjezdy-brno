@@ -10,7 +10,8 @@ export function buildDetail(
   nowMs: number,
   delays?: DelayMap,
 ): DetailSection[] {
-  return (b.groups[group]?.platforms ?? []).map((platform) => {
+  const platforms = (b.groups[group]?.platforms ?? []).filter((p) => b.platforms[p].stops.length > 0);
+  return platforms.map((platform) => {
     const lines = platformLines(b, platform, nowMs, delays)
       .map((l) => ({ route: l.route, headsign: l.headsign, next: l.departures.slice(0, 3) }))
       .sort((a, c) => {
