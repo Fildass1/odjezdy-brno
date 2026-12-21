@@ -30,6 +30,10 @@ function parseBundle(text: string): Bundle {
     [b.groups, b.platforms, b.routes, b.services, b.patterns, b.trips?.id, b.trips?.service, b.trips?.start].every(
       Array.isArray,
     ) &&
+    // An empty timetable must never replace a good one.
+    b.platforms.length > 0 &&
+    b.patterns.length > 0 &&
+    b.trips.id.length > 0 &&
     b.services.every((s) => typeof s === 'string' && s.length === b.days) &&
     b.trips.service.length === b.trips.id.length &&
     b.trips.start.length === b.trips.id.length;
@@ -98,8 +102,11 @@ export async function checkForUpdate(io: FileIo, current: Bundle | null, fetchFn
   const manifest = JSON.parse(await fetchText(fetchFn, MANIFEST_URL)) as Manifest;
   const { formatVersion, version, bundleFile } = manifest;
   if (formatVersion !== FORMAT_VERSION) throw new Error(`Unknown manifest format ${formatVersion}`);
+  // Checked before the comparison: a missing version would otherwise equal "no current bundle".
+  if (typeof version !== 'string' || !SAFE_VERSION.test(version) || !BUNDLE_FILE.test(bundleFile)) {
+    throw new Error('Invalid manifest');
+  }
   if (version === current?.version) return null;
-  if (!SAFE_VERSION.test(version) || !BUNDLE_FILE.test(bundleFile)) throw new Error('Invalid manifest');
 
   const text = await fetchText(fetchFn, MANIFEST_URL.replace(/[^/]*$/, bundleFile));
   const next = parseBundle(text);

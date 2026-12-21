@@ -1,7 +1,7 @@
 import type { Bundle, Manifest } from '../../contracts/timetable';
 import type { FileIo } from '@/data/bundleStore';
 import { MANIFEST_URL } from '@/data/bundleStore';
-import { bundleFrom } from '../engine/fixture';
+import { makeBundle } from '../engine/fixture';
 
 /** In-memory FileIo; `files` is exposed so tests can inspect and corrupt it. */
 export function memoryIo(initial: Record<string, string> = {}): FileIo & { files: Map<string, string> } {
@@ -15,8 +15,9 @@ export function memoryIo(initial: Record<string, string> = {}): FileIo & { files
   };
 }
 
-export const bundle = (version: string, startDate = '2026-12-14', days = 14): Bundle => ({
-  ...bundleFrom(startDate, days),
+export const bundle = (version: string, startDate = '2026-12-14'): Bundle => ({
+  ...makeBundle(),
+  startDate,
   version,
 });
 

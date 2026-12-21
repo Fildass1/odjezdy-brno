@@ -12,7 +12,7 @@ export function FirstLaunch({ failed, onRetry }: Props) {
       {failed ? (
         <>
           <Text style={styles.text} accessibilityLiveRegion="polite">
-            Jízdní řád se nepodařilo stáhnout. Zkontroluj připojení k internetu.
+            Jízdní řád se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.
           </Text>
           <Pressable style={styles.button} onPress={onRetry} accessibilityRole="button">
             <Text style={styles.buttonText}>Zkusit znovu</Text>

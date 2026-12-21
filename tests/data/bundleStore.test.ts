@@ -36,6 +36,9 @@ it.each([
   ['a truncated body', JSON.stringify(bundle('bbb')).slice(0, 40), {}],
   ['a missing field', { ...bundle('bbb'), trips: undefined }, {}],
   ['service masks of the wrong length', { ...bundle('bbb'), services: ['1'] }, {}],
+  ['no platforms', { ...bundle('bbb'), platforms: [] }, {}],
+  ['no patterns', { ...bundle('bbb'), patterns: [] }, {}],
+  ['no trips', { ...bundle('bbb'), trips: { id: [], service: [], start: [] } }, {}],
   ['an unknown manifest format', bundle('bbb'), { formatVersion: 2 as 1 }],
   ['a bundle file name with a path in it', bundle('bbb'), { bundleFile: '../current.json' }],
   ['a version unusable as a file name', bundle('bbb'), { version: '../x' }],
@@ -46,6 +49,19 @@ it.each([
   const fetchFn = fakeFetch({ 'manifest.json': manifestFor(bundle('bbb'), over), 'bundle-bbb.json': body });
   await expect(checkForUpdate(io, a, fetchFn)).rejects.toThrow();
   expect(io.files).toEqual(before);
+});
+
+it.each([
+  ['without a version', { version: undefined }],
+  ['with a numeric version', { version: 1 as unknown as string }],
+  ['without a bundle file', { bundleFile: undefined }],
+])('rejects a manifest %s on first launch instead of calling it up to date', async (_, over) => {
+  await expect(checkForUpdate(memoryIo(), null, serving(bundle('aaa'), over))).rejects.toThrow('Invalid manifest');
+});
+
+it('rejects a manifest without a bundle file even when the version is unchanged', async () => {
+  const a = bundle('aaa');
+  await expect(checkForUpdate(memoryIo(), a, serving(a, { bundleFile: undefined }))).rejects.toThrow('Invalid manifest');
 });
 
 it('throws when the manifest does not exist', async () => {

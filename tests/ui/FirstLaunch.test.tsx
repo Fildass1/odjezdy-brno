@@ -10,7 +10,7 @@ it('says it is downloading and needs internet', async () => {
 it('after a failure explains it and offers a retry', async () => {
   const onRetry = jest.fn();
   await render(<FirstLaunch failed onRetry={onRetry} />);
-  expect(screen.getByText('Jízdní řád se nepodařilo stáhnout. Zkontroluj připojení k internetu.')).toBeTruthy();
+  expect(screen.getByText('Jízdní řád se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.')).toBeTruthy();
   expect(screen.queryByText(/Stahuji/)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Zkusit znovu' }));
   expect(onRetry).toHaveBeenCalledTimes(1);
