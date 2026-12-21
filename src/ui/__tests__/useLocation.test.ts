@@ -155,6 +155,34 @@ describe('useLocation', () => {
       expect(result.current.status).toBe('granted');
     });
 
+    it('coming back during a lookup with an old position hides it and looks again afterwards', async () => {
+      const { result } = await renderHook(() => useLocation());
+      await waitFor(() => expect(result.current.status).toBe('granted'));
+      let fail: (e: Error) => void = () => {};
+      m.getCurrentPositionAsync.mockReturnValue(new Promise((_, rej) => (fail = rej)) as never);
+      await act(async () => emit('active')); // position still recent, lookup hangs, app goes to background
+      const later = Date.now() + 301000;
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(later);
+      await act(async () => emit('active'));
+      expect(result.current).toEqual({ status: 'pending', coords: null });
+      m.getCurrentPositionAsync.mockResolvedValue(pos(3, 4));
+      await act(async () => fail(new Error('interrupted')));
+      expect(result.current).toEqual({ status: 'granted', coords: { lat: 3, lon: 4 } });
+      expect(m.getCurrentPositionAsync).toHaveBeenCalledTimes(3);
+      clock.mockRestore();
+    });
+
+    it('returning from the permission dialog does not cause a second lookup', async () => {
+      m.getForegroundPermissionsAsync.mockResolvedValue({ status: 'undetermined', canAskAgain: true } as never);
+      let answer: (v: never) => void = () => {};
+      m.requestForegroundPermissionsAsync.mockReturnValue(new Promise((r) => (answer = r)) as never);
+      const { result } = await renderHook(() => useLocation());
+      await act(async () => emit('active'));
+      await act(async () => answer({ status: 'granted' } as never));
+      expect(result.current.status).toBe('granted');
+      expect(m.getCurrentPositionAsync).toHaveBeenCalledTimes(1);
+    });
+
     it('does not start a second lookup while one is running', async () => {
       m.getCurrentPositionAsync.mockReturnValue(new Promise(() => {}) as never);
       await renderHook(() => useLocation());

@@ -23,6 +23,7 @@ export function useLocation(): LocationState {
   const [state, setState] = useState<LocationState>({ status: 'pending', coords: null });
   useEffect(() => {
     let cancelled = false;
+    let resumed = false; // came back to the app while a lookup was running
     let running = false; // the permission dialog itself also sends the app to the background and back
     let timer: ReturnType<typeof setTimeout> | undefined;
     let fixedAt = -Infinity; // when the position now shown was measured
@@ -71,10 +72,17 @@ export function useLocation(): LocationState {
       if (tooOld()) set({ status: 'unavailable', coords: null });
     };
     const run = async (mayAsk: boolean) => {
-      if (running) return;
+      if (running) {
+        resumed = true;
+        if (fixedAt > -Infinity && tooOld()) set({ status: 'pending', coords: null });
+        return;
+      }
       running = true;
+      resumed = false;
       await lookUp(mayAsk);
       running = false;
+      // That lookup may have been cut off in the background: try once more unless it gave a usable position.
+      if (resumed && !cancelled && tooOld()) void run(false);
     };
     void run(true);
     const sub = AppState.addEventListener('change', (s) => {
