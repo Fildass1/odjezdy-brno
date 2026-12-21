@@ -36,7 +36,7 @@ describe('useLocation', () => {
     await waitFor(() => expect(result.current.coords).toEqual({ lat: 3, lon: 4 }));
     expect(result.current.status).toBe('granted');
     expect(m.getLastKnownPositionAsync).toHaveBeenCalledWith({ maxAge: 300000 });
-    expect(m.getCurrentPositionAsync).toHaveBeenCalledWith({ accuracy: 3 });
+    expect(m.getCurrentPositionAsync).toHaveBeenCalledWith({ accuracy: 3, mayShowUserSettingsDialog: true });
   });
 
   it('maps denied permission to denied', async () => {
@@ -155,6 +155,42 @@ describe('useLocation', () => {
       expect(result.current.status).toBe('granted');
     });
 
+    it('coming back during a lookup with an old position hides it and looks again afterwards', async () => {
+      const { result } = await renderHook(() => useLocation());
+      await waitFor(() => expect(result.current.status).toBe('granted'));
+      let fail: (e: Error) => void = () => {};
+      m.getCurrentPositionAsync.mockReturnValue(new Promise((_, rej) => (fail = rej)) as never);
+      await act(async () => emit('active')); // position still recent, lookup hangs, app goes to background
+      const later = Date.now() + 301000;
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(later);
+      await act(async () => emit('active'));
+      expect(result.current).toEqual({ status: 'pending', coords: null });
+      m.getCurrentPositionAsync.mockResolvedValue(pos(3, 4));
+      await act(async () => fail(new Error('interrupted')));
+      expect(result.current).toEqual({ status: 'granted', coords: { lat: 3, lon: 4 } });
+      expect(m.getCurrentPositionAsync).toHaveBeenCalledTimes(3);
+      clock.mockRestore();
+    });
+
+    it('returning from the permission dialog does not cause a second lookup', async () => {
+      m.getForegroundPermissionsAsync.mockResolvedValue({ status: 'undetermined', canAskAgain: true } as never);
+      let answer: (v: never) => void = () => {};
+      m.requestForegroundPermissionsAsync.mockReturnValue(new Promise((r) => (answer = r)) as never);
+      const { result } = await renderHook(() => useLocation());
+      await act(async () => emit('active'));
+      await act(async () => answer({ status: 'granted' } as never));
+      expect(result.current.status).toBe('granted');
+      expect(m.getCurrentPositionAsync).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers the system "turn on location" dialog only on start, never again after it is declined', async () => {
+      m.getCurrentPositionAsync.mockRejectedValue(new Error('settings unsatisfied'));
+      const { result } = await renderHook(() => useLocation());
+      await waitFor(() => expect(result.current.status).toBe('unavailable'));
+      await act(async () => emit('active'));
+      expect(m.getCurrentPositionAsync.mock.calls.map(([o]) => o?.mayShowUserSettingsDialog)).toEqual([true, false]);
+    });
+
     it('does not start a second lookup while one is running', async () => {
       m.getCurrentPositionAsync.mockReturnValue(new Promise(() => {}) as never);
       await renderHook(() => useLocation());
@@ -204,6 +240,31 @@ describe('useLocation', () => {
       });
       expect(err).not.toHaveBeenCalled();
       expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('stops its timer at once when unmounted', async () => {
+      m.getLastKnownPositionAsync.mockResolvedValue(null);
+      const start = jest.spyOn(global, 'setTimeout');
+      const stop = jest.spyOn(global, 'clearTimeout');
+      const { unmount } = await renderHook(() => useLocation());
+      const i = start.mock.calls.findIndex(([, ms]) => ms === 12000);
+      expect(i).toBeGreaterThanOrEqual(0);
+      const timer = start.mock.results[i].value;
+      expect(stop).not.toHaveBeenCalledWith(timer);
+      await unmount();
+      expect(stop).toHaveBeenCalledWith(timer);
+      start.mockRestore();
+      stop.mockRestore();
+    });
+
+    it('starts no location request when unmounted during the permission check', async () => {
+      let release: (v: never) => void = () => {};
+      m.getForegroundPermissionsAsync.mockReturnValue(new Promise((r) => (release = r)) as never);
+      const { unmount } = await renderHook(() => useLocation());
+      await unmount();
+      await act(async () => release({ status: 'granted', canAskAgain: true } as never));
+      expect(m.getLastKnownPositionAsync).not.toHaveBeenCalled();
+      expect(m.getCurrentPositionAsync).not.toHaveBeenCalled();
     });
   });
 });

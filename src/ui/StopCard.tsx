@@ -12,14 +12,14 @@ interface Props {
   star?: boolean;
   right?: string;
   accessibilityTitle: string;
-  onPress: () => void;
+  onOpenStop: (group: number) => void;
   collapsed: boolean;
   onToggle: () => void;
 }
 
 const NO_PLATFORMS: number[] = [];
 
-export const StopCard = memo(function StopCard({ bundle, now, platforms, title, star, right, accessibilityTitle, onPress, collapsed, onToggle }: Props) {
+export const StopCard = memo(function StopCard({ bundle, now, platforms, title, star, right, accessibilityTitle, onOpenStop, collapsed, onToggle }: Props) {
   const rows = useMemo(
     () => buildRows(bundle, collapsed ? NO_PLATFORMS : platforms, now),
     [bundle, now, platforms, collapsed],
@@ -35,11 +35,15 @@ export const StopCard = memo(function StopCard({ bundle, now, platforms, title, 
     }));
   }, [bundle, platforms, rows, collapsed]);
   const multi = sections.length > 1;
+  const onHeader = () => {
+    if (collapsed) onToggle();
+    else if (sections.length > 0) onOpenStop(sections[0].group);
+  };
   return (
-    <Pressable style={[styles.card, collapsed && styles.cardCollapsed]} onPress={collapsed ? onToggle : onPress} accessible={false}>
+    <View style={[styles.card, collapsed && styles.cardCollapsed]}>
       <View style={styles.headerRow}>
         <Pressable
-          onPress={collapsed ? onToggle : onPress}
+          onPress={onHeader}
           accessibilityRole="button"
           accessibilityLabel={`${accessibilityTitle}. ${collapsed ? 'Rozbalit' : 'Otevřít detail'}`}
           style={styles.header}
@@ -61,14 +65,29 @@ export const StopCard = memo(function StopCard({ bundle, now, platforms, title, 
         </Pressable>
       </View>
       {sections.map((s, i) => (
-        <View key={s.group} style={multi && i > 0 ? styles.nextStop : undefined}>
-          {multi ? <Text style={styles.stop} accessibilityRole="header">{s.name}</Text> : null}
+        // The whole section opens its own stop; for TalkBack the heading (or the card title) is the button.
+        <Pressable
+          key={s.group}
+          style={multi && i > 0 ? styles.nextStop : undefined}
+          onPress={() => onOpenStop(s.group)}
+          accessible={false}
+        >
+          {multi ? (
+            <Text
+              style={styles.stop}
+              onPress={() => onOpenStop(s.group)}
+              accessibilityRole="button"
+              accessibilityLabel={`${s.name}. Otevřít detail`}
+            >
+              {s.name}
+            </Text>
+          ) : null}
           {s.rows.map((r) => (
             <DepartureRow key={r.key} row={r} bundle={bundle} now={now} spokenStop={multi ? s.name : undefined} />
           ))}
-        </View>
+        </Pressable>
       ))}
-    </Pressable>
+    </View>
   );
 });
 

@@ -37,4 +37,9 @@ describe('format', () => {
     expect(plusLabel(dep(now + 9 * 60e3 + 59e3), now)).toBe('+9');
     expect(plusLabel(null, now)).toBe('');
   });
+  it('clock labels are in Prague time whatever zone the phone is set to', () => {
+    expect(clockLabel(Date.parse('2026-12-16T07:43:00Z'))).toBe('8:43');
+    expect(clockLabel(Date.parse('2026-07-16T07:43:00Z'))).toBe('9:43');
+    expect(nextAtLabel(Date.parse('2026-12-16T03:32:00Z'))).toBe('další spoj ve 4:32');
+  });
 });

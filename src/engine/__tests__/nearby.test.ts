@@ -55,4 +55,13 @@ describe('nearbyGroups', () => {
     const r = nearbyGroups(b, lat0, lon0, new Set(['U1Z1']));
     expect(r.find((g) => g.group === 0)?.distanceM).toBeCloseTo(200, 0); // platform 1 at 200
   });
+  it('ignores platforms where nothing can be boarded (arrivals only)', () => {
+    const c = makeBundle();
+    c.platforms[2].stops = [];
+    const near = () => nearbyGroups(c, 49.2, 16.62, new Set()).find((g) => g.group === 1);
+    expect(near()!.platforms).toEqual([3, 4]);
+    c.platforms[3].stops = [];
+    c.platforms[4].stops = [];
+    expect(near()).toBeUndefined();
+  });
 });

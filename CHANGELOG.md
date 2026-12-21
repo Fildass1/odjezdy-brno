@@ -7,3 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ### Added
 - Project scaffold (2026-12-19)
+
+### Fixed
+- One row per line and direction, also for short-turn trips (2026-12-21)
+- Tapping a stop in a favourite card with several stops opens that stop
+- Times are always computed in Prague time, whatever zone the phone is set to
+- Departures on the night summer time starts; warning when the timetable is not valid yet
+- Location: no stale position after returning to the app, no repeated "turn on location" dialog

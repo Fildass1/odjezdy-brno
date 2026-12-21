@@ -33,6 +33,7 @@ const s = (h: number, m: number) => h * 3600 + m * 60;
  * Services: 0 = weekdays except Tue 12-15 (calendar_dates removal), 1 = Saturdays only, 2 = every day.
  * Platforms: 0 (group 0) tram 4 + trolley 33; 1 (group 0) tram 4 opposite; 2 (group 1) tram 4 end;
  * 3 (group 1) loop of bus 52 (positions 0 and 2); 4 (group 1) bus 52 middle.
+ * Patterns 0 and 2 go on beyond the area, so their last position here can still be boarded.
  */
 export function makeBundle(): Bundle {
   return {
@@ -48,8 +49,8 @@ export function makeBundle(): Bundle {
       { id: 'U1Z1', group: 0, lat: 49.19, lon: 16.61, dir: 'Králové Pole / Lesná', stops: [0, 0, 1, 0] },
       { id: 'U1Z2', group: 0, lat: 49.19, lon: 16.61, dir: 'Modřice', stops: [3, 0] },
       { id: 'U2Z1', group: 1, lat: 49.2, lon: 16.62, dir: 'Králové Pole', stops: [0, 1] },
-      { id: 'U2Z2', group: 1, lat: 49.2, lon: 16.62, dir: 'Kruh', stops: [2, 0, 2, 2] },
-      { id: 'U2Z3', group: 1, lat: 49.2, lon: 16.62, dir: 'Kruh', stops: [2, 1] },
+      { id: 'U2Z2', group: 1, lat: 49.2, lon: 16.62, dir: 'Bystrc', stops: [2, 0, 2, 2] },
+      { id: 'U2Z3', group: 1, lat: 49.2, lon: 16.62, dir: 'Bystrc', stops: [2, 1] },
     ],
     routes: [
       { name: '4', type: 0 },
@@ -60,7 +61,7 @@ export function makeBundle(): Bundle {
     patterns: [
       { route: 0, headsign: 'Králové Pole', platforms: [0, 2], offsets: [0, 600], tripStart: 0, tripCount: 6 },
       { route: 1, headsign: 'Lesná', platforms: [0], offsets: [0], tripStart: 6, tripCount: 2 },
-      { route: 2, headsign: 'Kruh', platforms: [3, 4, 3], offsets: [0, 300, 600], tripStart: 8, tripCount: 1 },
+      { route: 2, headsign: 'Bystrc', platforms: [3, 4, 3], offsets: [0, 300, 600], tripStart: 8, tripCount: 1 },
       { route: 0, headsign: 'Modřice', platforms: [1], offsets: [0], tripStart: 9, tripCount: 2 },
     ],
     trips: {
