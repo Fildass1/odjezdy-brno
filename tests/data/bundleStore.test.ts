@@ -51,6 +51,41 @@ it.each([
   expect(io.files).toEqual(before);
 });
 
+/** A valid bundle with one element damaged. */
+const damaged = (damage: (b: any) => void) => {
+  const b = JSON.parse(JSON.stringify(bundle('bbb')));
+  damage(b);
+  return b;
+};
+
+it.each<[string, (b: any) => void]>([
+  ['an empty platform object', (b) => (b.platforms = [{}])],
+  ['a null group', (b) => (b.groups[0] = null)],
+  ['a group platform out of range', (b) => (b.groups[0].platforms = [99])],
+  ['a platform of an unknown group', (b) => (b.platforms[0].group = 2)],
+  ['an odd number of stops entries', (b) => (b.platforms[0].stops = [0])],
+  ['a stop of an unknown pattern', (b) => (b.platforms[0].stops = [4, 0])],
+  ['a stop position outside its pattern', (b) => (b.platforms[0].stops = [0, 2])],
+  ['a missing coordinate', (b) => delete b.platforms[0].lat],
+  ['an unknown route type', (b) => (b.routes[0].type = 2)],
+  ['a service mask with other characters', (b) => (b.services[0] = 'x'.repeat(14))],
+  ['a pattern of an unknown route', (b) => (b.patterns[0].route = 3)],
+  ['a pattern without a headsign', (b) => delete b.patterns[0].headsign],
+  ['a pattern platform out of range', (b) => (b.patterns[0].platforms = [0, 5])],
+  ['offsets shorter than platforms', (b) => (b.patterns[0].offsets = [0])],
+  ['a trip range past the trips', (b) => (b.patterns[3].tripCount = 3)],
+  ['a negative trip range', (b) => (b.patterns[0].tripStart = -1)],
+  ['a trip id that is not a string', (b) => (b.trips.id[1] = 1)],
+  ['a trip of an unknown service', (b) => (b.trips.service[1] = 3)],
+  ['a trip without a start', (b) => (b.trips.start[1] = null)],
+])('rejects a bundle with %s, on download and when stored', async (_, damage) => {
+  const bad = damaged(damage);
+  await expect(checkForUpdate(memoryIo(), null, fakeFetch({ 'manifest.json': manifestFor(bundle('bbb')), 'bundle-bbb.json': bad }))).rejects.toThrow(
+    'Invalid timetable bundle',
+  );
+  expect(await loadLocal(memoryIo({ ...stored(bad), ...pointer('bbb') }))).toBeNull();
+});
+
 it.each([
   ['without a version', { version: undefined }],
   ['with a numeric version', { version: 1 as unknown as string }],

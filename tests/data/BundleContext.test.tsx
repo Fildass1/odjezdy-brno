@@ -79,7 +79,8 @@ it.each([
   [-22, 400, 'ready|true'],
   [-30, 14, 'expired|false'], // the expired notice already says it
 ])('a stored bundle starting %i days from today, %i days long: %s', async (start, days, text) => {
-  const old = { ...bundle('aaa', addDays(today(), start)), days, services: ['1'.repeat(days)] };
+  const base = bundle('aaa', addDays(today(), start));
+  const old = { ...base, days, services: base.services.map(() => '1'.repeat(days)) };
   await render(
     <BundleProvider io={storedIo(old)} fetchFn={never}>
       <StaleProbe />

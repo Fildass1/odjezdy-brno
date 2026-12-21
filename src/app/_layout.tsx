@@ -1,8 +1,9 @@
-import { Stack } from 'expo-router';
+import { type ErrorBoundaryProps, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { BundleProvider, useBundle } from '@/data/BundleContext';
 import { FavouritesProvider, useFavourites } from '@/data/favourites';
+import { ErrorScreen } from '@/ui/ErrorScreen';
 import { FirstLaunch } from '@/ui/FirstLaunch';
 
 // The native splash stays up until the stored timetable and favourites have been read.
@@ -27,6 +28,15 @@ function Screens() {
       <Stack.Screen name="about" options={{ title: 'O aplikaci' }} />
     </Stack>
   );
+}
+
+/** Replaces the whole app when a render throws; expo-router picks it up by its name. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  // The crash may come before the first screen, with the native splash still up.
+  useEffect(() => {
+    SplashScreen.hide();
+  }, []);
+  return <ErrorScreen onRetry={retry} />;
 }
 
 /** Root of the app: provides the timetable and favourites to all screens. */

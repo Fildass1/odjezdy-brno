@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as SplashScreen from 'expo-splash-screen';
-import RootLayout from '@/app/_layout';
+import RootLayout, { ErrorBoundary } from '@/app/_layout';
 import { useBundle } from '@/data/BundleContext';
 import { useFavourites } from '@/data/favourites';
 import { bundle } from '../data/memoryIo';
@@ -66,4 +66,13 @@ it.each(['ready', 'expired'] as const)('shows the app when the bundle is %s', as
   await render(<RootLayout />);
   expect(screen.getByText('screens')).toBeTruthy();
   expect(SplashScreen.hide).toHaveBeenCalled();
+});
+
+it('a crash hides the splash and offers a retry instead of a blank screen', async () => {
+  const retry = jest.fn(async () => {});
+  await render(<ErrorBoundary error={new Error('boom')} retry={retry} />);
+  expect(screen.getByText('Něco se pokazilo.')).toBeTruthy();
+  expect(SplashScreen.hide).toHaveBeenCalled();
+  await fireEvent.press(screen.getByRole('button', { name: 'Zkusit znovu' }));
+  expect(retry).toHaveBeenCalled();
 });

@@ -1,4 +1,5 @@
 import { type Bundle, FORMAT_VERSION, type Manifest } from '../../contracts/timetable';
+import { isBundle } from './isBundle';
 
 /** Storage of one folder: flat file names, no paths. */
 export interface FileIo {
@@ -17,27 +18,10 @@ const BUNDLE_FILE = /^bundle-[A-Za-z0-9._-]+\.json$/;
 
 const fileName = (version: string) => `bundle-${version}.json`;
 
-/** Parses and structurally checks a bundle; throws when it is not one this app version can use. */
+/** Parses and checks a bundle; throws when it is not one this app version can use. */
 function parseBundle(text: string): Bundle {
-  const b = JSON.parse(text) as Bundle;
-  const ok =
-    b?.formatVersion === FORMAT_VERSION &&
-    typeof b.version === 'string' &&
-    SAFE_VERSION.test(b.version) &&
-    /^\d{4}-\d{2}-\d{2}$/.test(b.startDate) &&
-    Number.isInteger(b.days) &&
-    b.days > 0 &&
-    [b.groups, b.platforms, b.routes, b.services, b.patterns, b.trips?.id, b.trips?.service, b.trips?.start].every(
-      Array.isArray,
-    ) &&
-    // An empty timetable must never replace a good one.
-    b.platforms.length > 0 &&
-    b.patterns.length > 0 &&
-    b.trips.id.length > 0 &&
-    b.services.every((s) => typeof s === 'string' && s.length === b.days) &&
-    b.trips.service.length === b.trips.id.length &&
-    b.trips.start.length === b.trips.id.length;
-  if (!ok) throw new Error('Invalid timetable bundle');
+  const b: unknown = JSON.parse(text);
+  if (!isBundle(b) || !SAFE_VERSION.test(b.version)) throw new Error('Invalid timetable bundle');
   return b;
 }
 
