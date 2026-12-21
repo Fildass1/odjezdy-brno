@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { Route } from '../../contracts/timetable';
-import { minutesSpoken, nextAtLabel, timesLabel, vehicleName } from './format';
+import { clockLabel, minutesSpoken, nextAtLabel, timesLabel, vehicleName } from './format';
 import { LineBadge } from './LineBadge';
 
 interface Props {
@@ -10,14 +10,17 @@ interface Props {
   now: number;
 }
 
-// One line + headsign on the stop detail with its next departures.
+/** One line + headsign on the stop detail with its next departures. */
 export function DetailLineRow({ route, headsign, times, now }: Props) {
-  const text = times.length ? timesLabel(times, now) : 'dnes už nejede';
-  let spoken = 'dnes už nejede';
+  let text = 'dnes už nejede';
+  let spoken = text;
   if (times.length) {
+    // One comparison for what is seen and what is spoken: more than an hour away is a clock time.
+    const far = times[0] - now > 60 * 60000;
+    text = far ? [nextAtLabel(times[0]), ...times.slice(1).map(clockLabel)].join(' · ') : timesLabel(times, now);
     const mins = Math.floor((times[0] - now) / 60000);
-    if (mins < 1) spoken = 'odjíždí teď';
-    else spoken = mins <= 60 ? `za ${minutesSpoken(mins)}` : nextAtLabel(times[0]);
+    if (far) spoken = nextAtLabel(times[0]);
+    else spoken = mins < 1 ? 'odjíždí teď' : `za ${minutesSpoken(mins)}`;
     if (times.length > 1) spoken += `, další odjezdy: ${timesLabel(times.slice(1), now)}`;
   }
   return (
@@ -32,6 +35,6 @@ export function DetailLineRow({ route, headsign, times, now }: Props) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 },
   head: { flex: 1, color: '#333', fontSize: 14 },
-  times: { fontWeight: '700', fontSize: 15, color: '#111', textAlign: 'right' },
+  times: { fontWeight: '700', fontSize: 15, color: '#111', textAlign: 'right', flexShrink: 1, maxWidth: '60%' },
   none: { fontSize: 12, color: '#777', textAlign: 'right' },
 });

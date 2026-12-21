@@ -1,6 +1,6 @@
 import { type Bundle, FORMAT_VERSION, type Manifest } from '../../contracts/timetable';
 
-/** Storage of the bundle folder: flat file names, no paths. */
+/** Storage of one folder: flat file names, no paths. */
 export interface FileIo {
   read(name: string): Promise<string | null>;
   write(name: string, text: string): Promise<void>; // write tmp + move: never leaves a partial file

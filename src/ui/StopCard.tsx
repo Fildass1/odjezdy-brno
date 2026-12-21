@@ -15,12 +15,13 @@ interface Props {
   onOpenStop: (platformId: string) => void; // any platform of the stop to open
   collapsed: boolean;
   onToggle: () => void;
+  onFix?: () => void; // given when a saved platform is gone from the timetable: shows the notice
 }
 
 const NO_PLATFORMS: number[] = [];
 
-// A favourite or nearby card: departure rows of its platforms, sectioned by stop.
-export const StopCard = memo(function StopCard({ bundle, now, platforms, title, star, right, accessibilityTitle, onOpenStop, collapsed, onToggle }: Props) {
+/** A favourite or nearby card: departure rows of its platforms, sectioned by stop. */
+export const StopCard = memo(function StopCard({ bundle, now, platforms, title, star, right, accessibilityTitle, onOpenStop, collapsed, onToggle, onFix }: Props) {
   const rows = useMemo(
     () => buildRows(bundle, collapsed ? NO_PLATFORMS : platforms, now),
     [bundle, now, platforms, collapsed],
@@ -66,6 +67,11 @@ export const StopCard = memo(function StopCard({ bundle, now, platforms, title, 
           <Text style={styles.arrow}>{collapsed ? '▾' : '▴'}</Text>
         </Pressable>
       </View>
+      {onFix ? (
+        <Pressable style={styles.fix} onPress={onFix} accessibilityRole="button">
+          <Text style={styles.fixText}>zastávka se změnila - uprav oblíbenou</Text>
+        </Pressable>
+      ) : null}
       {sections.map((s, i) => (
         // The whole section opens its own stop; for TalkBack the heading (or the card title) is the button.
         <Pressable
@@ -98,6 +104,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff', marginHorizontal: 10, marginVertical: 6, borderRadius: 12, padding: 12,
     elevation: 1,
   },
+  fix: { minHeight: 44, justifyContent: 'center' },
+  fixText: { color: '#7a4a00', backgroundColor: '#fde8c8', padding: 8, borderRadius: 6, fontSize: 13 },
   cardCollapsed: { paddingVertical: 2 },
   headerRow: { flexDirection: 'row', alignItems: 'center' },
   toggle: { width: 44, height: 44, marginRight: -8, alignItems: 'center', justifyContent: 'center' },

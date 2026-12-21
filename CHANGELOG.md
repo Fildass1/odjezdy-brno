@@ -10,11 +10,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - Timetable stored on the phone and updated in the background; first-launch download screen with retry
   (replaces the built-in demo timetable)
 - Stop detail: all lines of a stop grouped by direction with the next 3 departures (2026-12-21)
+- Favourites: add from the stop detail (☆), rename, reorder, delete; saved on the phone. A card says when its
+  platform is gone from the timetable. The built-in demo card is removed, a fresh install starts empty
 
 ### Changed
 - Repository layout: app in `src/`, tests in `tests/`, data contract in `contracts/`; import boundaries checked by lint (2026-12-21)
 
 ### Fixed
+- Stop detail: "další spoj" for a first departure over an hour away, directions with the same name told apart,
+  a note instead of an empty screen, spoken and shown times agree
 - One row per line and direction, also for short-turn trips (2026-12-21)
 - Tapping a stop in a favourite card with several stops opens that stop
 - Times are always computed in Prague time, whatever zone the phone is set to

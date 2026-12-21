@@ -1,0 +1,79 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert, type AlertButton } from 'react-native';
+import Favourites from '@/app/favourites';
+import { useBundle } from '@/data/BundleContext';
+import { FavouritesProvider } from '@/data/favourites';
+import { memoryIo } from '../data/memoryIo';
+import { makeBundle } from '../engine/fixture';
+
+jest.mock('@/data/BundleContext');
+
+const CARDS = [
+  { id: 'a', name: 'Do školy', platformIds: ['U1Z1', 'U2Z2'] },
+  { id: 'b', name: 'Domů', platformIds: ['U9Z9'] },
+];
+
+async function setup() {
+  jest.mocked(useBundle).mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, refresh: jest.fn() });
+  const io = memoryIo({ 'favourites.json': JSON.stringify({ version: 1, cards: CARDS }) });
+  await render(
+    <FavouritesProvider io={io}>
+      <Favourites />
+    </FavouritesProvider>,
+  );
+  await screen.findByDisplayValue('Do školy');
+  return () => JSON.parse(io.files.get('favourites.json')!).cards as typeof CARDS;
+}
+
+/** Answers the confirmation dialog with its destructive button. */
+const confirm = () =>
+  jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons?: AlertButton[]) =>
+    buttons?.find((b) => b.style === 'destructive')?.onPress?.(),
+  );
+
+afterEach(() => jest.restoreAllMocks());
+
+it('lists platforms by stop and direction, telling apart equal directions and missing platforms', async () => {
+  await setup();
+  expect(screen.getByText('Hlavní · Směr Králové Pole / Lesná')).toBeTruthy();
+  expect(screen.getByText('Kruh · Směr Bystrc (nástupiště 2)')).toBeTruthy();
+  expect(screen.getByText('U9Z9 - v jízdním řádu už není')).toBeTruthy();
+});
+
+it('renames while typing; an emptied name is not saved and comes back on blur', async () => {
+  const cards = await setup();
+  const input = screen.getByDisplayValue('Do školy');
+  await fireEvent.changeText(input, 'Škola');
+  await waitFor(() => expect(cards()[0].name).toBe('Škola'));
+  await fireEvent.changeText(input, '');
+  await fireEvent(input, 'blur');
+  expect(screen.getByDisplayValue('Škola')).toBeTruthy();
+});
+
+it('moves cards up and down', async () => {
+  const cards = await setup();
+  await fireEvent.press(screen.getByRole('button', { name: 'Posunout Domů nahoru' }));
+  await waitFor(() => expect(cards().map((c) => c.id)).toEqual(['b', 'a']));
+  await fireEvent.press(screen.getByRole('button', { name: 'Posunout Domů dolů' }));
+  await waitFor(() => expect(cards().map((c) => c.id)).toEqual(['a', 'b']));
+});
+
+it('removes a platform, and deleting a card asks first', async () => {
+  const cards = await setup();
+  await fireEvent.press(screen.getByRole('button', { name: 'Odebrat Kruh · Směr Bystrc (nástupiště 2)' }));
+  await waitFor(() => expect(cards()[0].platformIds).toEqual(['U1Z1']));
+  const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await fireEvent.press(screen.getByRole('button', { name: 'Smazat Do školy' }));
+  expect(ask).toHaveBeenCalled();
+  expect(cards()).toHaveLength(2);
+  confirm();
+  await fireEvent.press(screen.getByRole('button', { name: 'Smazat Do školy' }));
+  await waitFor(() => expect(cards().map((c) => c.id)).toEqual(['b']));
+});
+
+it('removing the last platform of a card asks first, then deletes the card', async () => {
+  const cards = await setup();
+  confirm();
+  await fireEvent.press(screen.getByRole('button', { name: 'Odebrat U9Z9 - v jízdním řádu už není' }));
+  await waitFor(() => expect(cards().map((c) => c.id)).toEqual(['a']));
+});

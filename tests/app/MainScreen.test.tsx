@@ -29,6 +29,7 @@ function setup(opts: {
   now?: number;
   loc?: ReturnType<typeof useLocation>;
   status?: 'ready' | 'expired';
+  favError?: 'load' | 'save';
 }) {
   const cards = opts.cards ?? [];
   jest.mocked(useBundle).mockReturnValue({ bundle: demoBundle, status: opts.status ?? 'ready', updateFailed: false, refresh: jest.fn() });
@@ -36,6 +37,8 @@ function setup(opts: {
     cards,
     dispatch: jest.fn(),
     favouritedIds: new Set(cards.flatMap((c) => c.platformIds)),
+    loaded: true,
+    error: opts.favError ?? null,
   });
   jest.mocked(useLocation).mockReturnValue(opts.loc ?? { status: 'denied', coords: null });
   jest.mocked(useNow).mockReturnValue(opts.now ?? at(8));
@@ -181,6 +184,51 @@ it('a collapsed nearby card stays with its stop when a new timetable renumbers t
   jest.mocked(useBundle).mockReturnValue({ bundle: swapped, status: 'ready', updateFailed: false, refresh: jest.fn() });
   await view.rerender(<Home />);
   expect(screen.getByLabelText('Rozbalit Konečného nám.')).toBeTruthy();
+});
+
+it('a favourite platform id missing from the bundle shows "zastávka se změnila - uprav oblíbenou"', async () => {
+  setup({ cards: [{ ...SCHOOL, platformIds: ['U1073Z1', 'U999Z1'] }] });
+  await render(<Home />);
+  expect(screen.getAllByText(/^→ /).length).toBeGreaterThan(0); // the platform that still exists is shown
+  await fireEvent.press(screen.getByText('zastávka se změnila - uprav oblíbenou'));
+  expect(mockPush).toHaveBeenCalledWith('/favourites');
+});
+
+it('a platform that became arrivals-only counts as changed, also on a collapsed card', async () => {
+  const bundle = structuredClone(demoBundle);
+  bundle.platforms.find((p) => p.id === 'U1073Z1')!.stops = [];
+  setup({ cards: [{ ...SCHOOL, platformIds: ['U1073Z1'] }] });
+  jest.mocked(useBundle).mockReturnValue({ bundle, status: 'ready', updateFailed: false, refresh: jest.fn() });
+  await render(<Home />);
+  expect(screen.getByText('zastávka se změnila - uprav oblíbenou')).toBeTruthy();
+  expect(screen.queryByText(/0 zastávek/)).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Sbalit Do školy'));
+  expect(screen.getByText('zastávka se změnila - uprav oblíbenou')).toBeTruthy();
+});
+
+it('an unchanged card shows no such notice', async () => {
+  setup({ cards: [SCHOOL] });
+  await render(<Home />);
+  expect(screen.queryByText('zastávka se změnila - uprav oblíbenou')).toBeNull();
+});
+
+it('"Upravit" opens the favourites editor, only when there is something to edit', async () => {
+  setup({ cards: [SCHOOL] });
+  const view = await render(<Home />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Upravit oblíbené' }));
+  expect(mockPush).toHaveBeenCalledWith('/favourites');
+  setup({ cards: [] });
+  await view.rerender(<Home />);
+  expect(screen.queryByRole('button', { name: 'Upravit oblíbené' })).toBeNull();
+});
+
+it.each([
+  ['load', 'Oblíbené se nepodařilo načíst - změny se neuloží.'],
+  ['save', 'Oblíbené se nepodařilo uložit.'],
+] as const)('says when favourites failed to %s', async (favError, text) => {
+  setup({ favError });
+  await render(<Home />);
+  expect(screen.getByText(text)).toBeTruthy();
 });
 
 describe('favourites follow location (AC13)', () => {

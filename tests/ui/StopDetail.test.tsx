@@ -72,7 +72,8 @@ it('any platform id of the stop opens the whole stop, and only boardable platfor
   await render(<StopDetail />);
   expect(screen.getByText('Kruh')).toBeTruthy();
   expect(screen.queryByText('Směr Králové Pole')).toBeNull();
-  expect(screen.getAllByText('Směr Bystrc')).toHaveLength(2);
+  expect(screen.getByText('Směr Bystrc (nástupiště 2)')).toBeTruthy();
+  expect(screen.getByText('Směr Bystrc (nástupiště 3)')).toBeTruthy();
 });
 
 it('follows the platform id when a new timetable renumbers the groups', async () => {
@@ -102,4 +103,48 @@ it('warns when the timetable is out of date', async () => {
   setup({ status: 'expired' });
   await render(<StopDetail />);
   expect(screen.getByText('Jízdní řád je zastaralý - připoj se k internetu')).toBeTruthy();
+});
+
+it('does not ask for location permission', async () => {
+  setup();
+  await render(<StopDetail />);
+  expect(useLocation).toHaveBeenCalledWith(false);
+});
+
+it.each([
+  ['06:00', 'další spoj v 8:00 · 8:30 · 9:30'],
+  ['06:59', 'další spoj v 8:00 · 8:30 · 9:30'],
+])('a first departure over an hour away is announced as "další spoj" (%s)', async (now, text) => {
+  setup({ now: at('2026-12-16', now) });
+  await render(<StopDetail />);
+  expect(screen.getByText(text)).toBeTruthy();
+});
+
+it('uses "ve" before the hours that need it', async () => {
+  setup({ now: at('2026-12-16', '01:00'), param: 'U1Z2' });
+  await render(<StopDetail />);
+  expect(screen.getByText('další spoj ve 4:32 · 11:00 · 4:32')).toBeTruthy();
+});
+
+it('seen and spoken agree just over 60 minutes before the departure', async () => {
+  setup({ now: at('2026-12-16', '07:00') - 30_000 }); // 60.5 min before 08:00
+  await render(<StopDetail />);
+  expect(screen.getByText('další spoj v 8:00 · 8:30 · 9:30')).toBeTruthy();
+  expect(screen.getByLabelText(/^Tramvaj 4 směr Králové Pole, další spoj v 8:00/)).toBeTruthy();
+});
+
+it('exactly 60 minutes away is still minutes, seen and spoken', async () => {
+  setup({ now: at('2026-12-16', '07:00') });
+  await render(<StopDetail />);
+  expect(screen.getByText('60 min · 8:30 · 9:30')).toBeTruthy();
+  expect(screen.getByLabelText(/^Tramvaj 4 směr Králové Pole, za 60 minut/)).toBeTruthy();
+});
+
+it('a stop with nothing to board says so and offers no star', async () => {
+  const bundle = makeBundle();
+  for (const p of bundle.groups[0].platforms) bundle.platforms[p].stops = [];
+  setup({ bundle });
+  await render(<StopDetail />);
+  expect(screen.getByText('Z této zastávky nic neodjíždí.')).toBeTruthy();
+  expect(screen.queryByTestId('fav-star')).toBeNull();
 });

@@ -6,6 +6,7 @@ import { LineBadge } from './LineBadge';
 
 interface Props { row: Row; bundle: Bundle; now: number; spokenStop?: string }
 
+/** One line+direction on a card: headsign, minutes (or next time) and +N. */
 export function DepartureRow({ row, bundle, now, spokenStop }: Props) {
   const route = bundle.routes[row.route];
   const { first, second } = row;

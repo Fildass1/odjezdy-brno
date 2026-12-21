@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import RootLayout from '@/app/_layout';
 import { useBundle } from '@/data/BundleContext';
+import { useFavourites } from '@/data/favourites';
 import { bundle } from '../data/memoryIo';
 
 jest.mock('expo-router', () => {
@@ -19,11 +20,29 @@ jest.mock('@/data/BundleContext', () => ({
   BundleProvider: ({ children }: { children: React.ReactNode }) => children,
   useBundle: jest.fn(),
 }));
+jest.mock('@/data/favourites', () => ({
+  FavouritesProvider: ({ children }: { children: React.ReactNode }) => children,
+  useFavourites: jest.fn(),
+}));
 
 const state = (over: Partial<ReturnType<typeof useBundle>>) =>
   jest.mocked(useBundle).mockReturnValue({ bundle: null, status: 'loading', updateFailed: false, refresh: jest.fn(), ...over });
 
-beforeEach(() => jest.mocked(SplashScreen.hide).mockClear());
+const favourites = (loaded: boolean) =>
+  jest.mocked(useFavourites).mockReturnValue({ cards: [], dispatch: jest.fn(), favouritedIds: new Set(), loaded, error: null });
+
+beforeEach(() => {
+  jest.mocked(SplashScreen.hide).mockClear();
+  favourites(true);
+});
+
+it('keeps the native splash until the favourites are read too', async () => {
+  favourites(false);
+  state({ status: 'ready', bundle: bundle('aaa') });
+  await render(<RootLayout />);
+  expect(screen.toJSON()).toBeNull();
+  expect(SplashScreen.hide).not.toHaveBeenCalled();
+});
 
 it('keeps the native splash while the stored bundle is being read', async () => {
   state({});

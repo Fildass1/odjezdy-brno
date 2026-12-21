@@ -1,4 +1,4 @@
-import { fileIo } from '@/data/fileIo';
+import { favouritesIo, fileIo } from '@/data/fileIo';
 
 const mockFiles = new Map<string, string>();
 const mockLog: string[] = [];
@@ -78,4 +78,11 @@ it('removes a file', async () => {
   await fileIo.write('a.json', 'x');
   await fileIo.remove('a.json');
   expect(await fileIo.read('a.json')).toBeNull();
+});
+
+it('keeps favourites in their own folder, out of reach of the bundle cleanup', async () => {
+  mockFiles.clear();
+  await favouritesIo.write('favourites.json', 'x');
+  expect([...mockFiles.keys()]).toEqual(['doc/favourites/favourites.json']);
+  expect(await fileIo.list()).toEqual([]);
 });

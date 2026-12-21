@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { StyleSheet, Text, View } from 'react-native';
 
+/** Data attribution and versions. */
 export default function About() {
   const appVersion = Constants.expoConfig?.version ?? '?';
   return (

@@ -41,6 +41,7 @@ export function pragueClock(ms: number): { hours: number; minutes: number } {
   return { hours: d.getUTCHours(), minutes: d.getUTCMinutes() };
 }
 
+/** YYYY-MM-DD shifted by `n` calendar days. */
 export function addDays(date: string, n: number): string {
   const [y, m, d] = parts(date);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);

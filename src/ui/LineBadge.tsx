@@ -3,6 +3,7 @@ import type { RouteType } from '../../contracts/timetable';
 
 const COLORS: Record<RouteType, string> = { 0: '#d4232b', 800: '#1a8f3c', 3: '#1f5fbf' };
 
+/** Line number on the colour of its vehicle type. */
 export function LineBadge({ name, type }: { name: string; type: RouteType }) {
   return (
     <View style={[styles.badge, { backgroundColor: COLORS[type] ?? '#555' }]}>

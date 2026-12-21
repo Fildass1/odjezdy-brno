@@ -14,7 +14,7 @@ import { useNow } from '@/ui/useNow';
 type Item =
   | { kind: 'section'; key: string; title: string }
   | { kind: 'note'; key: string; text: string }
-  | { kind: 'fav'; key: string; card: FavouriteCard; platforms: number[]; far: boolean }
+  | { kind: 'fav'; key: string; card: FavouriteCard; platforms: number[]; changed: boolean; far: boolean }
   | { kind: 'nearby'; key: string; ng: NearbyGroup };
 
 const LOCATION_NOTE = {
@@ -23,23 +23,33 @@ const LOCATION_NOTE = {
   pending: 'Zjišťuji polohu…',
 } as const;
 
+/** Indices of the saved platforms passengers can still board at; a missing one is reported by the card. */
 function platformIndexes(bundle: Bundle, ids: string[]): number[] {
   const byId = new Map(bundle.platforms.map((p, i) => [p.id, i] as const));
-  return ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : []));
+  return ids.flatMap((id) => {
+    const i = byId.get(id);
+    return i !== undefined && bundle.platforms[i].stops.length > 0 ? [i] : [];
+  });
 }
 
-// Main screen: favourite cards and nearby stops.
+/** Main screen: favourite cards and nearby stops. */
 export default function Home() {
   const router = useRouter();
   const now = useNow();
   const { bundle, status } = useBundle();
-  const { cards, favouritedIds } = useFavourites();
+  const { cards, favouritedIds, error } = useFavourites();
   const loc = useLocation();
   const lat = loc.coords?.lat;
   const lon = loc.coords?.lon;
 
   const favs = useMemo(
-    () => (bundle ? cards.map((card) => ({ card, platforms: platformIndexes(bundle, card.platformIds) })) : []),
+    () =>
+      bundle
+        ? cards.map((card) => {
+            const platforms = platformIndexes(bundle, card.platformIds);
+            return { card, platforms, changed: platforms.length < card.platformIds.length };
+          })
+        : [],
     [bundle, cards],
   );
   const arranged = useMemo(() => {
@@ -54,7 +64,11 @@ export default function Home() {
 
   const items = useMemo<Item[]>(() => {
     const out: Item[] = [{ kind: 'section', key: 's-fav', title: '★ Oblíbené' }];
-    if (favs.length === 0) out.push({ kind: 'note', key: 'n-nofav', text: 'Přidej oblíbenou zastávku ☆' });
+    if (error) {
+      const text = error === 'load' ? 'Oblíbené se nepodařilo načíst - změny se neuloží.' : 'Oblíbené se nepodařilo uložit.';
+      out.push({ kind: 'note', key: 'n-faverr', text });
+    }
+    if (favs.length === 0 && error !== 'load') out.push({ kind: 'note', key: 'n-nofav', text: 'Přidej oblíbenou zastávku ☆' });
     for (const f of arranged) out.push({ kind: 'fav', key: `f-${f.card.id}`, ...f });
     out.push({ kind: 'section', key: 's-near', title: 'V okolí' });
     if (loc.status !== 'granted') out.push({ kind: 'note', key: 'n-loc', text: LOCATION_NOTE[loc.status] });
@@ -64,7 +78,7 @@ export default function Home() {
       out.push({ kind: 'nearby', key: `g-${bundle!.platforms[bundle!.groups[ng.group].platforms[0]].id}`, ng });
     }
     return out;
-  }, [bundle, favs, arranged, nearby, loc.status]);
+  }, [bundle, favs, arranged, nearby, loc.status, error]);
 
   // Cards the user flipped from their default. A favourite's key includes its default, so a choice made while
   // the card was far does not carry over to when it is near.
@@ -79,14 +93,27 @@ export default function Home() {
 
   const openStop = useCallback((platformId: string) => router.push(`/stop/${platformId}`), [router]);
 
+  const openEditor = useCallback(() => router.push('/favourites'), [router]);
+
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {
-      if (item.kind === 'section') return <Text style={styles.section} accessibilityRole="header">{item.title}</Text>;
+      if (item.kind === 'section') {
+        const title = <Text style={styles.section} accessibilityRole="header">{item.title}</Text>;
+        if (item.key !== 's-fav' || cards.length === 0) return title;
+        return (
+          <View style={styles.sectionRow}>
+            {title}
+            <Pressable style={styles.edit} onPress={openEditor} accessibilityRole="button" accessibilityLabel="Upravit oblíbené">
+              <Text style={styles.editText}>Upravit</Text>
+            </Pressable>
+          </View>
+        );
+      }
       if (item.kind === 'note') return <Text style={styles.note}>{item.text}</Text>;
       if (!bundle) return null;
       if (item.kind === 'fav') {
         const n = new Set(item.platforms.map((p) => bundle.platforms[p].group)).size;
-        const count = `${n} ${n === 1 ? 'zastávka' : n >= 2 && n <= 4 ? 'zastávky' : 'zastávek'}`;
+        const count = n === 0 ? undefined : `${n} ${n === 1 ? 'zastávka' : n >= 2 && n <= 4 ? 'zastávky' : 'zastávek'}`;
         const flipKey = `${item.key}:${item.far ? 'far' : 'near'}`;
         return (
           <StopCard
@@ -98,7 +125,8 @@ export default function Home() {
             title={item.card.name}
             star
             right={count}
-            accessibilityTitle={`Oblíbené ${item.card.name}, ${count}`}
+            accessibilityTitle={`Oblíbené ${item.card.name}${count ? `, ${count}` : ''}`}
+            onFix={item.changed ? openEditor : undefined}
             onOpenStop={openStop}
           />
         );
@@ -119,7 +147,7 @@ export default function Home() {
         />
       );
     },
-    [bundle, now, openStop, flipped, toggle],
+    [bundle, now, openStop, openEditor, cards.length, flipped, toggle],
   );
 
   return (
@@ -166,5 +194,8 @@ const styles = StyleSheet.create({
   banner: { backgroundColor: '#fde8c8', color: '#7a4a00', padding: 10, fontSize: 14, textAlign: 'center' },
   list: { paddingBottom: 24 },
   section: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.7, color: '#777', paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
+  sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  edit: { minHeight: 44, justifyContent: 'flex-end', paddingHorizontal: 14, paddingBottom: 4 },
+  editText: { color: '#c8102e', fontSize: 14, fontWeight: '700' },
   note: { fontSize: 14, color: '#555', paddingHorizontal: 14, paddingVertical: 8 },
 });

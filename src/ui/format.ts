@@ -16,6 +16,7 @@ export function clockLabel(ms: number): string {
   return `${hours}:${String(minutes).padStart(2, '0')}`;
 }
 
+/** "další spoj v|ve H:MM" for a departure more than an hour away. */
 export function nextAtLabel(ms: number): string {
   const prep = VE_HOURS.has(pragueClock(ms).hours) ? 've' : 'v';
   return `další spoj ${prep} ${clockLabel(ms)}`;
@@ -38,10 +39,18 @@ export function timesLabel(times: number[], nowMs: number): string {
   return [minutes, ...clocks].filter(Boolean).join(' · ');
 }
 
+/** Direction names of one stop's platforms; identical ones get the platform number from the id ("U1Z3" -> 3). */
+export function directionLabels(platforms: { id: string; dir: string }[]): string[] {
+  return platforms.map(({ id, dir }) =>
+    platforms.filter((p) => p.dir === dir).length > 1 ? `${dir} (nástupiště ${/Z(\w+)$/.exec(id)?.[1] ?? id})` : dir,
+  );
+}
+
 /** "1 minutu" / "2 minuty" / "5 minut" for spoken labels. */
 export function minutesSpoken(n: number): string {
   return `${n} ${n === 1 ? 'minutu' : n >= 2 && n <= 4 ? 'minuty' : 'minut'}`;
 }
 
 const VEHICLE: Record<number, string> = { 0: 'Tramvaj', 3: 'Autobus', 800: 'Trolejbus' };
+/** Czech vehicle type for spoken labels. */
 export const vehicleName = (type: number): string => VEHICLE[type] ?? 'Linka';
