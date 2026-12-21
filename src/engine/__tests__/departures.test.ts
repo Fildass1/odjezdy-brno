@@ -39,4 +39,13 @@ describe('departuresAt', () => {
     expect(departuresAt(b, 0, at('2026-01-01', '06:00'), at('2026-01-01', '20:00'))).toEqual([]);
     expect(departuresAt(bundleFrom('2026-12-01', 3), 0, 0, 1e12)).toEqual([]);
   });
+  it('includes the DST-start service day, which begins at 23:00 the evening before', () => {
+    const dst = { ...makeBundle(), startDate: '2026-03-16' }; // idx 13 = Sun 2026-03-29
+    dst.trips = { ...dst.trips, start: dst.trips.start.map(() => 600), service: dst.trips.service.map(() => 2) };
+    const from = Date.parse('2026-03-28T22:05:00Z'); // 23:05 local
+    const ds = departuresAt(dst, 0, from, Date.parse('2026-03-28T22:30:00Z')); // to = 23:30 local
+    expect(ds.length).toBeGreaterThan(0);
+    expect(ds.every((d) => d.serviceDate === '2026-03-29')).toBe(true);
+    expect(ds[0].scheduledMs).toBe(Date.parse('2026-03-28T22:10:00Z'));
+  });
 });

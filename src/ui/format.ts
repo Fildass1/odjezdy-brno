@@ -1,4 +1,5 @@
 import type { TimedDeparture } from '../engine/rows';
+import { pragueClock } from '../engine/time';
 
 const MIN = 60000;
 const VE_HOURS = new Set([2, 3, 4, 12, 13, 14, 20, 21, 22, 23]);
@@ -9,14 +10,14 @@ export function minutesLabel(expectedMs: number, nowMs: number): string {
   return diff < MIN ? 'teď' : `${Math.floor(diff / MIN)} min`;
 }
 
-/** Local time "7:43" (no leading zero on hours). */
+/** Prague time "7:43" (no leading zero on hours). */
 export function clockLabel(ms: number): string {
-  const d = new Date(ms);
-  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const { hours, minutes } = pragueClock(ms);
+  return `${hours}:${String(minutes).padStart(2, '0')}`;
 }
 
 export function nextAtLabel(ms: number): string {
-  const prep = VE_HOURS.has(new Date(ms).getHours()) ? 've' : 'v';
+  const prep = VE_HOURS.has(pragueClock(ms).hours) ? 've' : 'v';
   return `další spoj ${prep} ${clockLabel(ms)}`;
 }
 

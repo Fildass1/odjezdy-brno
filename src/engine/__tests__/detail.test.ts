@@ -30,4 +30,12 @@ describe('buildDetail', () => {
     expect(secs.map((s) => s.platform)).toEqual([2, 3, 4]);
     expect(secs[1].lines[0].next.slice(0, 2).map((n) => n.position)).toEqual([0, 2]); // both loop positions
   });
+  it('an unknown group gives no sections instead of throwing', () => {
+    expect(buildDetail(b, 99, at('2026-12-16', '11:00'))).toEqual([]);
+  });
+  it('leaves out a platform where nothing can be boarded (arrivals only)', () => {
+    const c = makeBundle();
+    c.platforms[2].stops = [];
+    expect(buildDetail(c, 1, at('2026-12-16', '11:00')).map((s) => s.platform)).toEqual([3, 4]);
+  });
 });

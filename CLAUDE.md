@@ -15,7 +15,7 @@ Spec: `docs/specs/2026-12-19-mvp.md`. **Speed through minimal data** is the guid
 
 - Install: `npm install` (CI: `npm ci`)
 - Dev / run: `npx expo start` (open in Expo Go; `npm run android` for an emulator/device)
-- Test: `npm test` (jest-expo, TZ forced to Europe/Prague)
+- Test: `npm test` (jest-expo, TZ forced to a non-Prague zone on purpose; the app always computes in Prague time)
 - Lint + typecheck: `npm run lint` and `npm run typecheck`
 - Bundle check (no device): `npx expo export --platform android --output-dir <tmp dir outside repo>`
 - Build: see ADR-0004 (pending)

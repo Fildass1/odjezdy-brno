@@ -73,6 +73,8 @@ export default function Home() {
     });
   }, []);
 
+  const openStop = useCallback((group: number) => router.push(`/stop/${group}`), [router]);
+
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {
       if (item.kind === 'section') return <Text style={styles.section} accessibilityRole="header">{item.title}</Text>;
@@ -93,10 +95,7 @@ export default function Home() {
             star
             right={count}
             accessibilityTitle={`Oblíbené ${item.card.name}, ${count}`}
-            onPress={() => {
-              const first = item.platforms[0];
-              if (first !== undefined) router.push(`/stop/${bundle.platforms[first].group}`);
-            }}
+            onOpenStop={openStop}
           />
         );
       }
@@ -112,11 +111,11 @@ export default function Home() {
           title={name}
           right={dist}
           accessibilityTitle={`Zastávka ${name}, ${dist}`}
-          onPress={() => router.push(`/stop/${item.ng.group}`)}
+          onOpenStop={openStop}
         />
       );
     },
-    [bundle, now, router, flipped, toggle],
+    [bundle, now, openStop, flipped, toggle],
   );
 
   return (
