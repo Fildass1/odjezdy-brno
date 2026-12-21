@@ -30,7 +30,7 @@ function setup(opts: {
   loc?: ReturnType<typeof useLocation>;
   status?: 'ready' | 'expired';
   stale?: boolean;
-  favError?: 'load' | 'save' | 'damaged';
+  favError?: 'load' | 'save' | 'damaged' | 'outdated';
   refresh?: () => void;
 }) {
   const cards = opts.cards ?? [];
@@ -251,6 +251,7 @@ it.each([
   ['load', 'Oblíbené se nepodařilo načíst - změny se neuloží.'],
   ['save', 'Oblíbené se nepodařilo uložit.'],
   ['damaged', 'Uložené oblíbené byly poškozené a nešly načíst.'],
+  ['outdated', 'Část uložených oblíbených byla poškozená - poslední změna může chybět.'],
 ] as const)('says when something is wrong with the favourites (%s)', async (favError, text) => {
   setup({ favError });
   await render(<Home />);

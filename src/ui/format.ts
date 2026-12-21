@@ -58,6 +58,7 @@ const FAVOURITES_NOTE = {
   load: 'Oblíbené se nepodařilo načíst - změny se neuloží.',
   save: 'Oblíbené se nepodařilo uložit.',
   damaged: 'Uložené oblíbené byly poškozené a nešly načíst.',
+  outdated: 'Část uložených oblíbených byla poškozená - poslední změna může chybět.',
 };
 
 /** What to tell the user when something is wrong with the stored favourites. */

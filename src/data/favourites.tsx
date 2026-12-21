@@ -106,15 +106,21 @@ async function keepAside(io: FileIo, text: string): Promise<void> {
 
 export interface OpenedFavourites {
   file: FavouritesFile;
-  /** Something was stored but none of it is readable; copies were put aside. */
-  damaged: boolean;
-  /** Null when the stored data must not be overwritten (a newer app version wrote it). One call at a time. */
+  /**
+   * A slot could not be read and was put aside. 'all': nothing is readable. 'latest': the other slot is used, so
+   * the latest change may be missing. Null: nothing damaged.
+   */
+  damaged: 'all' | 'latest' | null;
+  /**
+   * Null when the stored data must not be overwritten (a newer app version wrote it, or a damaged slot could not
+   * be copied aside). One call at a time.
+   */
   save: ((file: FavouritesFile) => Promise<void>) | null;
 }
 
 /**
- * Reads the newest readable favourites. Throws when the storage cannot be read (or a damaged text cannot be put
- * aside), so that the caller never overwrites what it has not seen.
+ * Reads the newest readable favourites. Throws when the storage cannot be read (or nothing is readable and a damaged
+ * text cannot be put aside), so that the caller never overwrites what it has not seen.
  */
 export async function openFavourites(io: FileIo): Promise<OpenedFavourites> {
   const slots = await Promise.all(SLOTS.map(async (name) => parseSlot(await io.read(name))));
@@ -128,15 +134,18 @@ export async function openFavourites(io: FileIo): Promise<OpenedFavourites> {
       file = slot.file;
     }
   });
-  if (slots.some((slot) => slot.kind === 'newer')) return { file, damaged: false, save: null };
+  if (slots.some((slot) => slot.kind === 'newer')) return { file, damaged: null, save: null };
 
-  let damaged = false;
-  if (newest < 0) {
-    for (const slot of slots) {
-      if (slot.kind !== 'damaged') continue;
+  let damaged: OpenedFavourites['damaged'] = null;
+  for (const slot of slots) {
+    if (slot.kind !== 'damaged') continue;
+    try {
       await keepAside(io, slot.text);
-      damaged = true;
+    } catch (e) {
+      if (newest < 0) throw e;
+      return { file, damaged: 'latest', save: null }; // still show the good copy
     }
+    damaged = newest < 0 ? 'all' : 'latest';
   }
   let target = newest === 0 ? 1 : 0;
   const save = async (next: FavouritesFile) => {
@@ -156,9 +165,10 @@ interface Store {
   loaded: boolean;
   /**
    * 'load': nothing will be saved in this run. 'save': the latest change is not on the phone.
-   * 'damaged': what was stored could not be read.
+   * 'damaged': what was stored could not be read. 'outdated': an older copy is shown, the latest change may be
+   * missing.
    */
-  error: 'load' | 'save' | 'damaged' | null;
+  error: 'load' | 'save' | 'damaged' | 'outdated' | null;
   /** Saves a change that is still waiting; call it when leaving a screen where the user types. */
   flush(): void;
 }
@@ -209,7 +219,7 @@ export function FavouritesProvider({ children, io = favouritesIo }: { children?:
         save.current = opened.save;
         setFile(opened.file);
         if (!opened.save) setError('load');
-        else if (opened.damaged) setError('damaged');
+        else if (opened.damaged) setError(opened.damaged === 'all' ? 'damaged' : 'outdated');
       })
       .catch(() => {
         if (!cancelled) setError('load');

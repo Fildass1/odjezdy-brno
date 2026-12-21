@@ -111,11 +111,36 @@ it.each([
     const io = memoryIo({ [bad]: text, [ok]: good });
     const opened = await openFavourites(io);
     expect(opened.file.cards).toEqual([card('a', 'good')]);
-    expect(opened.damaged).toBe(false);
+    expect(opened.damaged).toBe('latest');
+    expect(io.files.get('favourites.bad.json')).toBe(text);
     await opened.save!({ version: 1, cards: [card('a', 'next')] });
     expect(io.files.get(ok)).toBe(good);
     expect(await load(io)).toEqual([card('a', 'next')]);
   }
+});
+
+it('a damaged slot next to a good one is said to the user, also after the next change', async () => {
+  const io = memoryIo({ [A]: slot(1, card('a', 'old')), [B]: '{"seq":2,' });
+  const { result } = await start(io);
+  expect(result.current.cards).toEqual([card('a', 'old')]);
+  expect(result.current.error).toBe('outdated');
+  await act(async () => result.current.dispatch(create('b', 'B')));
+  await waitFor(async () => expect(await load(io)).toHaveLength(2));
+  expect(result.current.error).toBe('outdated');
+  expect(io.files.get('favourites.bad.json')).toBe('{"seq":2,');
+  const again = await start(io); // the slot has been rewritten, nothing left to report
+  expect(again.result.current.error).toBeNull();
+});
+
+it('when the damaged slot cannot be copied aside, the good cards show and nothing is written', async () => {
+  const files = { [A]: slot(1, card('a', 'old')), [B]: '{' };
+  const io = memoryIo(files);
+  io.write = jest.fn(async () => Promise.reject(new Error('full')));
+  const { result } = await start(io);
+  expect(result.current.cards).toEqual([card('a', 'old')]);
+  expect(result.current.error).toBe('load');
+  await act(async () => result.current.dispatch(create('b', 'B')));
+  expect(io.write).toHaveBeenCalledTimes(1); // only the attempted copy
 });
 
 it('two saves in a row killed between delete and rename lose nothing', async () => {
