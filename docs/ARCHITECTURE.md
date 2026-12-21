@@ -32,11 +32,11 @@ Where things live today. Names are given without links on purpose: search for th
 
 | Path | Responsibility | Look for |
 |---|---|---|
-| `src/app/` | Screens and navigation (expo-router: file name = route). Thin, no departure logic. | `index.tsx` main screen, `stop/[platformId].tsx` stop detail (routed by platform id, stable across timetables), `favourites.tsx` edit favourites, `about.tsx` attribution |
+| `src/app/` | Screens and navigation (expo-router: every file is a route). Thin: they read the data hooks and compose named parts from `src/ui/`; no departure logic. | `index.tsx` main screen, `stop/[platformId].tsx` stop detail (routed by platform id, stable across timetables), `favourites.tsx` edit favourites, `about.tsx` attribution |
 | `src/engine/` | Pure departure logic: calendar, next departures, rows, applying delays, nearby stops | `departuresAt`, `buildRows`, `buildDetail`, `applyDelay`, `nearbyGroups`, `arrangeFavourites`, `coverage`, `isStale` |
 | `src/realtime/` | *Planned.* Fetch + decode GTFS-RT, estimate delays conservatively | - |
-| `src/data/` | Access to the timetable and favourites. The timetable is stored on the phone and updated from the published bundle; favourites are saved on the phone in their own folder, through the same `FileIo` contract | `useBundle`, `loadLocal`, `checkForUpdate`, `FileIo`, `useFavourites`, `favouritesReducer`, `openFavourites` (two-slot storage) |
-| `src/ui/` | Components, Czech labels, clock and location hooks | `StopCard`, `DepartureRow`, `DetailLineRow`, `AddFavouriteSheet`, `FavouriteEditCard`, `TimetableBanner`, `ErrorScreen`, `minutesLabel`, `useNow`, `useLocation` |
+| `src/data/` | Access to the timetable and favourites. The timetable is stored on the phone and updated from the published bundle; favourites are saved on the phone in their own folder, through the same `FileIo` contract | `useBundle`, `loadLocal`, `checkForUpdate`, `FileIo`; favourites: `favourites.tsx` (provider, `useFavourites`, the import path for all of it), `favouritesReducer.ts`, `favouritesStorage.ts` (`openFavourites`, two slots) |
+| `src/ui/` | Components, their data-preparation hooks, Czech labels, clock and location hooks. Parts of one screen or component share a subfolder | `home/` (`useHomeItems`, `HomeList`), `stop/` (`useStopDetail`, `StopDepartures`), `stopCard/`, `addFavourite/`, `editFavourites/`; `StopCard`, `AddFavouriteSheet`, `FavouriteEditCard`, `DepartureRow`, `DetailLineRow`, `TimetableBanner`, `TimetableWarnings`, `ErrorScreen`, `minutesLabel`, `useNow`, `useLocation` |
 | `contracts/` | The data contract between pipeline and app: types and constants only | `timetable.ts`: `Bundle`, `Manifest`, `FORMAT_VERSION` |
 | `pipeline/` | Convert the GTFS feed into the bundle. Own package and tests (`npm test`, `npm run typecheck` inside it). Validates the feed, builds the bundle, validates it and writes it with its manifest (`npm run build-bundle -- --zip <path> --out <dir>`); the download is a workflow step | `publish`, `buildBundle`, `validateFeed`, `validateBundle` |
 | `pipeline/spike/` | Throwaway exploration of the KORDIS feed; delete once the real pipeline replaces it | `inventory.ts`, `rt-check.ts` |
@@ -48,8 +48,8 @@ Where things live today. Names are given without links on purpose: search for th
 ### How a departure reaches the screen
 
 1. `useBundle` provides the stored timetable (the root layout shows the splash or the first-launch screen until there is one), `useFavourites` the cards, `useLocation` the position.
-2. `arrangeFavourites` and `nearbyGroups` choose which cards and platforms to show.
-3. `StopCard` calls `buildRows` for its platforms only; that reads departures through
+2. `useHomeItems` asks `arrangeFavourites` and `nearbyGroups` which cards and platforms to show; `HomeList` renders them.
+3. `StopCard` (through `useStopSections`) calls `buildRows` for its platforms only; that reads departures through
    `departuresAt` and corrects them with `applyDelay` when a delay is known.
 4. `DepartureRow` turns a row into Czech text using `src/ui/format.ts`.
 
@@ -93,7 +93,8 @@ not work around it with `require()` or `import()`.
 | Which departures are shown, sorting, `+N` | `src/engine/rows.ts` |
 | Service days, midnight, daylight saving | `src/engine/time.ts`, `src/engine/departures.ts` |
 | Texts and time labels | `src/ui/format.ts` |
-| Look of a card or row | `src/ui/StopCard.tsx`, `src/ui/DepartureRow.tsx` |
+| Look of a card or row | `src/ui/StopCard.tsx` and `src/ui/stopCard/`, `src/ui/DepartureRow.tsx` |
+| What the main screen lists | `src/ui/home/useHomeItems.ts` |
 | Fields the phone downloads | `contracts/timetable.ts` first, then both sides |
 
 ## 4. Data
