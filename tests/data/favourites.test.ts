@@ -209,9 +209,12 @@ it('a failing write is reported and the next successful one clears it', async ()
   const io = memoryIo();
   const write = io.write;
   const { result } = await start(io);
+  const warn = jest.spyOn(console, 'warn');
   io.write = async () => Promise.reject(new Error('disk full'));
   await act(async () => result.current.dispatch(create('a', 'A')));
   await waitFor(() => expect(result.current.error).toBe('save'));
+  expect(warn).toHaveBeenCalledWith('[odjezdy] saving favourites failed', expect.any(Error));
+  warn.mockRestore();
   io.write = write;
   await act(async () => result.current.dispatch({ type: 'move', cardId: 'a', delta: 1 }));
   await act(async () => result.current.dispatch(create('b', 'B')));

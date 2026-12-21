@@ -30,7 +30,8 @@ async function readBundle(io: FileIo, name: string): Promise<Bundle | null> {
   try {
     const text = await io.read(name);
     return text === null ? null : parseBundle(text);
-  } catch {
+  } catch (e) {
+    console.warn(`[odjezdy] unusable stored bundle ${name}`, e);
     return null;
   }
 }
@@ -38,11 +39,16 @@ async function readBundle(io: FileIo, name: string): Promise<Bundle | null> {
 /** The bundle named by the current.json pointer, else the newest valid stored one, else null. */
 export async function loadLocal(io: FileIo): Promise<Bundle | null> {
   try {
-    const { version } = JSON.parse((await io.read(POINTER)) ?? '') as { version: string };
-    const pointed = await readBundle(io, fileName(version));
-    if (pointed) return pointed;
-  } catch {
+    const text = await io.read(POINTER);
+    // No pointer yet is normal on a fresh install.
+    if (text !== null) {
+      const { version } = JSON.parse(text) as { version: string };
+      const pointed = await readBundle(io, fileName(version));
+      if (pointed) return pointed;
+    }
+  } catch (e) {
     // no usable pointer: fall through to the stored files
+    console.warn('[odjezdy] unusable bundle pointer', e);
   }
   let newest: Bundle | null = null;
   for (const name of await io.list()) {
@@ -73,8 +79,9 @@ async function cleanUp(io: FileIo, keep: Set<string>): Promise<void> {
     for (const name of await io.list()) {
       if ((name.startsWith('bundle-') || name.endsWith('.tmp')) && !keep.has(name)) await io.remove(name);
     }
-  } catch {
+  } catch (e) {
     // the next successful update tries again
+    console.warn('[odjezdy] removing old bundles failed', e);
   }
 }
 

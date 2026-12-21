@@ -48,7 +48,10 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
         current.current = next;
         setBundle(next);
       })
-      .catch(() => setUpdateFailed(true))
+      .catch((e: unknown) => {
+        console.warn('[odjezdy] timetable update failed', e);
+        setUpdateFailed(true);
+      })
       .finally(() => {
         busy.current = false;
         nextCheck.current = { at: Date.now(), wait };
@@ -69,7 +72,10 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
     if (started.current) return;
     started.current = true;
     loadLocal(io)
-      .catch(() => null)
+      .catch((e: unknown) => {
+        console.warn('[odjezdy] reading the stored timetable failed', e);
+        return null;
+      })
       .then((stored) => {
         current.current = stored;
         setBundle(stored);

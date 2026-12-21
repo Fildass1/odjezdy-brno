@@ -88,8 +88,9 @@ function parseSlot(text: string | null): Slot {
           c.platformIds.every((p) => typeof p === 'string'),
       );
     if (ok) return { kind: 'ok', seq, file: { version, cards } };
-  } catch {
+  } catch (e) {
     // not JSON: damaged
+    console.warn('[odjezdy] favourites slot is not JSON', e);
   }
   return { kind: 'damaged', text };
 }
@@ -142,6 +143,7 @@ export async function openFavourites(io: FileIo): Promise<OpenedFavourites> {
     try {
       await keepAside(io, slot.text);
     } catch (e) {
+      console.warn('[odjezdy] keeping the damaged favourites aside failed', e);
       if (newest < 0) throw e;
       return { file, damaged: 'latest', save: null }; // still show the good copy
     }
@@ -200,7 +202,8 @@ export function FavouritesProvider({ children, io = favouritesIo }: { children?:
         await save.current(next);
         saved.current = next;
         setError((e) => (e === 'save' ? null : e));
-      } catch {
+      } catch (e) {
+        console.warn('[odjezdy] saving favourites failed', e);
         setError('save');
       }
     });
@@ -217,7 +220,8 @@ export function FavouritesProvider({ children, io = favouritesIo }: { children?:
         if (!opened.save) setError('load');
         else if (opened.damaged) setError(opened.damaged === 'all' ? 'damaged' : 'outdated');
       })
-      .catch(() => {
+      .catch((e: unknown) => {
+        console.warn('[odjezdy] reading favourites failed', e);
         if (!cancelled) setError('load');
       })
       .finally(() => {

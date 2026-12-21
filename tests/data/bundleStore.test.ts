@@ -5,8 +5,18 @@ const stored = (...versions: ReturnType<typeof bundle>[]) =>
   Object.fromEntries(versions.map((b) => [`bundle-${b.version}.json`, JSON.stringify(b)]));
 const pointer = (version: string) => ({ 'current.json': JSON.stringify({ version }) });
 
-it('loadLocal returns null when nothing is stored', async () => {
+it('loadLocal returns null when nothing is stored, without a warning', async () => {
+  const warn = jest.spyOn(console, 'warn');
   expect(await loadLocal(memoryIo())).toBeNull();
+  expect(warn).not.toHaveBeenCalled();
+  warn.mockRestore();
+});
+
+it('logs why a stored bundle was not used', async () => {
+  const warn = jest.spyOn(console, 'warn');
+  await loadLocal(memoryIo({ 'bundle-bad.json': '{' }));
+  expect(warn).toHaveBeenCalledWith('[odjezdy] unusable stored bundle bundle-bad.json', expect.any(Error));
+  warn.mockRestore();
 });
 
 it('loadLocal reads the bundle the pointer names, not just the newest one', async () => {
