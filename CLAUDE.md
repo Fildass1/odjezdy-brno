@@ -38,8 +38,8 @@ Spec: `docs/specs/2026-12-19-mvp.md`. **Speed through minimal data** is the guid
 - Every exported function, component or hook has a short English comment above it saying what it
   does (not how).
 - Import alias `@/` -> `src/` (tsconfig paths + jest moduleNameMapper).
-- `pipeline/` (now only `pipeline/spike/`) is a separate package, excluded from the app tsconfig,
-  jest and ESLint.
+- `pipeline/` is a separate package (own `npm test` and `npm run typecheck`; `pipeline/spike/` holds
+  the throwaway GTFS spike), excluded from the app tsconfig, jest and ESLint.
 - Tests: `@testing-library/react-native` v14 `render` is async (`await render(...)`).
 - Add Expo packages with `npx expo install`; on Windows dev deps need `"--" --dev`.
 - `react-dom` is kept only as a peer dependency of expo-router (no web target).

@@ -39,12 +39,12 @@ Where things live today. Names are given without links on purpose: search for th
 | `src/ui/` | Components, Czech labels, clock and location hooks | `StopCard`, `DepartureRow`, `minutesLabel`, `useNow`, `useLocation` |
 | `src/dev/` | Synthetic demo timetable until the pipeline exists | `demoBundle` |
 | `contracts/` | The data contract between pipeline and app: types and constants only | `timetable.ts`: `Bundle`, `Manifest`, `FORMAT_VERSION` |
-| `pipeline/` | *Planned.* Download, validate and convert GTFS into the bundle. Will have its own package and tests | - |
+| `pipeline/` | Convert the GTFS feed into the bundle. Own package and tests (`npm test`, `npm run typecheck` inside it). Validates the feed, builds the bundle, validates it and writes it with its manifest (`npm run build-bundle -- --zip <path> --out <dir>`); the download is a workflow step | `publish`, `buildBundle`, `validateFeed`, `validateBundle` |
 | `pipeline/spike/` | Throwaway exploration of the KORDIS feed; delete once the real pipeline replaces it | `inventory.ts`, `rt-check.ts` |
 | `tests/` | App tests, same subfolders as `src/`; `fixtures/` holds a real GTFS-RT sample | `engine/fixture.ts`, `fixtures/rt-sample.pb` |
 | `docs/` | Architecture, decisions, specs | `ARCHITECTURE.md`, `adr/`, `specs/` |
 | `.claude/` | Plans, reviews, spike notes, mockups | `plans/`, `reviews/` |
-| `.github/workflows/` | CI; the daily pipeline job is planned (GitHub requires this location) | `ci.yml` |
+| `.github/workflows/` | CI and the daily bundle publish to GitHub Pages (GitHub requires this location) | `ci.yml`, `bundle.yml` |
 
 ### How a departure reaches the screen
 
