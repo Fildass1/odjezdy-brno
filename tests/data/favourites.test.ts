@@ -273,3 +273,22 @@ describe('renaming', () => {
     expect((await load(io)).map((c) => c.name)).toEqual(['Dom', 'B']);
   });
 });
+
+// Last in the file: it replaces the AppState listener.
+it.each(['background', 'flush'])('a change whose save failed is saved again on %s', async (how) => {
+  const listeners: ((s: string) => void)[] = [];
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_, l) => {
+    listeners.push(l as (s: string) => void);
+    return { remove: jest.fn() } as never;
+  });
+  const io = memoryIo();
+  const write = io.write;
+  const { result } = await start(io);
+  io.write = async () => Promise.reject(new Error('disk full'));
+  await act(async () => result.current.dispatch(create('a', 'A')));
+  await waitFor(() => expect(result.current.error).toBe('save'));
+  io.write = write;
+  await act(async () => (how === 'flush' ? result.current.flush() : listeners.forEach((l) => l('background'))));
+  await waitFor(() => expect(result.current.error).toBeNull());
+  expect(await load(io)).toEqual([card('a', 'A')]);
+});

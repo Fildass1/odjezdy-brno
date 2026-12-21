@@ -169,7 +169,7 @@ interface Store {
    * missing.
    */
   error: 'load' | 'save' | 'damaged' | 'outdated' | null;
-  /** Saves a change that is still waiting; call it when leaving a screen where the user types. */
+  /** Saves whatever is not on the phone yet; call it when leaving a screen where the user types. */
   flush(): void;
 }
 
@@ -206,10 +206,6 @@ export function FavouritesProvider({ children, io = favouritesIo }: { children?:
     });
   }, []);
 
-  const flush = useCallback(() => {
-    if (timer.current !== undefined) persist();
-  }, [persist]);
-
   useEffect(() => {
     let cancelled = false;
     openFavourites(io)
@@ -237,13 +233,13 @@ export function FavouritesProvider({ children, io = favouritesIo }: { children?:
   // The app may be killed once it is in the background.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') flush();
+      if (state !== 'active') persist();
     });
     return () => {
       sub.remove();
-      flush();
+      persist();
     };
-  }, [flush]);
+  }, [persist]);
 
   const dispatch = useCallback(
     (a: FavAction) => {
@@ -261,8 +257,8 @@ export function FavouritesProvider({ children, io = favouritesIo }: { children?:
 
   const favouritedIds = useMemo<ReadonlySet<string>>(() => new Set(file.cards.flatMap((c) => c.platformIds)), [file]);
   const value = useMemo(
-    () => ({ cards: file.cards, dispatch, favouritedIds, loaded, error, flush }),
-    [file, dispatch, favouritedIds, loaded, error, flush],
+    () => ({ cards: file.cards, dispatch, favouritedIds, loaded, error, flush: persist }),
+    [file, dispatch, favouritedIds, loaded, error, persist],
   );
   return <FavouritesContext value={value}>{children}</FavouritesContext>;
 }
