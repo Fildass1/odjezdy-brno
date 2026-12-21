@@ -1,7 +1,7 @@
 # Architecture - odjezdy-brno
 
 Keep this short and current. Update it in the same commit as any ADR that changes it.
-Product requirements: [MVP spec](../.claude/specs/2026-12-19-mvp.md). Guiding principle: **speed through
+Product requirements: [MVP spec](specs/2026-12-19-mvp.md). Guiding principle: **speed through
 minimal data**.
 
 ## 1. Context (C4 level 1)
@@ -42,7 +42,8 @@ Where things live today. Names are given without links on purpose: search for th
 | `pipeline/` | *Planned.* Download, validate and convert GTFS into the bundle. Will have its own package and tests | - |
 | `pipeline/spike/` | Throwaway exploration of the KORDIS feed; delete once the real pipeline replaces it | `inventory.ts`, `rt-check.ts` |
 | `tests/` | App tests, same subfolders as `src/`; `fixtures/` holds a real GTFS-RT sample | `engine/fixture.ts`, `fixtures/rt-sample.pb` |
-| `.claude/` | Specs, plans, reviews, spike notes, mockups | `specs/`, `plans/` |
+| `docs/` | Architecture, decisions, specs | `ARCHITECTURE.md`, `adr/`, `specs/` |
+| `.claude/` | Plans, reviews, spike notes, mockups | `plans/`, `reviews/` |
 | `.github/workflows/` | CI; the daily pipeline job is planned (GitHub requires this location) | `ci.yml` |
 
 ### How a departure reaches the screen

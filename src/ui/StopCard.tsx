@@ -19,6 +19,7 @@ interface Props {
 
 const NO_PLATFORMS: number[] = [];
 
+/** Collapsible card of departures for the given platforms, split by stop; tapping a stop opens its detail. */
 export const StopCard = memo(function StopCard({ bundle, now, platforms, title, star, right, accessibilityTitle, onOpenStop, collapsed, onToggle }: Props) {
   const rows = useMemo(
     () => buildRows(bundle, collapsed ? NO_PLATFORMS : platforms, now),

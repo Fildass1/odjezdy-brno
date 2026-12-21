@@ -41,12 +41,13 @@ export function pragueClock(ms: number): { hours: number; minutes: number } {
   return { hours: d.getUTCHours(), minutes: d.getUTCMinutes() };
 }
 
+/** The date `n` days after `date` (before it when `n` is negative), as YYYY-MM-DD. */
 export function addDays(date: string, n: number): string {
   const [y, m, d] = parts(date);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
-/** Day index of `date` in the bundle; -1 / >= days when outside. */
+/** Day index of `date` in the bundle; negative / >= days when outside. */
 export function dayIndex(b: Bundle, date: string): number {
   const [y, m, d] = parts(date);
   const [sy, sm, sd] = parts(b.startDate);
