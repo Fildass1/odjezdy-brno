@@ -12,7 +12,14 @@ const fixture = fileURLToPath(new URL('./fixtures/mini-gtfs/with-trips', import.
 const broken = fileURLToPath(new URL('./fixtures/broken-gtfs', import.meta.url));
 const opts = {
   buildDate: '2026-12-21',
-  minimums: { groups: 1, platforms: 1, routes: 1, patterns: 1, trips: 1 },
+  minimums: {
+    groups: 1,
+    platforms: 1,
+    routes: 1,
+    patterns: 1,
+    trips: 1,
+    dailyTrips: { tram: 0, trolleybus: 0, bus: 0 },
+  },
   sentinels: [],
 };
 

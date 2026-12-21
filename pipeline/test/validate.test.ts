@@ -53,8 +53,8 @@ describe('validateFeed', () => {
   });
 });
 
-// One platform with `count` departures of one pattern; the service runs on the first of its 10 days only.
-const bundleWith = (count: number, mask = '1000000000'): Bundle => ({
+// One platform with `count` departures of one tram pattern, by default on each of its 10 days.
+const bundleWith = (count: number, mask = '1111111111'): Bundle => ({
   formatVersion: 1,
   version: 'abc',
   startDate: '2026-12-21',
@@ -70,13 +70,14 @@ const bundleWith = (count: number, mask = '1000000000'): Bundle => ({
     start: Array.from({ length: count }, (_, i) => i * 60),
   },
 });
-const none = { groups: 0, platforms: 0, routes: 0, patterns: 0, trips: 0 };
+const noTrips = { tram: 0, trolleybus: 0, bus: 0 };
+const none = { groups: 0, platforms: 0, routes: 0, patterns: 0, trips: 0, dailyTrips: noTrips };
 const check = (b: Bundle, opts: Partial<Parameters<typeof validateBundle>[1]> = {}) =>
   validateBundle(b, { buildDate: '2026-12-21', minimums: none, sentinels: [], ...opts });
 
 describe('validateBundle', () => {
   it('accepts a bundle that covers the week, is big enough and has busy sentinels', () => {
-    const minimums = { groups: 1, platforms: 1, routes: 1, patterns: 1, trips: 50 };
+    const minimums = { ...none, groups: 1, platforms: 1, routes: 1, patterns: 1, trips: 50 };
     expect(check(bundleWith(50), { minimums, sentinels: ['U1Z1'] })).toEqual([]);
   });
 
@@ -91,7 +92,7 @@ describe('validateBundle', () => {
   });
 
   it('rejects row counts under the minimums', () => {
-    const minimums = { groups: 2, platforms: 3, routes: 4, patterns: 5, trips: 6 };
+    const minimums = { ...none, groups: 2, platforms: 3, routes: 4, patterns: 5, trips: 6 };
     expect(check(bundleWith(1), { minimums })).toEqual([
       '1 groups, expected at least 2',
       '1 platforms, expected at least 3',
@@ -108,9 +109,28 @@ describe('validateBundle', () => {
   });
 
   it('counts only departures of trips that run on buildDate', () => {
-    expect(check(bundleWith(50, '0100000000'), { sentinels: ['U1Z1'] })).toEqual([
+    expect(check(bundleWith(50, '0111111111'), { sentinels: ['U1Z1'] })).toEqual([
       expect.stringContaining('has 0 departures'),
     ]);
+  });
+
+  it('rejects a sentinel that goes quiet on any day up to buildDate + 7', () => {
+    for (const mask of ['1011111111', '1111111011']) {
+      expect(check(bundleWith(50, mask), { sentinels: ['U1Z1'] })).toEqual([expect.stringContaining('has 0 departures')]);
+    }
+    expect(check(bundleWith(50, '1111111101'), { sentinels: ['U1Z1'] })).toEqual([]); // buildDate + 8
+  });
+
+  it('rejects a vehicle type with too few trips on any day up to buildDate + 7', () => {
+    const minimums = { ...none, dailyTrips: { tram: 2, trolleybus: 1, bus: 0 } };
+    expect(check(bundleWith(2, '1111110111'), { minimums })).toEqual([
+      '0 tram trips on 2026-12-27, expected at least 2 on every day',
+      '0 trolleybus trips on 2026-12-21, expected at least 1 on every day',
+    ]);
+  });
+
+  it('keeps the daily limits at about half of the quietest real day, 24 December', () => {
+    expect(MINIMUMS.dailyTrips).toEqual({ tram: 550, trolleybus: 390, bus: 1200 });
   });
 
   it('rejects a missing sentinel platform', () => {
@@ -140,6 +160,6 @@ describe('validateBundle', () => {
       services: [],
       patterns: [],
     };
-    expect(check(empty, { minimums: MINIMUMS, sentinels: SENTINELS })).toHaveLength(5 + SENTINELS.length);
+    expect(check(empty, { minimums: MINIMUMS, sentinels: SENTINELS })).toHaveLength(5 + 3 + SENTINELS.length);
   });
 });

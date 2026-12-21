@@ -18,14 +18,28 @@ const COLUMNS: Record<string, string[]> = {
   'calendar_dates.txt': ['service_id', 'date', 'exception_type'],
 };
 
-export type Minimums = Record<'groups' | 'platforms' | 'routes' | 'patterns' | 'trips', number>;
+const VEHICLES = { tram: 0, trolleybus: 800, bus: 3 } as const;
+type Vehicle = keyof typeof VEHICLES;
+type Counts = Record<'groups' | 'platforms' | 'routes' | 'patterns' | 'trips', number>;
+
+// Counts are for the whole bundle, dailyTrips for each single day from buildDate on.
+export type Minimums = Counts & { dailyTrips: Record<Vehicle, number> };
 
 // About half of what the GTFS spike counted in the area (787 groups, 1908 platforms), and of the routes
 // and patterns of the first real bundle (124, 5647). Trips: the window shrinks towards the end of a feed
 // and then holds as few as 19,439 (45,028 with the full 120 days), so half of that.
-export const MINIMUMS: Minimums = { groups: 390, platforms: 950, routes: 60, patterns: 2800, trips: 10000 };
+// Daily: the quietest day of the real calendar, 24 December, has 1165 tram, 795 trolleybus and 2548 bus
+// trips; weekends and other holidays (Easter too) at least 1801, 1251 and 3347. Limits are half of the former.
+export const MINIMUMS: Minimums = {
+  groups: 390,
+  platforms: 950,
+  routes: 60,
+  patterns: 2800,
+  trips: 10000,
+  dailyTrips: { tram: 550, trolleybus: 390, bus: 1200 },
+};
 
-// Both directions at Česká, Grohova and Konečného náměstí: at least 170 departures a day, holidays included.
+// Both directions at Česká, Grohova and Konečného náměstí: at least 173 departures a day, holidays included.
 export const SENTINELS = ['U1073Z1', 'U1073Z4', 'U1121Z1', 'U1121Z2', 'U1262Z1', 'U1262Z2'];
 const SENTINEL_DEPARTURES = 50;
 const DAYS_AHEAD = 7;
@@ -69,6 +83,20 @@ function departuresOn(bundle: Bundle, platformId: string, day: number): number {
   return count;
 }
 
+// How many trips of one vehicle type run on one day of the bundle window.
+function tripsOn(bundle: Bundle, vehicle: Vehicle, day: number): number {
+  let count = 0;
+  for (const { route, tripStart, tripCount } of bundle.patterns) {
+    if (bundle.routes[route].type !== VEHICLES[vehicle]) continue;
+    for (let trip = tripStart; trip < tripStart + tripCount; trip++) {
+      if (bundle.services[bundle.trips.service[trip]][day] === '1') count++;
+    }
+  }
+  return count;
+}
+
+const isoDay = (day: number) => new Date(day * 86400e3).toISOString().slice(0, 10);
+
 // Lists why a built bundle must not be published on buildDate (YYYY-MM-DD); empty when it is fine.
 export function validateBundle(
   bundle: Bundle,
@@ -78,18 +106,18 @@ export function validateBundle(
 
   const day = dayNumber(buildDate) - dayNumber(bundle.startDate);
   if (!(day >= 0 && day + DAYS_AHEAD < bundle.days)) {
-    const end = new Date((dayNumber(bundle.startDate) + bundle.days - 1) * 86400e3).toISOString().slice(0, 10);
+    const end = isoDay(dayNumber(bundle.startDate) + bundle.days - 1);
     errors.push(`window ${bundle.startDate}..${end} does not cover ${buildDate} and the ${DAYS_AHEAD} days after it`);
   }
 
-  const counts: Minimums = {
+  const counts: Counts = {
     groups: bundle.groups.length,
     platforms: bundle.platforms.length,
     routes: bundle.routes.length,
     patterns: bundle.patterns.length,
     trips: bundle.trips.id.length,
   };
-  for (const key of Object.keys(counts) as (keyof Minimums)[]) {
+  for (const key of Object.keys(counts) as (keyof Counts)[]) {
     if (counts[key] < minimums[key]) errors.push(`${counts[key]} ${key}, expected at least ${minimums[key]}`);
   }
 
@@ -98,13 +126,26 @@ export function validateBundle(
     errors.push(`${compressed} bytes compressed, expected under ${MAX_COMPRESSED_BYTES}`);
   }
 
-  for (const id of sentinels) {
-    const departures = departuresOn(bundle, id, day);
-    if (departures < SENTINEL_DEPARTURES) {
-      errors.push(
-        `sentinel platform ${id} has ${departures} departures on ${buildDate}, expected at least ${SENTINEL_DEPARTURES}`,
-      );
+  // A feed can be full today and nearly empty tomorrow, so activity is checked for every day ahead. Days
+  // outside the window are already reported above.
+  const ahead = Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => day + i).filter((d) => d >= 0 && d < bundle.days);
+  // Reports the quietest of those days when it is below the minimum.
+  const checkDaily = (minimum: number, count: (d: number) => number, message: (n: number, date: string) => string) => {
+    const [quietest] = ahead.map((d) => ({ d, n: count(d) })).sort((a, b) => a.n - b.n);
+    if (quietest && quietest.n < minimum) {
+      errors.push(message(quietest.n, isoDay(dayNumber(bundle.startDate) + quietest.d)));
     }
+  };
+
+  for (const vehicle of Object.keys(VEHICLES) as Vehicle[]) {
+    const minimum = minimums.dailyTrips[vehicle];
+    checkDaily(minimum, (d) => tripsOn(bundle, vehicle, d), (n, date) =>
+      `${n} ${vehicle} trips on ${date}, expected at least ${minimum} on every day`);
+  }
+
+  for (const id of sentinels) {
+    checkDaily(SENTINEL_DEPARTURES, (d) => departuresOn(bundle, id, d), (n, date) =>
+      `sentinel platform ${id} has ${n} departures on ${date}, expected at least ${SENTINEL_DEPARTURES}`);
   }
   return errors;
 }
