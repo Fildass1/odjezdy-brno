@@ -16,6 +16,10 @@ and columns it needs, that the bundle covers today and the next 7 days, that it 
 5 MB compressed and that trams, trolleybuses, buses and a few busy stops keep running on each of those days. If a check fails, the job fails and the previous bundle
 stays published.
 
+GitHub switches the nightly schedule off after 60 days without any activity in the repository and e-mails
+the owner about it. To turn it back on, open **Actions -> Timetable bundle** on GitHub and press
+**Enable workflow** (or `gh workflow enable bundle.yml`), then **Run workflow** once to publish right away.
+
 Build it locally: `npm ci` in `pipeline/`, then `npm run build-bundle -- --zip <gtfs.zip> --out <dir>`
 with absolute paths.
 
