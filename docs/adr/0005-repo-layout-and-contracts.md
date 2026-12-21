@@ -27,3 +27,5 @@ plans, reviews, spikes and mockups. ESLint (`import/no-restricted-paths`) enforc
 - Negative / trade-offs: the workspace default `docs/plans|reviews` does not apply here; the
   project `CLAUDE.md` overrides it.
 - Follow-ups: when `pipeline/` gets its own package, give it the same lint rule towards `src/`.
+
+_Amended 2026-12-21: specs moved from `.claude/specs/` to `docs/specs/`; plans, reviews, spikes and design stay in `.claude/`._
