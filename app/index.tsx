@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Bundle } from '../shared/bundle-format';
 import { useBundle } from '@/data/BundleContext';
 import { type FavouriteCard, useFavourites } from '@/data/favourites';
-import { nearbyGroups, type NearbyGroup } from '@/engine/nearby';
+import { arrangeFavourites, nearbyGroups, type NearbyGroup } from '@/engine/nearby';
 import { clockLabel } from '@/ui/format';
 import { StopCard } from '@/ui/StopCard';
 import { useLocation } from '@/ui/useLocation';
@@ -14,7 +14,7 @@ import { useNow } from '@/ui/useNow';
 type Item =
   | { kind: 'section'; key: string; title: string }
   | { kind: 'note'; key: string; text: string }
-  | { kind: 'fav'; key: string; card: FavouriteCard; platforms: number[] }
+  | { kind: 'fav'; key: string; card: FavouriteCard; platforms: number[]; far: boolean }
   | { kind: 'nearby'; key: string; ng: NearbyGroup };
 
 const LOCATION_NOTE = {
@@ -41,6 +41,11 @@ export default function Home() {
     () => (bundle ? cards.map((card) => ({ card, platforms: platformIndexes(bundle, card.platformIds) })) : []),
     [bundle, cards],
   );
+  const arranged = useMemo(() => {
+    if (!bundle) return [];
+    const coords = lat !== undefined && lon !== undefined ? { lat, lon } : null;
+    return arrangeFavourites(bundle, favs.map((f) => f.platforms), coords).map(({ index, far }) => ({ ...favs[index], far }));
+  }, [bundle, favs, lat, lon]);
   const nearby = useMemo(
     () => (bundle && lat !== undefined && lon !== undefined ? nearbyGroups(bundle, lat, lon, favouritedIds) : []),
     [bundle, lat, lon, favouritedIds],
@@ -49,13 +54,24 @@ export default function Home() {
   const items = useMemo<Item[]>(() => {
     const out: Item[] = [{ kind: 'section', key: 's-fav', title: '★ Oblíbené' }];
     if (favs.length === 0) out.push({ kind: 'note', key: 'n-nofav', text: 'Přidej oblíbenou zastávku ☆' });
-    for (const f of favs) out.push({ kind: 'fav', key: `f-${f.card.id}`, ...f });
+    for (const f of arranged) out.push({ kind: 'fav', key: `f-${f.card.id}`, ...f });
     out.push({ kind: 'section', key: 's-near', title: 'V okolí' });
     if (loc.status !== 'granted') out.push({ kind: 'note', key: 'n-loc', text: LOCATION_NOTE[loc.status] });
     else if (nearby.length === 0) out.push({ kind: 'note', key: 'n-none', text: 'V okolí 800 m není žádná zastávka.' });
     for (const ng of nearby) out.push({ kind: 'nearby', key: `g-${ng.group}`, ng });
     return out;
-  }, [favs, nearby, loc.status]);
+  }, [favs, arranged, nearby, loc.status]);
+
+  // Cards the user flipped from their default. A favourite's key includes its default, so a choice made while
+  // the card was far does not carry over to when it is near.
+  const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
+  const toggle = useCallback((key: string) => {
+    setFlipped((old) => {
+      const next = new Set(old);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }, []);
 
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {
@@ -65,15 +81,18 @@ export default function Home() {
       if (item.kind === 'fav') {
         const n = new Set(item.platforms.map((p) => bundle.platforms[p].group)).size;
         const count = `${n} ${n === 1 ? 'zastávka' : n >= 2 && n <= 4 ? 'zastávky' : 'zastávek'}`;
+        const flipKey = `${item.key}:${item.far ? 'far' : 'near'}`;
         return (
           <StopCard
+            collapsed={item.far !== flipped.has(flipKey)}
+            onToggle={() => toggle(flipKey)}
             bundle={bundle}
             now={now}
             platforms={item.platforms}
             title={item.card.name}
             star
             right={count}
-            accessibilityTitle={`Oblíbené ${item.card.name}, ${count}. Otevřít detail`}
+            accessibilityTitle={`Oblíbené ${item.card.name}, ${count}`}
             onPress={() => {
               const first = item.platforms[0];
               if (first !== undefined) router.push(`/stop/${bundle.platforms[first].group}`);
@@ -85,17 +104,19 @@ export default function Home() {
       const dist = `${Math.round(item.ng.distanceM)} m`;
       return (
         <StopCard
+          collapsed={flipped.has(item.key)}
+          onToggle={() => toggle(item.key)}
           bundle={bundle}
           now={now}
           platforms={item.ng.platforms}
           title={name}
           right={dist}
-          accessibilityTitle={`Zastávka ${name}, ${dist}. Otevřít detail`}
+          accessibilityTitle={`Zastávka ${name}, ${dist}`}
           onPress={() => router.push(`/stop/${item.ng.group}`)}
         />
       );
     },
-    [bundle, now, router],
+    [bundle, now, router, flipped, toggle],
   );
 
   return (

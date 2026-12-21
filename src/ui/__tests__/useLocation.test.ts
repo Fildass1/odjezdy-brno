@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
+import { AppState, type AppStateStatus } from 'react-native';
 import { useLocation } from '../useLocation';
 
 jest.mock('expo-location', () => ({
@@ -12,8 +13,13 @@ jest.mock('expo-location', () => ({
 const m = Location as jest.Mocked<typeof Location>;
 const pos = (lat: number, lon: number) => ({ coords: { latitude: lat, longitude: lon } }) as never;
 
+let emit: (s: AppStateStatus) => void;
 beforeEach(() => {
   jest.resetAllMocks();
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_t, cb) => {
+    emit = cb as typeof emit;
+    return { remove: jest.fn() } as never;
+  });
   m.getForegroundPermissionsAsync.mockResolvedValue({ status: 'undetermined', canAskAgain: true } as never);
 });
 
@@ -70,6 +76,43 @@ describe('useLocation', () => {
     const { result } = await renderHook(() => useLocation());
     await waitFor(() => expect(result.current.status).toBe('denied'));
     expect(m.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  describe('returning to the foreground', () => {
+    beforeEach(() => {
+      m.getForegroundPermissionsAsync.mockResolvedValue({ status: 'granted', canAskAgain: true } as never);
+      m.getLastKnownPositionAsync.mockResolvedValue(null);
+      m.getCurrentPositionAsync.mockResolvedValue(pos(1, 2));
+    });
+
+    it('takes a new fix, keeping a recent position shown meanwhile', async () => {
+      const { result } = await renderHook(() => useLocation());
+      await waitFor(() => expect(result.current.coords).toEqual({ lat: 1, lon: 2 }));
+      let release: (v: never) => void = () => {};
+      m.getCurrentPositionAsync.mockReturnValue(new Promise((r) => (release = r)) as never);
+      await act(async () => emit('active'));
+      expect(result.current.coords).toEqual({ lat: 1, lon: 2 });
+      await act(async () => release(pos(3, 4)));
+      expect(result.current.coords).toEqual({ lat: 3, lon: 4 });
+    });
+
+    it('drops a position older than 5 min until the new fix arrives', async () => {
+      const { result } = await renderHook(() => useLocation());
+      await waitFor(() => expect(result.current.status).toBe('granted'));
+      const later = Date.now() + 301000;
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(later);
+      m.getCurrentPositionAsync.mockReturnValue(new Promise(() => {}) as never);
+      await act(async () => emit('active'));
+      expect(result.current).toEqual({ status: 'pending', coords: null });
+      clock.mockRestore();
+    });
+
+    it('does not start a second lookup while one is running', async () => {
+      m.getCurrentPositionAsync.mockReturnValue(new Promise(() => {}) as never);
+      await renderHook(() => useLocation());
+      await act(async () => emit('active'));
+      expect(m.getCurrentPositionAsync).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('with a hanging fresh fix', () => {

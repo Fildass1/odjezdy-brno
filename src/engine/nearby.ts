@@ -10,6 +10,8 @@ export interface NearbyGroup {
 const EARTH_RADIUS_M = 6371000;
 const rad = (d: number) => (d * Math.PI) / 180;
 
+export const NEARBY_RADIUS_M = 800;
+
 export function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const dLat = rad(lat2 - lat1);
   const dLon = rad(lon2 - lon1);
@@ -27,7 +29,7 @@ export function nearbyGroups(
   lat: number,
   lon: number,
   hiddenPlatformIds: ReadonlySet<string>,
-  radiusM = 800,
+  radiusM = NEARBY_RADIUS_M,
 ): NearbyGroup[] {
   const out: NearbyGroup[] = [];
   b.groups.forEach((g, group) => {
@@ -41,4 +43,32 @@ export function nearbyGroups(
     if (distanceM <= radiusM) out.push({ group, distanceM, platforms });
   });
   return out.sort((a, c) => a.distanceM - c.distanceM);
+}
+
+export interface ArrangedCard {
+  /** Position in the input list. */
+  index: number;
+  /** True when other cards are near and this one is not: it starts collapsed. */
+  far: boolean;
+}
+
+/**
+ * Order of favourite cards for a position: cards with a platform within `radiusM` first (nearest first), the
+ * rest after them in saved order. With no position or no near card, saved order and nothing is far.
+ */
+export function arrangeFavourites(
+  b: Bundle,
+  cards: number[][],
+  coords: { lat: number; lon: number } | null,
+  radiusM = NEARBY_RADIUS_M,
+): ArrangedCard[] {
+  const saved = cards.map((_, index) => ({ index, far: false }));
+  if (!coords) return saved;
+  const distance = cards.map((platforms) =>
+    Math.min(...platforms.map((p) => haversineM(coords.lat, coords.lon, b.platforms[p].lat, b.platforms[p].lon))),
+  ); // Infinity for a card without platforms
+  const near = saved.filter((c) => distance[c.index] <= radiusM);
+  if (near.length === 0) return saved;
+  near.sort((a, c) => distance[a.index] - distance[c.index]);
+  return [...near, ...saved.filter((c) => distance[c.index] > radiusM).map((c) => ({ ...c, far: true }))];
 }

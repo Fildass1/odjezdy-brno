@@ -156,3 +156,47 @@ it('expired timetable shows the banner and the clock', async () => {
   expect(screen.getByText('Jízdní řád je zastaralý - připoj se k internetu')).toBeTruthy();
   expect(screen.getByText('7:41')).toBeTruthy();
 });
+
+describe('favourites follow location (AC13)', () => {
+  const TO = { id: 'to', name: 'Do školy', platformIds: ['U1262Z1'] };
+  const FROM = { id: 'from', name: 'Ze školy', platformIds: ['U1073Z2'] };
+  const granted = (lat: number, lon: number) => ({ status: 'granted' as const, coords: { lat, lon } });
+  const headers = () => screen.getAllByLabelText(/^Oblíbené /).map((n) => String(n.props.accessibilityLabel).slice(9, 17));
+
+  it('near card is first and open; the far one is a single line that opens and closes on tap', async () => {
+    setup({ cards: [FROM, TO], loc: granted(49.2060, 16.5930) });
+    await render(<Home />);
+    expect(headers()).toEqual(['Do školy', 'Ze školy']);
+    const rowCount = () => screen.getAllByText(/^→ /).length;
+    const closed = rowCount(); // rows of "Do školy" and of the nearby section
+    const farRows = buildRows(demoBundle, [demoBundle.platforms.findIndex((p) => p.id === 'U1073Z2')], at(8)).length;
+    expect(farRows).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByLabelText(/^Oblíbené Ze školy/));
+    expect(rowCount()).toBe(closed + farRows);
+    expect(mockPush).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText('Sbalit Ze školy'));
+    expect(rowCount()).toBe(closed);
+  });
+
+  it('near and nearby-section cards can be collapsed too (AC14)', async () => {
+    setup({ cards: [TO], loc: granted(49.2060, 16.5930) });
+    await render(<Home />);
+    const before = screen.getAllByText(/^→ /).length;
+    await fireEvent.press(screen.getByLabelText('Sbalit Do školy'));
+    const favHidden = screen.queryAllByText(/^→ /).length;
+    expect(favHidden).toBeLessThan(before);
+    await fireEvent.press(screen.getByLabelText('Sbalit Konečného nám.'));
+    expect(screen.queryAllByText(/^→ /).length).toBeLessThan(favHidden);
+    expect(mockPush).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText('Rozbalit Konečného nám.'));
+    await fireEvent.press(screen.getByLabelText('Rozbalit Do školy'));
+    expect(screen.getAllByText(/^→ /)).toHaveLength(before);
+  });
+
+  it('location unknown: both open in saved order', async () => {
+    setup({ cards: [FROM, TO] });
+    await render(<Home />);
+    expect(headers()).toEqual(['Ze školy', 'Do školy']);
+    expect(screen.getAllByText(/Technologický park/).length).toBeGreaterThan(0);
+  });
+});
