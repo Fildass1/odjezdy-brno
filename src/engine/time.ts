@@ -7,18 +7,38 @@ function parts(date: string): [number, number, number] {
   return [y, m, d];
 }
 
-/** Start of a GTFS service day: local noon minus 12 h (DST-safe). */
-export function serviceDayStartMs(date: string): number {
-  const [y, m, d] = parts(date);
-  return new Date(y, m - 1, d, 12, 0, 0, 0).getTime() - 12 * 3600e3;
+/** 01:00 UTC on the last Sunday of a month (0-based): when the EU switches summer time. */
+function euSwitchMs(year: number, month: number): number {
+  const last = new Date(Date.UTC(year, month + 1, 0, 1));
+  return last.getTime() - last.getUTCDay() * DAY_MS;
 }
 
-/** YYYY-MM-DD in the phone's local time. */
+/**
+ * Prague's UTC offset, from the EU summer-time rule. The phone's own zone is never used: the timetable is in
+ * Prague time wherever the phone is. (Intl would do too, but is slow to call for every label.)
+ */
+function pragueOffsetMs(ms: number): number {
+  const year = new Date(ms).getUTCFullYear();
+  const summer = ms >= euSwitchMs(year, 2) && ms < euSwitchMs(year, 9);
+  return (summer ? 2 : 1) * 3600e3;
+}
+
+/** Start of a GTFS service day: Prague noon minus 12 h (DST-safe). */
+export function serviceDayStartMs(date: string): number {
+  const [y, m, d] = parts(date);
+  const noonUtc = Date.UTC(y, m - 1, d, 12);
+  return noonUtc - pragueOffsetMs(noonUtc) - 12 * 3600e3;
+}
+
+/** YYYY-MM-DD in Prague. */
 export function localDate(ms: number): string {
-  const dt = new Date(ms);
-  const mm = String(dt.getMonth() + 1).padStart(2, '0');
-  const dd = String(dt.getDate()).padStart(2, '0');
-  return `${dt.getFullYear()}-${mm}-${dd}`;
+  return new Date(ms + pragueOffsetMs(ms)).toISOString().slice(0, 10);
+}
+
+/** Wall-clock time in Prague. */
+export function pragueClock(ms: number): { hours: number; minutes: number } {
+  const d = new Date(ms + pragueOffsetMs(ms));
+  return { hours: d.getUTCHours(), minutes: d.getUTCMinutes() };
 }
 
 export function addDays(date: string, n: number): string {

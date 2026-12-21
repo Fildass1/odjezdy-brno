@@ -1,4 +1,4 @@
-import { addDays, coverage, dayIndex, localDate, serviceDayStartMs } from '../time';
+import { addDays, coverage, dayIndex, localDate, pragueClock, serviceDayStartMs } from '../time';
 import { bundleFrom } from './fixture';
 
 describe('time', () => {
@@ -8,7 +8,7 @@ describe('time', () => {
   it('service day starts at local noon minus 12 h (DST end)', () => {
     expect(serviceDayStartMs('2026-10-25') + 8 * 3600e3).toBe(Date.parse('2026-10-25T07:00:00Z'));
   });
-  it('localDate uses the local calendar day', () => {
+  it('localDate uses the calendar day in Prague', () => {
     expect(localDate(Date.parse('2026-12-18T23:30:00Z'))).toBe('2026-12-19');
   });
   it('addDays crosses month, year and DST boundaries', () => {
@@ -31,5 +31,18 @@ describe('time', () => {
     const later = bundleFrom('2026-12-20', 10);
     expect(coverage(later, Date.parse('2026-12-19T22:59:00Z'))).toBe('expired'); // 23:59 local on 12-19
     expect(coverage(later, Date.parse('2026-12-19T23:00:00Z'))).toBe('ok'); // 00:00 local on 12-20
+  });
+  it('matches the Europe/Prague time zone database, summer time switches included', () => {
+    const fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Prague', hourCycle: 'h23',
+      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    });
+    const check = (ms: number) => {
+      const p = Object.fromEntries(fmt.formatToParts(ms).map((x) => [x.type, x.value]));
+      const c = pragueClock(ms);
+      expect([localDate(ms), c.hours, c.minutes]).toEqual([`${p.year}-${p.month}-${p.day}`, Number(p.hour), Number(p.minute)]);
+    };
+    for (let ms = Date.parse('2026-01-01T00:30:00Z'); ms < Date.parse('2030-01-01T00:00:00Z'); ms += 13 * 3600e3) check(ms);
+    for (const t of ['2026-03-29T00:59:00Z', '2026-03-29T01:00:00Z', '2026-10-25T00:59:00Z', '2026-10-25T01:00:00Z']) check(Date.parse(t));
   });
 });
