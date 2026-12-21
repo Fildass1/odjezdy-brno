@@ -3,7 +3,9 @@ import Home from '../../../app/index';
 import { useBundle } from '../../data/BundleContext';
 import { useFavourites } from '../../data/favourites';
 import { demoBundle } from '../../dev/demoBundle';
+import { at as prague } from '../../engine/__tests__/fixture';
 import { buildRows } from '../../engine/rows';
+import { localDate } from '../../engine/time';
 import { minutesLabel } from '../format';
 import { useLocation } from '../useLocation';
 import { useNow } from '../useNow';
@@ -18,11 +20,8 @@ jest.mock('../../data/favourites');
 jest.mock('../useLocation');
 jest.mock('../useNow');
 
-const at = (h: number, m = 0) => {
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d.getTime();
-};
+/** Today h:mm in Prague. */
+const at = (h: number, m = 0) => prague(localDate(Date.now()), `${h}:${m}`);
 const SCHOOL = { id: 'c1', name: 'Do školy', platformIds: ['U1073Z1', 'U1121Z1'] };
 
 function setup(opts: {
@@ -139,15 +138,29 @@ it('no favourites: shows "Přidej oblíbenou zastávku ☆" above Nearby', async
 it('info button navigates to /about (AC12)', async () => {
   setup({});
   await render(<Home />);
-  fireEvent.press(screen.getByLabelText('O aplikaci'));
+  await fireEvent.press(screen.getByLabelText('O aplikaci'));
   expect(mockPush).toHaveBeenCalledWith('/about');
 });
 
 it('tapping a nearby card opens /stop/<group index>', async () => {
   setup({ loc: { status: 'granted', coords: { lat: 49.2041, lon: 16.5946 } } });
   await render(<Home />);
-  fireEvent.press(screen.getByLabelText(/^Zastávka Konečného nám\./));
+  await fireEvent.press(screen.getByLabelText(/^Zastávka Konečného nám\./));
   expect(mockPush).toHaveBeenCalledWith('/stop/2');
+});
+
+it('in a card with several stops, tapping a stop opens that stop', async () => {
+  setup({ cards: [SCHOOL], now: at(8, 1) });
+  await render(<Home />);
+  await fireEvent.press(screen.getByText('Grohova'));
+  expect(mockPush).toHaveBeenLastCalledWith('/stop/1');
+  const rows = screen.getAllByText('→ Osová'); // Česká first, then Grohova
+  await fireEvent.press(rows[1]);
+  expect(mockPush).toHaveBeenLastCalledWith('/stop/1');
+  await fireEvent.press(rows[0]);
+  expect(mockPush).toHaveBeenLastCalledWith('/stop/0');
+  await fireEvent.press(screen.getByLabelText('Grohova. Otevřít detail'));
+  expect(mockPush).toHaveBeenLastCalledWith('/stop/1');
 });
 
 it('expired timetable shows the banner and the clock', async () => {
