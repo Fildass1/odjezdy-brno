@@ -8,16 +8,21 @@
   "scripts": {
     "test": "vitest run",
     "build-bundle": "tsx src/cli.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
   },
   "dependencies": {
     "csv-parse": "^7.0.3",
     "fflate": "^0.8.4"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@types/node": "^22.20.8",
+    "eslint": "^9.39.5",
+    "eslint-plugin-import": "^2.32.0",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   }
 }

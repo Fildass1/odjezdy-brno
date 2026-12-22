@@ -150,7 +150,7 @@ export async function buildBundle(
   });
 
   const content: Omit<Bundle, 'version'> = {
-    formatVersion: FORMAT_VERSION as 1,
+    formatVersion: FORMAT_VERSION,
     startDate,
     days,
     groups,

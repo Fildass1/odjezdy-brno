@@ -62,7 +62,7 @@ function header(path: string): string[] {
   try {
     const length = readSync(file, buffer, 0, buffer.length, 0);
     const line = buffer.toString('utf8', 0, length).split(/\r?\n/)[0];
-    return (parse(line, { bom: true }) as string[][])[0] ?? [];
+    return parse(line, { bom: true })[0] ?? [];
   } finally {
     closeSync(file);
   }
