@@ -1,0 +1,8 @@
+# Prettier also skips node_modules, lockfiles and everything in .gitignore.
+*.md
+package-lock.json
+.worktrees/
+.claude/
+tests/fixtures/
+pipeline/test/fixtures/
+pipeline/spike/
