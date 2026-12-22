@@ -16,7 +16,8 @@ Spec: `docs/specs/2026-12-19-mvp.md`. **Speed through minimal data** is the guid
 - Install: `npm install` (CI: `npm ci`)
 - Dev / run: `npx expo start` (open in Expo Go; `npm run android` for an emulator/device)
 - Test: `npm test` (jest-expo, TZ forced to a non-Prague zone on purpose; the app always computes in Prague time)
-- Lint + typecheck: `npm run lint` and `npm run typecheck`
+- Lint + typecheck: `npm run lint` and `npm run typecheck` (both also exist inside `pipeline/`)
+- Format: `npm run format`, check with `npm run format:check` (Prettier, from the root; covers `pipeline/` too)
 - Bundle check (no device): `npx expo export --platform android --output-dir <tmp dir outside repo>`
 - Build: see ADR-0004 (pending)
 
@@ -41,8 +42,11 @@ Spec: `docs/specs/2026-12-19-mvp.md`. **Speed through minimal data** is the guid
 - Every exported function, component or hook has a short English comment above it saying what it
   does (not how).
 - Import alias `@/` -> `src/` (tsconfig paths + jest moduleNameMapper).
-- `pipeline/` is a separate package (own `npm test` and `npm run typecheck`; `pipeline/spike/` holds
-  the throwaway GTFS spike), excluded from the app tsconfig, jest and ESLint.
+- `pipeline/` is a separate package (own `npm test`, `npm run typecheck` and `npm run lint` with its own
+  ESLint config), excluded from the app tsconfig, jest and ESLint. `pipeline/spike/` holds the throwaway
+  GTFS spike, which is neither linted nor formatted.
+- Dependabot does not raise major/minor versions dictated by the Expo SDK; those go through
+  `npx expo install`.
 - Tests: `@testing-library/react-native` v14 `render` is async (`await render(...)`).
 - Add Expo packages with `npx expo install`; on Windows dev deps need `"--" --dev`.
 - `react-dom` is kept only as a peer dependency of expo-router (no web target).

@@ -17,6 +17,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
   platform is gone from the timetable. The built-in demo card is removed, a fresh install starts empty
 
 ### Changed
+- Tooling: Prettier formatting checked in CI, type-aware lint for `pipeline/` and promise/switch rules for the
+  app, weekly grouped Dependabot updates (2026-12-22)
 - Repository layout: app in `src/`, tests in `tests/`, data contract in `contracts/`; import boundaries checked by lint (2026-12-21)
 
 ### Fixed
