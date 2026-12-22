@@ -20,14 +20,28 @@ jest.mock('@/data/BundleContext');
 jest.mock('@/ui/useLocation');
 jest.mock('@/ui/useNow');
 
-function setup(opts: { bundle?: Bundle; now?: number; param?: string; coords?: { lat: number; lon: number }; status?: 'expired'; stale?: boolean; refresh?: () => void } = {}) {
+function setup(
+  opts: {
+    bundle?: Bundle;
+    now?: number;
+    param?: string;
+    coords?: { lat: number; lon: number };
+    status?: 'expired';
+    stale?: boolean;
+    refresh?: () => void;
+  } = {},
+) {
   mockParam = opts.param ?? 'U1Z1';
   jest.mocked(useBundle).mockReturnValue({
-    bundle: opts.bundle ?? makeBundle(), status: opts.status ?? 'ready', updateFailed: false, stale: opts.stale ?? false, refresh: opts.refresh ?? jest.fn(),
+    bundle: opts.bundle ?? makeBundle(),
+    status: opts.status ?? 'ready',
+    updateFailed: false,
+    stale: opts.stale ?? false,
+    refresh: opts.refresh ?? jest.fn(),
   });
-  jest.mocked(useLocation).mockReturnValue(
-    opts.coords ? { status: 'granted', coords: opts.coords } : { status: 'denied', coords: null },
-  );
+  jest
+    .mocked(useLocation)
+    .mockReturnValue(opts.coords ? { status: 'granted', coords: opts.coords } : { status: 'denied', coords: null });
   jest.mocked(useNow).mockReturnValue(opts.now ?? at('2026-12-16', '07:58'));
 }
 

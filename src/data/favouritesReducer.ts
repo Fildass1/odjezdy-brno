@@ -1,7 +1,14 @@
 /** One named card of saved platforms. */
-export interface FavouriteCard { id: string; name: string; platformIds: string[] }
+export interface FavouriteCard {
+  id: string;
+  name: string;
+  platformIds: string[];
+}
 /** All favourites, as stored on the phone. */
-export interface FavouritesFile { version: 1; cards: FavouriteCard[] }
+export interface FavouritesFile {
+  version: 1;
+  cards: FavouriteCard[];
+}
 /** One change the user makes to the favourites. */
 export type FavAction =
   | { type: 'add'; platformIds: string[]; cardId: string }

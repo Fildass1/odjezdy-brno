@@ -33,6 +33,13 @@ export function FavouriteEditCard(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: '#fff', marginHorizontal: 10, marginVertical: 6, borderRadius: 12, padding: 12, elevation: 1 },
+  card: {
+    backgroundColor: '#fff',
+    marginHorizontal: 10,
+    marginVertical: 6,
+    borderRadius: 12,
+    padding: 12,
+    elevation: 1,
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

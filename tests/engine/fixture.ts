@@ -68,10 +68,17 @@ export function makeBundle(): Bundle {
       id: ['t0', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10'],
       service: [0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 2],
       start: [
-        s(8, 0), s(8, 30), s(9, 30), s(10, 0), s(23, 50), s(25, 10), // pattern 0 (trip 3 = Saturday)
-        s(8, 10), s(9, 10), // pattern 1
+        s(8, 0),
+        s(8, 30),
+        s(9, 30),
+        s(10, 0),
+        s(23, 50),
+        s(25, 10), // pattern 0 (trip 3 = Saturday)
+        s(8, 10),
+        s(9, 10), // pattern 1
         s(12, 0), // pattern 2 (loop)
-        s(4, 32), s(11, 0), // pattern 3 (every day)
+        s(4, 32),
+        s(11, 0), // pattern 3 (every day)
       ],
     },
   };

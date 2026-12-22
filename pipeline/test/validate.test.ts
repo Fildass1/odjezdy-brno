@@ -44,7 +44,9 @@ describe('validateFeed', () => {
   });
 
   it('reads a header with a BOM and quoted names', () => {
-    const feed = mutated('trips.txt', (t) => t.replace('route_id,service_id,trip_id', '\uFEFF"route_id","service_id","trip_id"'));
+    const feed = mutated('trips.txt', (t) =>
+      t.replace('route_id,service_id,trip_id', '\uFEFF"route_id","service_id","trip_id"'),
+    );
     expect(validateFeed(feed)).toEqual([]);
   });
 
@@ -116,7 +118,9 @@ describe('validateBundle', () => {
 
   it('rejects a sentinel that goes quiet on any day up to buildDate + 7', () => {
     for (const mask of ['1011111111', '1111111011']) {
-      expect(check(bundleWith(50, mask), { sentinels: ['U1Z1'] })).toEqual([expect.stringContaining('has 0 departures')]);
+      expect(check(bundleWith(50, mask), { sentinels: ['U1Z1'] })).toEqual([
+        expect.stringContaining('has 0 departures'),
+      ]);
     }
     expect(check(bundleWith(50, '1111111101'), { sentinels: ['U1Z1'] })).toEqual([]); // buildDate + 8
   });

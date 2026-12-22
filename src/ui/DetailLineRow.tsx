@@ -24,7 +24,11 @@ export function DetailLineRow({ route, headsign, times, now }: Props) {
     if (times.length > 1) spoken += `, další odjezdy: ${timesLabel(times.slice(1), now)}`;
   }
   return (
-    <View style={styles.row} accessible accessibilityLabel={`${vehicleName(route.type)} ${route.name} směr ${headsign}, ${spoken}`}>
+    <View
+      style={styles.row}
+      accessible
+      accessibilityLabel={`${vehicleName(route.type)} ${route.name} směr ${headsign}, ${spoken}`}
+    >
       <LineBadge name={route.name} type={route.type} />
       <Text style={styles.head} numberOfLines={1}>{`→ ${headsign}`}</Text>
       <Text style={times.length ? styles.times : styles.none}>{text}</Text>

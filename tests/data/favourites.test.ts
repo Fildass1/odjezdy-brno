@@ -2,7 +2,12 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { createElement, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import {
-  type FavAction, type FavouritesFile, favouritesReducer, FavouritesProvider, openFavourites, useFavourites,
+  type FavAction,
+  type FavouritesFile,
+  favouritesReducer,
+  FavouritesProvider,
+  openFavourites,
+  useFavourites,
 } from '@/data/favourites';
 import { memoryIo } from './memoryIo';
 
@@ -109,7 +114,10 @@ it.each([
   ['without a sequence number', '{"version":1,"cards":[]}'],
 ])('a newest slot that is %s loads the other one and is the one rewritten', async (_, text) => {
   const good = slot(8, card('a', 'good'));
-  for (const [bad, ok] of [[A, B], [B, A]]) {
+  for (const [bad, ok] of [
+    [A, B],
+    [B, A],
+  ]) {
     const io = memoryIo({ [bad]: text, [ok]: good });
     const opened = await openFavourites(io);
     expect(opened.file.cards).toEqual([card('a', 'good')]);

@@ -1,9 +1,16 @@
 import type { Bundle } from '../../contracts/timetable';
 import { departuresAt, type Departure } from './departures';
 
-export interface TripDelay { serviceDate: string; fromPosition: number; delaySec: number }
+export interface TripDelay {
+  serviceDate: string;
+  fromPosition: number;
+  delaySec: number;
+}
 export type DelayMap = ReadonlyMap<number, TripDelay>; // key = trip index
-export interface TimedDeparture extends Departure { expectedMs: number; delaySec: number | null }
+export interface TimedDeparture extends Departure {
+  expectedMs: number;
+  delaySec: number | null;
+}
 export type RowState = 'soon' | 'later' | 'none';
 export interface Row {
   key: string;
@@ -40,12 +47,7 @@ export interface PlatformLine {
 }
 
 /** Every route+headsign served at a platform, with its upcoming departures. */
-export function platformLines(
-  b: Bundle,
-  platform: number,
-  nowMs: number,
-  delays?: DelayMap,
-): PlatformLine[] {
+export function platformLines(b: Bundle, platform: number, nowMs: number, delays?: DelayMap): PlatformLine[] {
   const lines = new Map<string, PlatformLine>();
   const pl = b.platforms[platform];
   if (!pl) return [];
@@ -73,12 +75,7 @@ export function platformLines(
 const RANK: Record<RowState, number> = { soon: 0, later: 1, none: 2 };
 
 /** One row per platform+route: the direction is the platform, so short-turn variants share their line's row. */
-export function buildRows(
-  b: Bundle,
-  platforms: number[],
-  nowMs: number,
-  delays?: DelayMap,
-): Row[] {
+export function buildRows(b: Bundle, platforms: number[], nowMs: number, delays?: DelayMap): Row[] {
   const rows: Row[] = [];
   for (const platform of platforms) {
     const byRoute = new Map<number, PlatformLine[]>();
@@ -88,11 +85,7 @@ export function buildRows(
     for (const [route, variants] of byRoute) {
       const departures = variants.flatMap((l) => l.departures).sort(byExpected);
       const first = departures[0] ?? null;
-      const state: RowState = !first
-        ? 'none'
-        : first.expectedMs - nowMs <= SOON_MS
-          ? 'soon'
-          : 'later';
+      const state: RowState = !first ? 'none' : first.expectedMs - nowMs <= SOON_MS ? 'soon' : 'later';
       rows.push({
         key: `${platform}:${route}`,
         platform,

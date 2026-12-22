@@ -31,6 +31,21 @@ export function DirectionSection({ bundle, direction, lines, now }: Props) {
 }
 
 const styles = StyleSheet.create({
-  section: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.7, color: '#777', paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4 },
-  card: { backgroundColor: '#fff', marginHorizontal: 10, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, elevation: 1 },
+  section: {
+    fontSize: 11,
+    textTransform: 'uppercase',
+    letterSpacing: 0.7,
+    color: '#777',
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  card: {
+    backgroundColor: '#fff',
+    marginHorizontal: 10,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    elevation: 1,
+  },
 });

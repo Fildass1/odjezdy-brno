@@ -12,8 +12,16 @@ const COLUMNS: Record<string, string[]> = {
   'trips.txt': ['route_id', 'service_id', 'trip_id'],
   'stop_times.txt': ['trip_id', 'departure_time', 'stop_id', 'stop_sequence', 'pickup_type'],
   'calendar.txt': [
-    'service_id', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
-    'start_date', 'end_date',
+    'service_id',
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday',
+    'start_date',
+    'end_date',
   ],
   'calendar_dates.txt': ['service_id', 'date', 'exception_type'],
 };
@@ -147,13 +155,19 @@ export function validateBundle(
 
   for (const vehicle of Object.keys(VEHICLES) as Vehicle[]) {
     const minimum = minimums.dailyTrips[vehicle];
-    checkDaily(minimum, (d) => tripsOf(bundle, vehicle, d), (n, date) =>
-      `${n} ${vehicle} trips on ${date}, expected at least ${minimum} on every day`);
+    checkDaily(
+      minimum,
+      (d) => tripsOf(bundle, vehicle, d),
+      (n, date) => `${n} ${vehicle} trips on ${date}, expected at least ${minimum} on every day`,
+    );
   }
 
   for (const id of sentinels) {
-    checkDaily(SENTINEL_DEPARTURES, (d) => departuresOn(bundle, id, d), (n, date) =>
-      `sentinel platform ${id} has ${n} departures on ${date}, expected at least ${SENTINEL_DEPARTURES}`);
+    checkDaily(
+      SENTINEL_DEPARTURES,
+      (d) => departuresOn(bundle, id, d),
+      (n, date) => `sentinel platform ${id} has ${n} departures on ${date}, expected at least ${SENTINEL_DEPARTURES}`,
+    );
   }
   return errors;
 }

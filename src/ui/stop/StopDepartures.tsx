@@ -17,9 +17,10 @@ export function StopDepartures({ bundle, found, sections, directions, now }: Pro
     <ScrollView contentContainerStyle={styles.list}>
       {!found ? <Text style={styles.note}>Tato zastávka už v jízdním řádu není.</Text> : null}
       {found && sections.length === 0 ? <Text style={styles.note}>Z této zastávky nic neodjíždí.</Text> : null}
-      {bundle && sections.map((s, i) => (
-        <DirectionSection key={s.platform} bundle={bundle} direction={directions[i]} lines={s.lines} now={now} />
-      ))}
+      {bundle &&
+        sections.map((s, i) => (
+          <DirectionSection key={s.platform} bundle={bundle} direction={directions[i]} lines={s.lines} now={now} />
+        ))}
     </ScrollView>
   );
 }

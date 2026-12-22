@@ -8,7 +8,11 @@ jest.mock('@/data/BundleContext');
 
 beforeEach(() =>
   jest.mocked(useBundle).mockReturnValue({
-    bundle: bundle('abc123', '2026-12-28'), status: 'ready', updateFailed: false, stale: false, refresh: jest.fn(),
+    bundle: bundle('abc123', '2026-12-28'),
+    status: 'ready',
+    updateFailed: false,
+    stale: false,
+    refresh: jest.fn(),
   }),
 );
 

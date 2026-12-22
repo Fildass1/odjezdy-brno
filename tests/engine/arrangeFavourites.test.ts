@@ -22,13 +22,19 @@ it('expands every card within 800 m, nearest first', () => {
 });
 
 it('keeps everything expanded in saved order when nothing is near or location is unknown', () => {
-  const all = [{ index: 0, far: false }, { index: 1, far: false }];
+  const all = [
+    { index: 0, far: false },
+    { index: 1, far: false },
+  ];
   expect(arrangeFavourites(b, [KONECNEHO, CESKA], { lat: 50, lon: 14 })).toEqual(all);
   expect(arrangeFavourites(b, [KONECNEHO, CESKA], null)).toEqual(all);
 });
 
 it('uses the nearest stop of a multi-stop card', () => {
-  expect(arrangeFavourites(b, [CESKA, [idx('U1121Z1'), KONECNEHO[0]]], at(KONECNEHO[0], 0.001))[0]).toEqual({ index: 1, far: false });
+  expect(arrangeFavourites(b, [CESKA, [idx('U1121Z1'), KONECNEHO[0]]], at(KONECNEHO[0], 0.001))[0]).toEqual({
+    index: 1,
+    far: false,
+  });
 });
 
 it('treats a card without any known platform as far', () => {

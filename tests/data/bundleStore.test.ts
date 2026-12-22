@@ -90,9 +90,13 @@ it.each<[string, (b: any) => void]>([
   ['a trip without a start', (b) => (b.trips.start[1] = null)],
 ])('rejects a bundle with %s, on download and when stored', async (_, damage) => {
   const bad = damaged(damage);
-  await expect(checkForUpdate(memoryIo(), null, fakeFetch({ 'manifest.json': manifestFor(bundle('bbb')), 'bundle-bbb.json': bad }))).rejects.toThrow(
-    'Invalid timetable bundle',
-  );
+  await expect(
+    checkForUpdate(
+      memoryIo(),
+      null,
+      fakeFetch({ 'manifest.json': manifestFor(bundle('bbb')), 'bundle-bbb.json': bad }),
+    ),
+  ).rejects.toThrow('Invalid timetable bundle');
   expect(await loadLocal(memoryIo({ ...stored(bad), ...pointer('bbb') }))).toBeNull();
 });
 
@@ -106,7 +110,9 @@ it.each([
 
 it('rejects a manifest without a bundle file even when the version is unchanged', async () => {
   const a = bundle('aaa');
-  await expect(checkForUpdate(memoryIo(), a, serving(a, { bundleFile: undefined }))).rejects.toThrow('Invalid manifest');
+  await expect(checkForUpdate(memoryIo(), a, serving(a, { bundleFile: undefined }))).rejects.toThrow(
+    'Invalid manifest',
+  );
 });
 
 it('throws when the manifest does not exist', async () => {
@@ -142,7 +148,9 @@ it('gives up on a request that never answers', async () => {
   jest.useFakeTimers();
   try {
     const hanging = ((_: string, init: RequestInit) =>
-      new Promise((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(new Error('aborted'))))) as unknown as typeof fetch;
+      new Promise((_resolve, reject) =>
+        init.signal!.addEventListener('abort', () => reject(new Error('aborted'))),
+      )) as unknown as typeof fetch;
     const result = expect(checkForUpdate(memoryIo(), null, hanging)).rejects.toThrow('aborted');
     await jest.advanceTimersByTimeAsync(60_000);
     await result;

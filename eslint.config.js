@@ -48,7 +48,10 @@ module.exports = defineConfig([
   {
     files: ['contracts/**'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [{ regex: '^(?!\\./)', message: 'contracts/ imports nothing.' }] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ regex: '^(?!\\./)', message: 'contracts/ imports nothing.' }] },
+      ],
     },
   },
   // Turns off every ESLint rule that would disagree with Prettier; keep it after the other configs.

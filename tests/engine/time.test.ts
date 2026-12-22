@@ -34,16 +34,27 @@ describe('time', () => {
   });
   it('matches the Europe/Prague time zone database, summer time switches included', () => {
     const fmt = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Europe/Prague', hourCycle: 'h23',
-      year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+      timeZone: 'Europe/Prague',
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
     });
     const check = (ms: number) => {
       const p = Object.fromEntries(fmt.formatToParts(ms).map((x) => [x.type, x.value]));
       const c = pragueClock(ms);
-      expect([localDate(ms), c.hours, c.minutes]).toEqual([`${p.year}-${p.month}-${p.day}`, Number(p.hour), Number(p.minute)]);
+      expect([localDate(ms), c.hours, c.minutes]).toEqual([
+        `${p.year}-${p.month}-${p.day}`,
+        Number(p.hour),
+        Number(p.minute),
+      ]);
     };
-    for (let ms = Date.parse('2026-01-01T00:30:00Z'); ms < Date.parse('2030-01-01T00:00:00Z'); ms += 13 * 3600e3) check(ms);
-    for (const t of ['2026-03-29T00:59:00Z', '2026-03-29T01:00:00Z', '2026-10-25T00:59:00Z', '2026-10-25T01:00:00Z']) check(Date.parse(t));
+    for (let ms = Date.parse('2026-01-01T00:30:00Z'); ms < Date.parse('2030-01-01T00:00:00Z'); ms += 13 * 3600e3)
+      check(ms);
+    for (const t of ['2026-03-29T00:59:00Z', '2026-03-29T01:00:00Z', '2026-10-25T00:59:00Z', '2026-10-25T01:00:00Z'])
+      check(Date.parse(t));
   });
 });
 

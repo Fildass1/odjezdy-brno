@@ -18,7 +18,12 @@ interface Store {
   refresh(): void;
 }
 
-const BundleStoreContext = createContext<Store>({ bundle: null, loaded: false, updateFailed: false, refresh: () => {} });
+const BundleStoreContext = createContext<Store>({
+  bundle: null,
+  loaded: false,
+  updateFailed: false,
+  refresh: () => {},
+});
 
 interface ProviderProps {
   children: ReactNode;

@@ -4,7 +4,11 @@ import { arrangeFavourites, nearbyGroups, type NearbyGroup } from '../../engine/
 import { favouritesNote } from '../format';
 import type { LocationState } from '../useLocation';
 
-interface Card { id: string; name: string; platformIds: string[] }
+interface Card {
+  id: string;
+  name: string;
+  platformIds: string[];
+}
 
 /** One entry of the main screen list. */
 export type HomeItem =
@@ -54,7 +58,11 @@ export function useHomeItems({ bundle, cards, favouritedIds, error, location }: 
   const arranged = useMemo(() => {
     if (!bundle) return [];
     const coords = lat !== undefined && lon !== undefined ? { lat, lon } : null;
-    return arrangeFavourites(bundle, favs.map((f) => f.platforms), coords).map(({ index, far }) => ({ ...favs[index], far }));
+    return arrangeFavourites(
+      bundle,
+      favs.map((f) => f.platforms),
+      coords,
+    ).map(({ index, far }) => ({ ...favs[index], far }));
   }, [bundle, favs, lat, lon]);
   const nearby = useMemo(
     () => (bundle && lat !== undefined && lon !== undefined ? nearbyGroups(bundle, lat, lon, favouritedIds) : []),
@@ -64,7 +72,8 @@ export function useHomeItems({ bundle, cards, favouritedIds, error, location }: 
   return useMemo<HomeItem[]>(() => {
     const out: HomeItem[] = [{ kind: 'section', key: 's-fav', title: '★ Oblíbené' }];
     if (error) out.push({ kind: 'note', key: 'n-faverr', text: favouritesNote(error) });
-    if (favs.length === 0 && error !== 'load') out.push({ kind: 'note', key: 'n-nofav', text: 'Přidej oblíbenou zastávku ☆' });
+    if (favs.length === 0 && error !== 'load')
+      out.push({ kind: 'note', key: 'n-nofav', text: 'Přidej oblíbenou zastávku ☆' });
     for (const f of arranged) out.push({ kind: 'fav', key: `f-${f.card.id}`, ...f });
     out.push({ kind: 'section', key: 's-near', title: 'V okolí' });
     if (location.status !== 'granted') out.push({ kind: 'note', key: 'n-loc', text: LOCATION_NOTE[location.status] });

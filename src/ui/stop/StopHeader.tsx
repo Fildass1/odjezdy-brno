@@ -16,7 +16,9 @@ export function StopHeader({ title, distance, favourited, onBack, onStar }: Prop
         <Pressable style={styles.button} onPress={onBack} accessibilityRole="button" accessibilityLabel="Zpět">
           <Text style={styles.icon}>‹</Text>
         </Pressable>
-        <Text style={styles.title} accessibilityRole="header" numberOfLines={2}>{title}</Text>
+        <Text style={styles.title} accessibilityRole="header" numberOfLines={2}>
+          {title}
+        </Text>
         {onStar ? (
           <Pressable
             testID="fav-star"

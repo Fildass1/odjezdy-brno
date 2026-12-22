@@ -27,5 +27,13 @@ export function NameInput({ name, onRename }: Props) {
 }
 
 const styles = StyleSheet.create({
-  input: { flex: 1, fontSize: 16, fontWeight: '700', color: '#111', borderBottomWidth: 1, borderBottomColor: '#bbb', minHeight: 48 },
+  input: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#111',
+    borderBottomWidth: 1,
+    borderBottomColor: '#bbb',
+    minHeight: 48,
+  },
 });

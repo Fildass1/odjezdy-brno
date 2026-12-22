@@ -11,17 +11,10 @@
     "noUncheckedSideEffectImports": true,
     "exactOptionalPropertyTypes": true,
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@/assets/*": [
-        "./assets/*"
-      ]
+      "@/*": ["./src/*"],
+      "@/assets/*": ["./assets/*"]
     },
-    "types": [
-      "jest",
-      "node"
-    ]
+    "types": ["jest", "node"]
   },
   "include": [
     "contracts/**/*.ts",
@@ -33,9 +26,5 @@
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
   ],
-  "exclude": [
-    "node_modules",
-    "pipeline",
-    ".worktrees"
-  ]
+  "exclude": ["node_modules", "pipeline", ".worktrees"]
 }

@@ -46,7 +46,11 @@ describe('format', () => {
 
 describe('timesLabel', () => {
   const now = at(D, '08:00');
-  const times = (...hhmm: string[]) => timesLabel(hhmm.map((t) => at(D, t)), now);
+  const times = (...hhmm: string[]) =>
+    timesLabel(
+      hhmm.map((t) => at(D, t)),
+      now,
+    );
   it('lists minutes, with "teď" for an imminent departure', () => {
     expect(times('08:02', '08:09', '08:17')).toBe('2 · 9 · 17 min');
     expect(times('08:00', '08:09')).toBe('teď · 9 min');
@@ -60,7 +64,10 @@ describe('timesLabel', () => {
 
 it('direction labels stay unique, also when two stop numbers share a platform suffix', () => {
   const labels = directionLabels([
-    { id: 'U1Z1', dir: 'A' }, { id: 'U2Z1', dir: 'A' }, { id: 'U1Z2', dir: 'A' }, { id: 'U1Z3', dir: 'B' },
+    { id: 'U1Z1', dir: 'A' },
+    { id: 'U2Z1', dir: 'A' },
+    { id: 'U1Z2', dir: 'A' },
+    { id: 'U1Z3', dir: 'B' },
   ]);
   expect(labels).toEqual(['A (nástupiště U1Z1)', 'A (nástupiště U2Z1)', 'A (nástupiště 2)', 'B']);
 });

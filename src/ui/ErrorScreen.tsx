@@ -21,6 +21,12 @@ export function ErrorScreen({ onRetry }: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 20, backgroundColor: '#f6f6f8' },
   text: { fontSize: 16, color: '#111', textAlign: 'center' },
-  button: { backgroundColor: '#c8102e', borderRadius: 8, minHeight: 48, justifyContent: 'center', paddingHorizontal: 24 },
+  button: {
+    backgroundColor: '#c8102e',
+    borderRadius: 8,
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });
