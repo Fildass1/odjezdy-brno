@@ -51,8 +51,9 @@ export interface Pattern {
   tripStart: number;
   tripCount: number; // trips[tripStart, tripStart+tripCount), sorted by start
 }
+/** `start` is in GTFS seconds and may be over 86400. */
 export interface Trips {
   id: string[];
   service: number[];
   start: number[];
-} // start = GTFS seconds, may be > 86400
+}
