@@ -18,7 +18,12 @@ interface Store {
   refresh(): void;
 }
 
-const BundleStoreContext = createContext<Store>({ bundle: null, loaded: false, updateFailed: false, refresh: () => {} });
+const BundleStoreContext = createContext<Store>({
+  bundle: null,
+  loaded: false,
+  updateFailed: false,
+  refresh: () => {},
+});
 
 interface ProviderProps {
   children: ReactNode;
@@ -71,7 +76,7 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    loadLocal(io)
+    void loadLocal(io)
       .catch((e: unknown) => {
         console.warn('[odjezdy] reading the stored timetable failed', e);
         return null;

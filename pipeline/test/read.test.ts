@@ -39,7 +39,10 @@ describe('readRows', () => {
 describe('extractFeed', () => {
   it('writes the .txt files of the zip and skips entries with paths', () => {
     const zip = join(dir, 'feed.zip');
-    writeFileSync(zip, zipSync({ 'stops.txt': strToU8('a\n1\n'), '../evil.txt': strToU8('x'), 'sub/x.txt': strToU8('x') }));
+    writeFileSync(
+      zip,
+      zipSync({ 'stops.txt': strToU8('a\n1\n'), '../evil.txt': strToU8('x'), 'sub/x.txt': strToU8('x') }),
+    );
     const out = join(dir, 'out');
     extractFeed(zip, out);
     expect(readdirSync(out)).toEqual(['stops.txt']);

@@ -1,16 +1,19 @@
 import type { Bundle } from '../../contracts/timetable';
 import { platformLines, type DelayMap, type TimedDeparture } from './rows';
 
-export interface DetailLine { route: number; headsign: string; next: TimedDeparture[] } // <= 3
-export interface DetailSection { platform: number; dir: string; lines: DetailLine[] }
+export interface DetailLine {
+  route: number;
+  headsign: string;
+  next: TimedDeparture[];
+} // <= 3
+export interface DetailSection {
+  platform: number;
+  dir: string;
+  lines: DetailLine[];
+}
 
 /** Stop detail data: per boardable platform of a stop, each line+headsign with its next 3 departures. */
-export function buildDetail(
-  b: Bundle,
-  group: number,
-  nowMs: number,
-  delays?: DelayMap,
-): DetailSection[] {
+export function buildDetail(b: Bundle, group: number, nowMs: number, delays?: DelayMap): DetailSection[] {
   const platforms = (b.groups[group]?.platforms ?? []).filter((p) => b.platforms[p].stops.length > 0);
   return platforms.map((platform) => {
     const lines = platformLines(b, platform, nowMs, delays)

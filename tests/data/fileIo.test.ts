@@ -5,7 +5,8 @@ const mockLog: string[] = [];
 
 // In-memory stand-in for the parts of expo-file-system the adapter uses, with the same move rules.
 jest.mock('expo-file-system', () => {
-  const join = (parts: unknown[]) => parts.map((p) => (typeof p === 'string' ? p : (p as { uri: string }).uri)).join('/');
+  const join = (parts: unknown[]) =>
+    parts.map((p) => (typeof p === 'string' ? p : (p as { uri: string }).uri)).join('/');
   class File {
     uri: string;
     constructor(...parts: unknown[]) {

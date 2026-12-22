@@ -67,7 +67,14 @@ export function buildGroups(
     list.forEach((id, i) => {
       index.set(id, platforms.length);
       group.platforms.push(platforms.length);
-      platforms.push({ id, group: groups.length, lat: round5(own[i].lat), lon: round5(own[i].lon), dir: '', stops: [] });
+      platforms.push({
+        id,
+        group: groups.length,
+        lat: round5(own[i].lat),
+        lon: round5(own[i].lon),
+        dir: '',
+        stops: [],
+      });
     });
     groups.push(group);
   }

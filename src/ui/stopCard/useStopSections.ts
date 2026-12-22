@@ -3,12 +3,22 @@ import type { Bundle } from '../../../contracts/timetable';
 import { buildRows, type Row } from '../../engine/rows';
 
 /** The departures of one stop inside a card. */
-export interface StopSectionData { group: number; platformId: string; name: string; rows: Row[] }
+export interface StopSectionData {
+  group: number;
+  platformId: string;
+  name: string;
+  rows: Row[];
+}
 
 const NO_PLATFORMS: number[] = [];
 
 /** Departure rows of the platforms split by stop; nothing while the card is collapsed. */
-export function useStopSections(bundle: Bundle, platforms: number[], now: number, collapsed: boolean): StopSectionData[] {
+export function useStopSections(
+  bundle: Bundle,
+  platforms: number[],
+  now: number,
+  collapsed: boolean,
+): StopSectionData[] {
   const rows = useMemo(
     () => buildRows(bundle, collapsed ? NO_PLATFORMS : platforms, now),
     [bundle, now, platforms, collapsed],

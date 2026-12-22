@@ -3,7 +3,11 @@ import type { Bundle } from '../../../contracts/timetable';
 import { FavouriteEditCard } from '../FavouriteEditCard';
 import { platformLabel } from './platformLabel';
 
-interface Card { id: string; name: string; platformIds: string[] }
+interface Card {
+  id: string;
+  name: string;
+  platformIds: string[];
+}
 
 interface Props {
   bundle: Bundle | null;

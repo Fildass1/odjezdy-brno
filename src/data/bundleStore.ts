@@ -89,7 +89,11 @@ async function cleanUp(io: FileIo, keep: Set<string>): Promise<void> {
  * Downloads and stores the published bundle if its version differs from `current`. Returns the new bundle, or
  * null when `current` is up to date. Throws without touching the stored bundle when anything goes wrong.
  */
-export async function checkForUpdate(io: FileIo, current: Bundle | null, fetchFn: typeof fetch): Promise<Bundle | null> {
+export async function checkForUpdate(
+  io: FileIo,
+  current: Bundle | null,
+  fetchFn: typeof fetch,
+): Promise<Bundle | null> {
   const manifest = JSON.parse(await fetchText(fetchFn, MANIFEST_URL)) as Manifest;
   const { formatVersion, version, bundleFile } = manifest;
   if (formatVersion !== FORMAT_VERSION) throw new Error(`Unknown manifest format ${formatVersion}`);

@@ -34,7 +34,13 @@ function setup(opts: {
   refresh?: () => void;
 }) {
   const cards = opts.cards ?? [];
-  jest.mocked(useBundle).mockReturnValue({ bundle: cityBundle, status: opts.status ?? 'ready', updateFailed: false, stale: opts.stale ?? false, refresh: opts.refresh ?? jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({
+    bundle: cityBundle,
+    status: opts.status ?? 'ready',
+    updateFailed: false,
+    stale: opts.stale ?? false,
+    refresh: opts.refresh ?? jest.fn(),
+  });
   jest.mocked(useFavourites).mockReturnValue({
     cards,
     dispatch: jest.fn(),
@@ -64,9 +70,19 @@ it('multi-stop favourite card lists one stop after the other, soonest first with
   setup({ cards: [SCHOOL], now });
   await render(<Home />);
   // Expected rows come from the engine per platform, independent of how the card groups them.
-  const expected = [['Česká', 'U1073Z1'], ['Grohova', 'U1121Z1']].map(([stop, id]) => {
+  const expected = [
+    ['Česká', 'U1073Z1'],
+    ['Grohova', 'U1121Z1'],
+  ].map(([stop, id]) => {
     const rows = buildRows(cityBundle, [cityBundle.platforms.findIndex((p) => p.id === id)], now);
-    return [stop, ...rows.flatMap((r) => [cityBundle.routes[r.route].name, `→ ${r.headsign}`, minutesLabel(r.first!.expectedMs, now)])];
+    return [
+      stop,
+      ...rows.flatMap((r) => [
+        cityBundle.routes[r.route].name,
+        `→ ${r.headsign}`,
+        minutesLabel(r.first!.expectedMs, now),
+      ]),
+    ];
   });
   expect(expected[0].slice(1)).not.toEqual(expected[1].slice(1)); // the two stops must differ for this to prove anything
   const shown = screen
@@ -206,7 +222,9 @@ it('a collapsed nearby card stays with its stop when a new timetable renumbers t
   const swapped = structuredClone(cityBundle);
   swapped.groups.reverse();
   swapped.platforms.forEach((p) => (p.group = swapped.groups.length - 1 - p.group));
-  jest.mocked(useBundle).mockReturnValue({ bundle: swapped, status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest
+    .mocked(useBundle)
+    .mockReturnValue({ bundle: swapped, status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
   await view.rerender(<Home />);
   expect(screen.getByLabelText('Rozbalit Konečného nám.')).toBeTruthy();
 });
@@ -223,7 +241,9 @@ it('a platform that became arrivals-only counts as changed, also on a collapsed 
   const bundle = structuredClone(cityBundle);
   bundle.platforms.find((p) => p.id === 'U1073Z1')!.stops = [];
   setup({ cards: [{ ...SCHOOL, platformIds: ['U1073Z1'] }] });
-  jest.mocked(useBundle).mockReturnValue({ bundle, status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest
+    .mocked(useBundle)
+    .mockReturnValue({ bundle, status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
   await render(<Home />);
   expect(screen.getByText('zastávka se změnila - uprav oblíbenou')).toBeTruthy();
   expect(screen.queryByText(/0 zastávek/)).toBeNull();
@@ -262,10 +282,11 @@ describe('favourites follow location (AC13)', () => {
   const TO = { id: 'to', name: 'Do školy', platformIds: ['U1262Z1'] };
   const FROM = { id: 'from', name: 'Ze školy', platformIds: ['U1073Z2'] };
   const granted = (lat: number, lon: number) => ({ status: 'granted' as const, coords: { lat, lon } });
-  const headers = () => screen.getAllByLabelText(/^Oblíbené /).map((n) => String(n.props.accessibilityLabel).slice(9, 17));
+  const headers = () =>
+    screen.getAllByLabelText(/^Oblíbené /).map((n) => String(n.props.accessibilityLabel).slice(9, 17));
 
   it('near card is first and open; the far one is a single line that opens and closes on tap', async () => {
-    setup({ cards: [FROM, TO], loc: granted(49.2060, 16.5930) });
+    setup({ cards: [FROM, TO], loc: granted(49.206, 16.593) });
     await render(<Home />);
     expect(headers()).toEqual(['Do školy', 'Ze školy']);
     const rowCount = () => screen.getAllByText(/^→ /).length;
@@ -280,7 +301,7 @@ describe('favourites follow location (AC13)', () => {
   });
 
   it('near and nearby-section cards can be collapsed too (AC14)', async () => {
-    setup({ cards: [TO], loc: granted(49.2060, 16.5930) });
+    setup({ cards: [TO], loc: granted(49.206, 16.593) });
     await render(<Home />);
     const before = screen.getAllByText(/^→ /).length;
     await fireEvent.press(screen.getByLabelText('Sbalit Do školy'));

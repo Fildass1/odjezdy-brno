@@ -5,7 +5,13 @@ import { EMPTY, type FavAction, type FavouriteCard, favouritesReducer } from './
 import { type OpenedFavourites, openFavourites } from './favouritesStorage';
 import { favouritesIo } from './fileIo';
 
-export { type FavAction, type FavouriteCard, type FavouritesFile, favouritesReducer, newCardId } from './favouritesReducer';
+export {
+  type FavAction,
+  type FavouriteCard,
+  type FavouritesFile,
+  favouritesReducer,
+  newCardId,
+} from './favouritesReducer';
 export { type OpenedFavourites, openFavourites } from './favouritesStorage';
 
 /** Renaming saves only after this pause, not on every keystroke. */
@@ -27,7 +33,12 @@ interface Store {
 }
 
 const FavouritesContext = createContext<Store>({
-  cards: [], dispatch: () => {}, favouritedIds: new Set(), loaded: true, error: null, flush: () => {},
+  cards: [],
+  dispatch: () => {},
+  favouritedIds: new Set(),
+  loaded: true,
+  error: null,
+  flush: () => {},
 });
 
 /** Holds the favourites for all screens: reads them once and saves every change. */

@@ -5,7 +5,11 @@ import { readRows, type Row } from '../src/gtfs/read';
 
 const NO_DAYS = { monday: '0', tuesday: '0', wednesday: '0', thursday: '0', friday: '0', saturday: '0', sunday: '0' };
 const service = (id: string, days: Partial<typeof NO_DAYS>, start = '20261201', end = '20261231'): Row => ({
-  service_id: id, ...NO_DAYS, ...days, start_date: start, end_date: end,
+  service_id: id,
+  ...NO_DAYS,
+  ...days,
+  start_date: start,
+  end_date: end,
 });
 const exception = (id: string, date: string, type: string): Row => ({ service_id: id, date, exception_type: type });
 
@@ -64,12 +68,17 @@ describe('expandServices', () => {
     expect(() => expandServices([row], [], '2026-12-19', 3)).toThrow(/service_id/);
   });
 
-  it.each(['2026-12-01', '2026121', '20261301', '20260230', ''])('names the service with the malformed date "%s"', (date) => {
-    const calendar = [service('BAD', {}, date)];
-    expect(() => expandServices(calendar, [], '2026-12-19', 3)).toThrow(/BAD.*start_date/);
-    expect(() => expandServices([service('BAD', {}, '20261201', date)], [], '2026-12-19', 3)).toThrow(/BAD.*end_date/);
-    expect(() => expandServices([], [exception('BAD', date, '1')], '2026-12-19', 3)).toThrow(/BAD.*date/);
-  });
+  it.each(['2026-12-01', '2026121', '20261301', '20260230', ''])(
+    'names the service with the malformed date "%s"',
+    (date) => {
+      const calendar = [service('BAD', {}, date)];
+      expect(() => expandServices(calendar, [], '2026-12-19', 3)).toThrow(/BAD.*start_date/);
+      expect(() => expandServices([service('BAD', {}, '20261201', date)], [], '2026-12-19', 3)).toThrow(
+        /BAD.*end_date/,
+      );
+      expect(() => expandServices([], [exception('BAD', date, '1')], '2026-12-19', 3)).toThrow(/BAD.*date/);
+    },
+  );
 
   it('names a service listed twice in calendar.txt', () => {
     const rows = [service('DUP', { monday: '1' }), service('DUP', { sunday: '1' })];

@@ -89,7 +89,10 @@ describe('buildBundle', () => {
     const longer = patternOf('T6');
     expect(longer).not.toBe(ending);
     expect([longer.route, longer.headsign, longer.platforms, longer.offsets]).toEqual([
-      ending.route, ending.headsign, ending.platforms, ending.offsets,
+      ending.route,
+      ending.headsign,
+      ending.platforms,
+      ending.offsets,
     ]);
     expect(boardings('U2Z1')).toContain('T6@1');
     expect(boardings('U2Z1')).not.toContain('T5@1');
@@ -219,21 +222,32 @@ describe('buildBundle', () => {
   it('a position is not boardable when every later call of the trip is in the same stop group', async () => {
     // T12 ends at Tyršova, calling at both of its platforms; its rows are not in stop_sequence order.
     cpSync(fixture, dir, { recursive: true });
-    const add = (file: string, text: string) => writeFileSync(join(dir, file), readFileSync(join(dir, file), 'utf8') + text);
+    const add = (file: string, text: string) =>
+      writeFileSync(join(dir, file), readFileSync(join(dir, file), 'utf8') + text);
     add('trips.txt', 'L67D99,WD,T12\n');
-    add('stop_times.txt', 'T12,14:04:00,14:04:00,U3Z2,3,0\nT12,14:00:00,14:00:00,U1Z1,1,0\nT12,14:02:00,14:02:00,U3Z1,2,0\n');
+    add(
+      'stop_times.txt',
+      'T12,14:04:00,14:04:00,U3Z2,3,0\nT12,14:00:00,14:00:00,U1Z1,1,0\nT12,14:02:00,14:02:00,U3Z1,2,0\n',
+    );
     const built = (await buildBundle(dir, opts)).bundle;
     const i = built.trips.id.indexOf('T12');
     const pattern = built.patterns.findIndex((p) => i >= p.tripStart && i < p.tripStart + p.tripCount);
-    const positions = built.platforms.map((p) => [p.id, p.stops.flatMap((v, j) => (j % 2 === 0 && v === pattern ? [p.stops[j + 1]] : []))]);
+    const positions = built.platforms.map((p) => [
+      p.id,
+      p.stops.flatMap((v, j) => (j % 2 === 0 && v === pattern ? [p.stops[j + 1]] : [])),
+    ]);
     expect(Object.fromEntries(positions)).toMatchObject({ U1Z1: [0], U3Z1: [], U3Z2: [] });
   });
 
   it('keeps a stop group boardable when the trip leaves it and comes back', async () => {
     cpSync(fixture, dir, { recursive: true });
-    const add = (file: string, text: string) => writeFileSync(join(dir, file), readFileSync(join(dir, file), 'utf8') + text);
+    const add = (file: string, text: string) =>
+      writeFileSync(join(dir, file), readFileSync(join(dir, file), 'utf8') + text);
     add('trips.txt', 'L67D99,WD,T13\n');
-    add('stop_times.txt', 'T13,15:00:00,15:00:00,U3Z1,1,0\nT13,15:02:00,15:02:00,U1Z1,2,0\nT13,15:04:00,15:04:00,U3Z2,3,0\n');
+    add(
+      'stop_times.txt',
+      'T13,15:00:00,15:00:00,U3Z1,1,0\nT13,15:02:00,15:02:00,U1Z1,2,0\nT13,15:04:00,15:04:00,U3Z2,3,0\n',
+    );
     const built = (await buildBundle(dir, opts)).bundle;
     const boardable = (id: string) => built.platforms.find((p) => p.id === id)!.stops.length / 2;
     expect(boardable('U3Z1')).toBe(1);
@@ -242,7 +256,8 @@ describe('buildBundle', () => {
 
   it('counts later calls outside the area', async () => {
     cpSync(fixture, dir, { recursive: true });
-    const add = (file: string, text: string) => writeFileSync(join(dir, file), readFileSync(join(dir, file), 'utf8') + text);
+    const add = (file: string, text: string) =>
+      writeFileSync(join(dir, file), readFileSync(join(dir, file), 'utf8') + text);
     add('trips.txt', 'L67D99,WD,T14\n');
     // The only later call is outside the area, in another stop group.
     add('stop_times.txt', 'T14,16:00:00,16:00:00,U3Z1,1,0\nT14,16:30:00,16:30:00,U9Z1,2,0\n');
@@ -260,8 +275,14 @@ describe('buildBundle', () => {
     const add = (file: string, lines: string[]) =>
       writeFileSync(join(dir, file), readFileSync(join(dir, file), 'utf8') + lines.join(''));
     const extra = Array.from({ length: 1000 }, (_, i) => `X${i}`);
-    add('trips.txt', [...extra, 'EMPTY'].map((id) => `L67D99,WD,${id}\n`));
-    add('stop_times.txt', extra.map((id) => `${id},17:00:00,17:00:00,U1Z1,1,0\n${id},17:05:00,17:05:00,U4Z1,2,0\n`));
+    add(
+      'trips.txt',
+      [...extra, 'EMPTY'].map((id) => `L67D99,WD,${id}\n`),
+    );
+    add(
+      'stop_times.txt',
+      extra.map((id) => `${id},17:00:00,17:00:00,U1Z1,1,0\n${id},17:05:00,17:05:00,U4Z1,2,0\n`),
+    );
     expect((await buildBundle(dir, opts)).bundle.trips.id).toContain('X999');
   });
 
@@ -271,7 +292,9 @@ describe('buildBundle', () => {
   });
 
   it('names the service whose date is malformed, even at the edge of the calendar range', async () => {
-    const feed = mutated('calendar.txt', (t) => t.replace('SAT,0,0,0,0,0,1,0,20261219', 'SAT,0,0,0,0,0,1,0,18.12.2026'));
+    const feed = mutated('calendar.txt', (t) =>
+      t.replace('SAT,0,0,0,0,0,1,0,20261219', 'SAT,0,0,0,0,0,1,0,18.12.2026'),
+    );
     await expect(buildBundle(feed, opts)).rejects.toThrow(/SAT.*start_date/);
   });
 

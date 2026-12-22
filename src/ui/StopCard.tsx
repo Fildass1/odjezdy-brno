@@ -21,7 +21,19 @@ interface Props {
 }
 
 /** Collapsible favourite or nearby card: departures of its platforms, sectioned by stop; tapping a stop opens its detail. */
-export const StopCard = memo(function StopCard({ bundle, now, platforms, title, star, right, accessibilityTitle, onOpenStop, collapsed, onToggle, onFix }: Props) {
+export const StopCard = memo(function StopCard({
+  bundle,
+  now,
+  platforms,
+  title,
+  star,
+  right,
+  accessibilityTitle,
+  onOpenStop,
+  collapsed,
+  onToggle,
+  onFix,
+}: Props) {
   const sections = useStopSections(bundle, platforms, now, collapsed);
   const multi = sections.length > 1;
   const onHeader = () => {
@@ -57,7 +69,11 @@ export const StopCard = memo(function StopCard({ bundle, now, platforms, title, 
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#fff', marginHorizontal: 10, marginVertical: 6, borderRadius: 12, padding: 12,
+    backgroundColor: '#fff',
+    marginHorizontal: 10,
+    marginVertical: 6,
+    borderRadius: 12,
+    padding: 12,
     elevation: 1,
   },
   cardCollapsed: { paddingVertical: 2 },

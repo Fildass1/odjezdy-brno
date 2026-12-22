@@ -1,0 +1,3 @@
+# Commits that only reformat; `git config blame.ignoreRevsFile .git-blame-ignore-revs` (GitHub reads it itself).
+# style: reformat the code base with Prettier
+f1255aca61fd177fd442777b7fe7e4169a24b928

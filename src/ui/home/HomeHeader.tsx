@@ -10,9 +10,13 @@ interface Props {
 export function HomeHeader({ now, onAbout }: Props) {
   return (
     <View style={styles.bar}>
-      <Text style={styles.barTitle} accessibilityRole="header">Odjezdy</Text>
+      <Text style={styles.barTitle} accessibilityRole="header">
+        Odjezdy
+      </Text>
       <View style={styles.barRight}>
-        <Text style={styles.clock} accessibilityLabel={`Čas ${clockLabel(now)}`}>{clockLabel(now)}</Text>
+        <Text style={styles.clock} accessibilityLabel={`Čas ${clockLabel(now)}`}>
+          {clockLabel(now)}
+        </Text>
         <Pressable style={styles.info} onPress={onAbout} accessibilityRole="button" accessibilityLabel="O aplikaci">
           <Text style={styles.infoText}>ⓘ</Text>
         </Pressable>
@@ -23,8 +27,13 @@ export function HomeHeader({ now, onAbout }: Props) {
 
 const styles = StyleSheet.create({
   bar: {
-    backgroundColor: '#c8102e', paddingLeft: 14, paddingRight: 4, flexDirection: 'row',
-    justifyContent: 'space-between', alignItems: 'center', minHeight: 52,
+    backgroundColor: '#c8102e',
+    paddingLeft: 14,
+    paddingRight: 4,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    minHeight: 52,
   },
   barTitle: { color: '#fff', fontWeight: '700', fontSize: 18 },
   barRight: { flexDirection: 'row', alignItems: 'center' },

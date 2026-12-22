@@ -20,12 +20,7 @@ function lowerBound(start: number[], lo: number, hi: number, target: number): nu
 }
 
 /** Scheduled departures of a platform in [fromMs, toMs), sorted by scheduledMs. */
-export function departuresAt(
-  b: Bundle,
-  platform: number,
-  fromMs: number,
-  toMs: number,
-): Departure[] {
+export function departuresAt(b: Bundle, platform: number, fromMs: number, toMs: number): Departure[] {
   const out: Departure[] = [];
   const pl = b.platforms[platform];
   if (!pl || toMs <= fromMs) return out;
@@ -52,7 +47,5 @@ export function departuresAt(
       }
     }
   }
-  return out.sort(
-    (a, c) => a.scheduledMs - c.scheduledMs || a.trip - c.trip || a.position - c.position,
-  );
+  return out.sort((a, c) => a.scheduledMs - c.scheduledMs || a.trip - c.trip || a.position - c.position);
 }

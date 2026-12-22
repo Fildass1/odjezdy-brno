@@ -22,11 +22,23 @@ export function NewCardForm({ ids, onCreate }: Props) {
         placeholder="např. Do školy"
         accessibilityLabel="Název karty"
       />
-      <SheetButton label="Vytvořit" onPress={() => onCreate(ids, name.trim())} disabled={ids.length === 0 || !name.trim()} />
+      <SheetButton
+        label="Vytvořit"
+        onPress={() => onCreate(ids, name.trim())}
+        disabled={ids.length === 0 || !name.trim()}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  input: { borderWidth: 1, borderColor: '#bbb', borderRadius: 8, paddingHorizontal: 12, minHeight: 48, fontSize: 16, color: '#111' },
+  input: {
+    borderWidth: 1,
+    borderColor: '#bbb',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    minHeight: 48,
+    fontSize: 16,
+    color: '#111',
+  },
 });

@@ -21,13 +21,17 @@ jest.mock('@/ui/useLocation');
 jest.mock('@/ui/useNow');
 
 beforeEach(() => {
-  jest.mocked(useBundle).mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest
+    .mocked(useBundle)
+    .mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
   jest.mocked(useLocation).mockReturnValue({ status: 'denied', coords: null });
   jest.mocked(useNow).mockReturnValue(at('2026-12-16', '07:58'));
 });
 
 const stored = (cards: unknown[]) => memoryIo({ 'favourites.a.json': JSON.stringify({ seq: 1, version: 1, cards }) });
-const app = (io: ReturnType<typeof memoryIo>, child: React.ReactNode) => <FavouritesProvider io={io}>{child}</FavouritesProvider>;
+const app = (io: ReturnType<typeof memoryIo>, child: React.ReactNode) => (
+  <FavouritesProvider io={io}>{child}</FavouritesProvider>
+);
 
 it('☆ -> pick platform -> "Nový…" named "Do školy" -> card appears on main screen and survives a restart (AC9)', async () => {
   const io = memoryIo();
@@ -83,7 +87,9 @@ it('a card that already holds the chosen direction is marked and cannot be picke
   await render(app(io, <StopDetail />));
   await fireEvent.press(screen.getByTestId('fav-star'));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Směr Modřice' }));
-  expect(screen.getByRole('button', { name: 'Přidat do „Domů“ (už tam je)' }).props.accessibilityState.disabled).toBe(true);
+  expect(screen.getByRole('button', { name: 'Přidat do „Domů“ (už tam je)' }).props.accessibilityState.disabled).toBe(
+    true,
+  );
   // With a second direction ticked there is something to add again.
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Směr Králové Pole / Lesná' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Přidat do „Domů“' }));

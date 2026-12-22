@@ -38,7 +38,7 @@ Where things live today. Names are given without links on purpose: search for th
 | `src/data/` | Access to the timetable and favourites. The timetable is stored on the phone and updated from the published bundle; favourites are saved on the phone in their own folder, through the same `FileIo` contract | `useBundle`, `loadLocal`, `checkForUpdate`, `FileIo`; favourites: `favourites.tsx` (provider, `useFavourites`, the import path for all of it), `favouritesReducer.ts`, `favouritesStorage.ts` (`openFavourites`, two slots) |
 | `src/ui/` | Components, their data-preparation hooks, Czech labels, clock and location hooks. Parts of one screen or component share a subfolder | `home/` (`useHomeItems`, `HomeList`), `stop/` (`useStopDetail`, `StopDepartures`), `stopCard/`, `addFavourite/`, `editFavourites/`; `StopCard`, `AddFavouriteSheet`, `FavouriteEditCard`, `DepartureRow`, `DetailLineRow`, `TimetableBanner`, `TimetableWarnings`, `ErrorScreen`, `minutesLabel`, `useNow`, `useLocation` |
 | `contracts/` | The data contract between pipeline and app: types and constants only | `timetable.ts`: `Bundle`, `Manifest`, `FORMAT_VERSION` |
-| `pipeline/` | Convert the GTFS feed into the bundle. Own package and tests (`npm test`, `npm run typecheck` inside it). Validates the feed, builds the bundle, validates it and writes it with its manifest (`npm run build-bundle -- --zip <path> --out <dir>`); the download is a workflow step | `publish`, `buildBundle`, `validateFeed`, `validateBundle` |
+| `pipeline/` | Convert the GTFS feed into the bundle. Own package and tests (`npm test`, `npm run typecheck`, `npm run lint` inside it). Validates the feed, builds the bundle, validates it and writes it with its manifest (`npm run build-bundle -- --zip <path> --out <dir>`); the download is a workflow step | `publish`, `buildBundle`, `validateFeed`, `validateBundle` |
 | `pipeline/spike/` | Throwaway exploration of the KORDIS feed; delete once the real pipeline replaces it | `inventory.ts`, `rt-check.ts` |
 | `tests/` | App tests, same subfolders as `src/`; `fixtures/` holds a real GTFS-RT sample | `engine/fixture.ts`, `fixtures/cityBundle.ts`, `fixtures/rt-sample.pb` |
 | `docs/` | Architecture, decisions, specs | `ARCHITECTURE.md`, `adr/`, `specs/` |
@@ -56,8 +56,8 @@ Where things live today. Names are given without links on purpose: search for th
 ### Module boundaries
 
 Folders are separate parts that talk through contracts: exported types and functions, never each
-other's internals. ESLint (`import/no-restricted-paths` in `eslint.config.js`) enforces this table;
-change both together. The package ban for `src/engine/` and `contracts/` sees static imports only, so do
+other's internals. ESLint (`import/no-restricted-paths` in `eslint.config.js`, and in
+`pipeline/eslint.config.js` for the pipeline) enforces this table; change them together. The package ban for `src/engine/` and `contracts/` sees static imports only, so do
 not work around it with `require()` or `import()`.
 
 | Folder | May import from |
@@ -68,7 +68,7 @@ not work around it with `require()` or `import()`.
 | `src/data/` | `contracts/`, `src/engine/`, `src/realtime/` |
 | `src/ui/` | `contracts/`, `src/engine/` (data arrives through props) |
 | `src/app/` | `contracts/` and everything in `src/`; the only place that connects data with components |
-| `pipeline/` | `contracts/`, never `src/` (not linted yet, see ADR-0005) |
+| `pipeline/` | `contracts/`; nothing else of the repository, so never `src/` |
 
 - A type used on both sides of a boundary is exported by the folder being imported
   (e.g. `DelayMap` belongs to `src/engine/`, `src/realtime/` produces it).

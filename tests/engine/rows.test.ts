@@ -11,7 +11,8 @@ describe('buildRows', () => {
     expect(rows[0].first!.expectedMs).toBe(at(D, '08:10'));
     expect(rows[0].state).toBe('soon');
   });
-  it('only the given platforms appear (favourite direction only)', () => { // AC2
+  it('only the given platforms appear (favourite direction only)', () => {
+    // AC2
     const rows = buildRows(b, [1], at(D, '08:05'));
     expect(rows.length).toBe(1);
     expect(rows.every((r) => r.platform === 1)).toBe(true);
@@ -21,7 +22,8 @@ describe('buildRows', () => {
     expect(tram.first!.expectedMs).toBe(at(D, '08:30'));
     expect(tram.second!.expectedMs).toBe(at(D, '09:30'));
   });
-  it('first > 60 min away -> state later; nothing in 36 h -> state none', () => { // AC7
+  it('first > 60 min away -> state later; nothing in 36 h -> state none', () => {
+    // AC7
     const later = buildRows(b, [0], at(D, '04:00'));
     expect(later.map((r) => r.state)).toEqual(['later', 'later']);
     const none = buildRows(b, [0], at('2026-12-19', '12:00')); // Sat noon, no weekday service until Mon
@@ -32,7 +34,8 @@ describe('buildRows', () => {
   it('exactly 60 min away is still soon', () => {
     expect(buildRows(b, [0], at(D, '07:00'))[0].state).toBe('soon');
   });
-  it('next departure across midnight is found (23:50 -> 04:32 next day)', () => { // AC7
+  it('next departure across midnight is found (23:50 -> 04:32 next day)', () => {
+    // AC7
     const [row] = buildRows(b, [1], at('2026-12-18', '23:50'));
     expect(row.first!.expectedMs).toBe(at('2026-12-19', '04:32'));
     expect(row.first!.serviceDate).toBe('2026-12-19');
@@ -40,7 +43,10 @@ describe('buildRows', () => {
   });
   it('none rows sort after rows with departures', () => {
     const rows = buildRows(b, [0], at('2026-12-19', '09:00')); // Sat: tram has 10:00, trolley none
-    expect(rows.map((r) => [r.key, r.state])).toEqual([['0:0', 'soon'], ['0:1', 'none']]);
+    expect(rows.map((r) => [r.key, r.state])).toEqual([
+      ['0:0', 'soon'],
+      ['0:1', 'none'],
+    ]);
   });
   it('delay applies only to the same serviceDate and positions >= fromPosition', () => {
     const d = { trip: 0, pattern: 0, position: 0, serviceDate: D, scheduledMs: at(D, '08:00') };
@@ -71,7 +77,8 @@ describe('buildRows', () => {
     expect(buildRows(b, [99], at(D, '08:05'))).toEqual([]);
     expect(buildRows(b, [99, 0], at(D, '08:05'))).toEqual(buildRows(b, [0], at(D, '08:05')));
   });
-  it('a short-turn variant shares the row of its line; the headsign is that of the next departure', () => { // AC2
+  it('a short-turn variant shares the row of its line; the headsign is that of the next departure', () => {
+    // AC2
     const c = makeBundle();
     // tram 4 "Vozovna" at 08:06, between the regular 08:00 and 08:30
     c.patterns.push({ route: 0, headsign: 'Vozovna', platforms: [0], offsets: [0], tripStart: 11, tripCount: 1 });

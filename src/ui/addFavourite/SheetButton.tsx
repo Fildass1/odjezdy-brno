@@ -24,8 +24,13 @@ export function SheetButton({ label, onPress, disabled = false }: Props) {
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: '#c8102e', borderRadius: 8, minHeight: 48, justifyContent: 'center', alignItems: 'center',
-    paddingHorizontal: 16, marginTop: 8,
+    backgroundColor: '#c8102e',
+    borderRadius: 8,
+    minHeight: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    marginTop: 8,
   },
   disabled: { opacity: 0.4 },
   buttonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
