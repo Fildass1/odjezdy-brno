@@ -7,7 +7,7 @@ import { ErrorScreen } from '@/ui/ErrorScreen';
 import { FirstLaunch } from '@/ui/FirstLaunch';
 
 // The native splash stays up until the stored timetable and favourites have been read.
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch((e: unknown) => console.warn('[odjezdy] keeping the splash failed', e));
 
 /** Chooses between splash, first-launch screen and the app, by the state of the timetable. */
 function Screens() {
@@ -36,7 +36,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   useEffect(() => {
     SplashScreen.hide();
   }, []);
-  return <ErrorScreen onRetry={retry} />;
+  return <ErrorScreen onRetry={() => void retry()} />;
 }
 
 /** Root of the app: provides the timetable and favourites to all screens. */

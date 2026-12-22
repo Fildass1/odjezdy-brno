@@ -31,6 +31,16 @@ module.exports = defineConfig([
       ],
     },
   },
+  // Type-aware rules for the app code.
+  {
+    files: ['src/**/*.ts', 'src/**/*.tsx'],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: __dirname } },
+    rules: {
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+    },
+  },
   // Allow-lists: everything else, packages included, is an error.
   {
     files: ['src/engine/**'],
