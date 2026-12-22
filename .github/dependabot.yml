@@ -31,9 +31,13 @@ updates:
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
       # Pinned exactly and tied to the renderer inside React Native: even a patch alone can break the app.
+      # Ignoring them completely also blocks their security pull requests: upgrade them through Expo.
       - dependency-name: 'react'
       - dependency-name: 'react-dom'
       - dependency-name: 'react-native'
+      # The test renderer follows the React version.
+      - dependency-name: 'test-renderer'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
       # eslint-config-expo's plugins do not support the next major yet; raise it together with an SDK upgrade.
       - dependency-name: 'eslint'
         update-types: ['version-update:semver-major']
@@ -65,3 +69,4 @@ updates:
     groups:
       actions:
         patterns: ['*']
+        update-types: [minor, patch]
