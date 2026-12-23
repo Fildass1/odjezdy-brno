@@ -86,7 +86,8 @@ not work around it with `require()` or `import()`.
 - The first screen never waits for the network.
 - A wrong delay is worse than none: when unsure, show the timetable time.
 - An incompatible change of the bundle format raises `FORMAT_VERSION`; an installed app can be
-  older than the published bundle, so it must reject an unknown version and keep its last good one.
+  older than the published bundle, so it must reject an unknown version and keep its last good one. A newer
+  version also tells the user to update the app (`appOutdated`).
 
 ### Where to change what
 
