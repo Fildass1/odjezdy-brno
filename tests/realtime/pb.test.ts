@@ -1,6 +1,6 @@
-import { asBytes, asText, asUint, type FieldValue, readFields } from '@/realtime/pb';
+import { asBytes, asText, asUint, fail, type FieldValue, readFields } from '@/realtime/pb';
 
-import { chunk, fixed, text, uint, varint } from '../helpers/protobuf';
+import { chunk, fixed, uint, varint } from '../helpers/protobuf';
 
 function read(bytes: number[]): [number, FieldValue][] {
   const fields: [number, FieldValue][] = [];
@@ -55,9 +55,16 @@ it('returns typed values and refuses the wrong type', () => {
   expect(() => asUint(bytes)).toThrow('protobuf');
 });
 
-it('refuses numbers it cannot hold exactly and text that is not printable ASCII', () => {
+it('refuses numbers it cannot hold exactly', () => {
   const [[, huge] = []] = read(uint(1, 2n ** 60n));
   expect(() => asUint(huge!)).toThrow('protobuf');
-  expect(() => asText(Uint8Array.from(Buffer.from(text(1, 'č').slice(2))))).toThrow('protobuf');
-  expect(() => asText(Uint8Array.from([0]))).toThrow('protobuf');
+});
+
+it('gives null for text that is not printable ASCII', () => {
+  expect(asText(Uint8Array.from(Buffer.from('č', 'utf8')))).toBeNull();
+  expect(asText(Uint8Array.from([0x31, 0]))).toBeNull();
+});
+
+it('fails with one common prefix', () => {
+  expect(() => fail('x')).toThrow('Invalid protobuf: x');
 });

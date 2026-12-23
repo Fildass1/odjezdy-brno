@@ -6,9 +6,10 @@ export type FieldValue = number | Uint8Array | null;
 
 const MAX_FIELD = 2 ** 29 - 1;
 
-const fail = (what: string): never => {
+/** Throws the error for input that is not a usable message. */
+export function fail(what: string): never {
   throw new Error(`Invalid protobuf: ${what}`);
-};
+}
 
 /** Calls `onField` for every field of one message, in wire order. */
 export function readFields(buf: Uint8Array, onField: (field: number, value: FieldValue) => void): void {
@@ -65,11 +66,14 @@ export function asUint(value: FieldValue): number {
   return typeof value === 'number' && Number.isSafeInteger(value) ? value : fail('expected a number');
 }
 
-/** The value of a field that must be an id: printable ASCII, so that no text decoder is needed on the phone. */
-export function asText(value: FieldValue): string {
+/**
+ * The value of a field that must be an id: printable ASCII, so that no text decoder is needed on the phone.
+ * Null for other content, so that one odd id does not cost the whole feed.
+ */
+export function asText(value: FieldValue): string | null {
   let text = '';
   for (const byte of asBytes(value)) {
-    if (byte < 0x20 || byte > 0x7e) fail('expected an ASCII id');
+    if (byte < 0x20 || byte > 0x7e) return null;
     text += String.fromCharCode(byte);
   }
   return text;
