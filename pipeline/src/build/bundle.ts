@@ -9,25 +9,19 @@ import {
 } from '../../../contracts/timetable';
 import { addDays, dayNumber, isoDate, weekdayIndex } from '../dates';
 import { type CalendarDateRow, type CalendarRow, expandServices } from '../gtfs/calendar';
-import { readRows, type Row } from '../gtfs/read';
+import { allRows, readRows } from '../gtfs/read';
 import { loadTrips } from '../gtfs/trips';
+import { VEHICLES } from '../vehicles';
 import { buildPatterns, type PatternDraft, type TripInfo } from './patterns';
 import { buildGroups, loadStops } from './stops';
 
 const MAX_DAYS = 120;
-// Tram, bus, trolleybus. Rail (2) is out of scope.
-const ROUTE_TYPES: readonly number[] = [0, 3, 800] satisfies RouteType[];
+const ROUTE_TYPES: readonly number[] = Object.values(VEHICLES);
 
 // Bundle version: changes with anything the phone would download, whether the feed or the pipeline
 // caused it, so the app downloads only then.
 function contentVersion(content: Omit<Bundle, 'version'>): string {
   return createHash('sha256').update(JSON.stringify(content)).digest('hex').slice(0, 12);
-}
-
-async function allRows<T extends Row>(feedDir: string, file: string): Promise<T[]> {
-  const rows: T[] = [];
-  for await (const row of readRows(feedDir, file)) rows.push(row as T);
-  return rows;
 }
 
 const sortedUnique = (values: number[]) => [...new Set(values)].sort((a, b) => a - b);

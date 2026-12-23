@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { parse } from 'csv-parse/sync';
 import type { Bundle } from '../../contracts/timetable';
 import { dayNumber, isoDay } from './dates';
+import { type Vehicle, VEHICLES } from './vehicles';
 
 // Every file and column the build reads. An optional GTFS column is listed too when its absence would
 // silently change the result (parent_station, pickup_type).
@@ -27,8 +28,6 @@ const COLUMNS: Record<string, string[]> = {
   'calendar_dates.txt': ['service_id', 'date', 'exception_type'],
 };
 
-const VEHICLES = { tram: 0, trolleybus: 800, bus: 3 } as const;
-type Vehicle = keyof typeof VEHICLES;
 type Counts = Record<'groups' | 'platforms' | 'routes' | 'patterns' | 'trips', number>;
 
 // Counts and tripsByType are for the whole bundle, dailyTrips for each single day from buildDate on.

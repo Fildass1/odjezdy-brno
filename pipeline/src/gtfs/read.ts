@@ -32,3 +32,10 @@ export async function* readRows<Column extends string = string>(
     throw new Error(`Cannot read ${file}: ${(error as Error).message}`, { cause: error });
   }
 }
+
+// All records of one feed file at once, for the small ones.
+export async function allRows<T extends Row>(feedDir: string, file: string): Promise<T[]> {
+  const rows: T[] = [];
+  for await (const row of readRows(feedDir, file)) rows.push(row as T);
+  return rows;
+}

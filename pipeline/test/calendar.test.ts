@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { type CalendarDateRow, type CalendarRow, expandServices } from '../src/gtfs/calendar';
-import { readRows, type Row } from '../src/gtfs/read';
+import { allRows, type Row } from '../src/gtfs/read';
 
 const NO_DAYS = { monday: '0', tuesday: '0', wednesday: '0', thursday: '0', friday: '0', saturday: '0', sunday: '0' };
 const service = (id: string, days: Partial<typeof NO_DAYS>, start = '20261201', end = '20261231'): CalendarRow => ({
@@ -91,14 +91,9 @@ describe('expandServices', () => {
 
   it('works on rows read from the feed files', async () => {
     const dir = fileURLToPath(new URL('./fixtures/mini-gtfs', import.meta.url));
-    const all = async <T extends Row>(file: string) => {
-      const rows: T[] = [];
-      for await (const row of readRows(dir, file)) rows.push(row as T);
-      return rows;
-    };
     const m = expandServices(
-      await all<CalendarRow>('calendar.txt'),
-      await all<CalendarDateRow>('calendar_dates.txt'),
+      await allRows<CalendarRow>(dir, 'calendar.txt'),
+      await allRows<CalendarDateRow>(dir, 'calendar_dates.txt'),
       '2026-12-24',
       3,
     );
