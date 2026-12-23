@@ -9,10 +9,12 @@ import { entity, header, trip, uint } from '../helpers/protobuf';
 
 const NOW_S = 1_800_000_000;
 
+const vehicles = (tripIds: string[], at: number) => tripIds.flatMap((id) => entity([...trip(id), ...uint(5, at)]));
+
 /** A feed stamped `ageS` seconds ago with one fresh vehicle per trip id. */
 function feed(tripIds: string[], ageS = 0): ArrayBuffer {
   const at = Math.floor(Date.now() / 1000) - ageS;
-  return Uint8Array.from([...header(at), ...tripIds.flatMap((id) => entity([...trip(id), ...uint(5, at)]))]).buffer;
+  return Uint8Array.from([...header(at), ...vehicles(tripIds, at)]).buffer;
 }
 
 const response = (body: () => ArrayBuffer, status = 200) =>
@@ -146,6 +148,46 @@ it('does not poll without a timetable', async () => {
   expect(result.current.state).toBe('offline');
 });
 
+it.each([
+  ['a frozen feed', () => feed(['t0'], 121)],
+  ['a feed stamped in the future', () => feed(['t0'], -31)],
+  ['a feed stamped in milliseconds', () => Uint8Array.from([...header(Date.now()), ...vehicles(['t0'], NOW_S)]).buffer],
+  ['an empty feed', () => feed([])],
+  ['a feed with old vehicles only', () => Uint8Array.from([...header(NOW_S), ...vehicles(['t0'], NOW_S - 121)]).buffer],
+])('%s is offline, not live, and asks for no timetable', async (_, body) => {
+  const { result, refresh } = await start(jest.fn(async () => response(body)));
+  expect(result.current).toEqual({ state: 'offline', snapshot: null, updatedAt: null });
+  expect(refresh).not.toHaveBeenCalled();
+});
+
+it('a feed 120 s old is still live', async () => {
+  const { result } = await start(jest.fn(async () => response(() => feed(['t0'], 120))));
+  expect(result.current.state).toBe('live');
+});
+
+it.each([
+  [90_000, 'live'], // the feed is 120 s old then, still inside the window
+  [91_000, 'offline'],
+])('after %i ms in the background the last answer is %s until the next one', async (away, state) => {
+  const fetchFn = jest.fn(async () => response(() => feed(['t0'], 30)));
+  const { result } = await start(fetchFn);
+  await act(async () => appState('background'));
+  await advance(away);
+  fetchFn.mockImplementation(() => new Promise<Response>(() => {}));
+  await act(async () => appState('active'));
+  expect(result.current.state).toBe(state);
+  expect(result.current.snapshot === null).toBe(state === 'offline');
+  expect(result.current.updatedAt).toBe((NOW_S - 30) * 1000);
+});
+
+it('a new timetable never gets the answer matched against the old one', async () => {
+  const fetchFn = serving('t0');
+  const { result, rerender } = await start(fetchFn);
+  fetchFn.mockImplementation(() => new Promise<Response>(() => {}));
+  await rerender(makeBundle());
+  expect(result.current).toEqual({ state: 'offline', snapshot: null, updatedAt: NOW_S * 1000 });
+});
+
 it('matchRatio < 0.5 is a mismatch without data and asks for a new timetable once', async () => {
   const bundle = makeBundle();
   const fetchFn = serving('t0', 'x', 'y');
@@ -198,5 +240,21 @@ it('the provider polls once however many screens read the status', async () => {
   await advance(0);
   expect(screen.getAllByText('live')).toHaveLength(2);
   expect(fetchMock).toHaveBeenCalledTimes(1);
+  fetchMock.mockRestore();
+});
+
+it.each([
+  ['a mismatched', serving('x', 'y')],
+  ['a failing', jest.fn(() => Promise.reject(new Error('no network')))],
+])('useLiveStatus is not live for %s feed', async (_, answer) => {
+  const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(answer);
+  await render(
+    <RealtimeProvider bundle={makeBundle()} refreshBundle={jest.fn()}>
+      <Status />
+    </RealtimeProvider>,
+  );
+  await advance(0);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('not live')).toBeTruthy();
   fetchMock.mockRestore();
 });

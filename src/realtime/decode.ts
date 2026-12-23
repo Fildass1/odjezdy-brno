@@ -68,9 +68,9 @@ export function normalizeStopId(id: string): string {
   return id.replace(/^U0*(\d+)Z0*(\d+)$/, 'U$1Z$2');
 }
 
-/** Whether a vehicle reported recently enough, and not from the future, to be believed. */
-export function isFresh(vehicle: Vehicle, nowS: number): boolean {
-  const age = nowS - vehicle.timestamp;
+/** Whether a report (of a vehicle, or the whole feed) is recent enough, and not from the future, to be believed. */
+export function isFresh(report: Pick<Vehicle, 'timestamp'>, nowS: number): boolean {
+  const age = nowS - report.timestamp;
   return age <= FRESH_S && age >= -CLOCK_SKEW_S;
 }
 

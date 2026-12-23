@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import type { Bundle } from '../../contracts/timetable';
-import { decodeFeed, matchRatio, type RtSnapshot } from './decode';
+import { decodeFeed, isFresh, matchRatio, type RtSnapshot } from './decode';
 
 export const FEED_URL = 'https://kordis-jmk.cz/gtfs/gtfsReal.dat';
 
@@ -16,8 +16,15 @@ export interface Realtime {
   updatedAt: number | null; // ms, the time stamped on the last feed received
 }
 
+const offline = (updatedAt: number | null): Realtime => ({ snapshot: null, state: 'offline', updatedAt });
+
 /** Before the first answer and without a timetable. */
-export const NO_REALTIME: Realtime = { snapshot: null, state: 'offline', updatedAt: null };
+export const NO_REALTIME = offline(null);
+
+/** A feed that is frozen, empty or stamped with a wrong clock tells nothing about now. */
+function isCurrent(snapshot: RtSnapshot, nowS: number): boolean {
+  return isFresh({ timestamp: snapshot.headerTimestamp }, nowS) && snapshot.vehicles.some((v) => isFresh(v, nowS));
+}
 
 // Timetables a newer one was already asked for. Outside the hook, so that a remount does not ask again.
 const askedAbout = new WeakSet<Bundle>();
@@ -27,7 +34,8 @@ const askedAbout = new WeakSet<Bundle>();
  * A feed that mostly does not fit the timetable calls `refreshBundle`, once per timetable.
  */
 export function useRealtime(bundle: Bundle | null, refreshBundle: () => void, fetchFn: typeof fetch = fetch): Realtime {
-  const [result, setResult] = useState(NO_REALTIME);
+  // The answer is kept with the timetable it was matched against.
+  const [answer, setAnswer] = useState({ bundle, result: NO_REALTIME });
 
   useEffect(() => {
     if (!bundle) return;
@@ -44,12 +52,14 @@ export function useRealtime(bundle: Bundle | null, refreshBundle: () => void, fe
         if (!res.ok) throw new Error(`HTTP ${res.status} for ${FEED_URL}`);
         const snapshot = decodeFeed(new Uint8Array(await res.arrayBuffer()));
         if (request !== mine) return;
+        const nowS = Date.now() / 1000;
+        if (!isCurrent(snapshot, nowS)) throw new Error('The feed is stale or empty');
         tripIndex ??= new Map(bundle.trips.id.map((id, i) => [id, i]));
-        const fits = matchRatio(snapshot, tripIndex, Date.now() / 1000) >= MIN_MATCH;
-        setResult({
-          snapshot: fits ? snapshot : null,
-          state: fits ? 'live' : 'mismatch',
-          updatedAt: snapshot.headerTimestamp * 1000,
+        const fits = matchRatio(snapshot, tripIndex, nowS) >= MIN_MATCH;
+        const updatedAt = snapshot.headerTimestamp * 1000;
+        setAnswer({
+          bundle,
+          result: { snapshot: fits ? snapshot : null, state: fits ? 'live' : 'mismatch', updatedAt },
         });
         if (!fits && !askedAbout.has(bundle)) {
           askedAbout.add(bundle);
@@ -58,7 +68,7 @@ export function useRealtime(bundle: Bundle | null, refreshBundle: () => void, fe
       } catch (e) {
         if (request !== mine) return;
         console.warn('[odjezdy] real-time update failed', e);
-        setResult((last) => ({ snapshot: null, state: 'offline', updatedAt: last.updatedAt }));
+        setAnswer((last) => ({ bundle, result: offline(last.result.updatedAt) }));
       } finally {
         clearTimeout(timeout);
         if (request === mine) request = null;
@@ -70,7 +80,15 @@ export function useRealtime(bundle: Bundle | null, refreshBundle: () => void, fe
       request?.abort();
       request = null;
     };
+    // After a stay in the background the last answer may be too old to show while the next one is on its way.
+    const dropOld = () =>
+      setAnswer((last) => {
+        const { updatedAt } = last.result;
+        if (updatedAt === null || isFresh({ timestamp: updatedAt / 1000 }, Date.now() / 1000)) return last;
+        return { ...last, result: offline(updatedAt) };
+      });
     const start = () => {
+      dropOld();
       clearInterval(timer);
       timer = setInterval(() => void poll(), POLL_MS);
       void poll();
@@ -84,5 +102,5 @@ export function useRealtime(bundle: Bundle | null, refreshBundle: () => void, fe
     };
   }, [bundle, refreshBundle, fetchFn]);
 
-  return result;
+  return answer.bundle === bundle ? answer.result : offline(answer.result.updatedAt);
 }
