@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Bundle } from '../../../contracts/timetable';
-import { buildRows, type Row } from '../../engine/rows';
+import { buildRows, type DelayMap, type Row } from '../../engine/rows';
 
 /** The departures of one stop inside a card. */
 export interface StopSectionData {
@@ -18,10 +18,11 @@ export function useStopSections(
   platforms: number[],
   now: number,
   collapsed: boolean,
+  delays: DelayMap,
 ): StopSectionData[] {
   const rows = useMemo(
-    () => buildRows(bundle, collapsed ? NO_PLATFORMS : platforms, now),
-    [bundle, now, platforms, collapsed],
+    () => buildRows(bundle, collapsed ? NO_PLATFORMS : platforms, now, delays),
+    [bundle, now, platforms, collapsed, delays],
   );
   // One section per stop, in the order the platforms were saved, so a stop never jumps around.
   return useMemo(() => {

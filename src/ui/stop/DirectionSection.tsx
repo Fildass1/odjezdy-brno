@@ -23,7 +23,7 @@ export function DirectionSection({ bundle, direction, lines, now }: Props) {
             key={`${line.route}:${line.headsign}`}
             route={bundle.routes[line.route]!}
             headsign={line.headsign}
-            times={line.next.map((d) => d.expectedMs)}
+            departures={line.next}
             now={now}
           />
         ))}

@@ -18,6 +18,13 @@ export function minutesLabel(expectedMs: number, nowMs: number): string {
   return minutes < 1 ? 'teď' : `${minutes} min`;
 }
 
+/** "aktualizováno teď" / "aktualizováno před N min" for live data, else "bez živých dat". */
+export function realtimeLabel(live: boolean, updatedAt: number | null, nowMs: number): string {
+  if (!live || updatedAt === null) return 'bez živých dat';
+  const age = minutesLabel(nowMs, updatedAt); // the same wording, counted backwards
+  return `aktualizováno ${age === 'teď' ? age : `před ${age}`}`;
+}
+
 /** Prague time "7:43" (no leading zero on hours). */
 export function clockLabel(ms: number): string {
   const { hours, minutes } = pragueClock(ms);
@@ -93,6 +100,20 @@ export function inSpoken(ms: number, nowMs: number): string {
 /** Spoken time of the next departure: "odjíždí teď" when under a minute away, else "za N minut". */
 export function leavingSpoken(ms: number, nowMs: number): string {
   return minutesUntil(ms, nowMs) < 1 ? 'odjíždí teď' : inSpoken(ms, nowMs);
+}
+
+/** The times of one departure, as the engine gives them. */
+export type Timing = Pick<TimedDeparture, 'scheduledMs' | 'expectedMs' | 'delaySec'>;
+
+/** True when a departure is known to run off its timetable time. */
+export const isDelayed = (d: Timing): boolean => d.delaySec !== null && d.delaySec !== 0;
+
+/** What to add to a spoken label about a delayed or early departure; "" for one on the timetable time. */
+export function delaySpoken(d: Timing): string {
+  if (!isDelayed(d)) return '';
+  const minutes = Math.round(d.delaySec! / 60);
+  const words = minutes > 0 ? `zpoždění o ${minutesSpoken(minutes)}` : `o ${minutesSpoken(-minutes)} dříve`;
+  return `, ${words}, podle jízdního řádu ${clockLabel(d.scheduledMs)}`;
 }
 
 /** The hint to add the first favourite; null when there are some, or when they could not be loaded. */
