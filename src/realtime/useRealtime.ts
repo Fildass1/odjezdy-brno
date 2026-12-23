@@ -19,11 +19,20 @@ export interface Realtime {
 const offline = (updatedAt: number | null): Realtime => ({ snapshot: null, state: 'offline', updatedAt });
 
 /** Before the first answer and without a timetable. */
-export const NO_REALTIME = offline(null);
+const NO_REALTIME = offline(null);
 
 /** A feed that is frozen, empty or stamped with a wrong clock tells nothing about now. */
 function isCurrent(snapshot: RtSnapshot, nowS: number): boolean {
   return isFresh({ timestamp: snapshot.headerTimestamp }, nowS) && snapshot.vehicles.some((v) => isFresh(v, nowS));
+}
+
+const tripIndexes = new WeakMap<Bundle, Map<string, number>>();
+
+/** Trip id -> trip index of a timetable, built once per timetable and only when first needed. */
+export function tripIndexOf(bundle: Bundle): ReadonlyMap<string, number> {
+  let index = tripIndexes.get(bundle);
+  if (!index) tripIndexes.set(bundle, (index = new Map(bundle.trips.id.map((id, i) => [id, i]))));
+  return index;
 }
 
 // Timetables a newer one was already asked for. Outside the hook, so that a remount does not ask again.
@@ -39,7 +48,6 @@ export function useRealtime(bundle: Bundle | null, refreshBundle: () => void, fe
 
   useEffect(() => {
     if (!bundle) return;
-    let tripIndex: Map<string, number> | undefined; // built on the first answer, not while rendering
     let request: AbortController | null = null; // the one in flight; replaced or cleared = its outcome is void
     let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -54,7 +62,7 @@ export function useRealtime(bundle: Bundle | null, refreshBundle: () => void, fe
         if (request !== mine) return;
         const nowS = Date.now() / 1000;
         if (!isCurrent(snapshot, nowS)) throw new Error('The feed is stale or empty');
-        tripIndex ??= new Map(bundle.trips.id.map((id, i) => [id, i]));
+        const tripIndex = tripIndexOf(bundle);
         const fits = matchRatio(snapshot, tripIndex, nowS) >= MIN_MATCH;
         const updatedAt = snapshot.headerTimestamp * 1000;
         setAnswer({

@@ -1,11 +1,11 @@
 import { act, render, renderHook, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
-import { RealtimeProvider, useLiveStatus } from '@/realtime/RealtimeContext';
+import { RealtimeProvider, useDelays, useLiveStatus } from '@/realtime/RealtimeContext';
 import { FEED_URL, useRealtime } from '@/realtime/useRealtime';
 import type { Bundle } from '../../contracts/timetable';
-import { makeBundle } from '../engine/fixture';
+import { at, makeBundle } from '../engine/fixture';
 import { captureAppState, restoreAppState } from '../helpers/appState';
-import { entity, header, trip, uint } from '../helpers/protobuf';
+import { entity, header, text, trip, uint } from '../helpers/protobuf';
 
 const NOW_S = 1_800_000_000;
 
@@ -232,7 +232,7 @@ function Status() {
 it('the provider polls once however many screens read the status', async () => {
   const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(serving('t0'));
   await render(
-    <RealtimeProvider bundle={makeBundle()} refreshBundle={jest.fn()}>
+    <RealtimeProvider bundle={makeBundle()} refreshBundle={jest.fn()} now={Date.now()}>
       <Status />
       <Status />
     </RealtimeProvider>,
@@ -249,12 +249,39 @@ it.each([
 ])('useLiveStatus is not live for %s feed', async (_, answer) => {
   const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(answer);
   await render(
-    <RealtimeProvider bundle={makeBundle()} refreshBundle={jest.fn()}>
+    <RealtimeProvider bundle={makeBundle()} refreshBundle={jest.fn()} now={Date.now()}>
       <Status />
     </RealtimeProvider>,
   );
   await advance(0);
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(screen.getByText('not live')).toBeTruthy();
+  fetchMock.mockRestore();
+});
+
+it('the provider hands out the delays of a live feed and drops them once the reports age', async () => {
+  // t0 stands at U2Z1 (scheduled 8:10) at 8:12.
+  const reported = at('2026-12-16', '08:12') / 1000;
+  jest.setSystemTime(reported * 1000);
+  const body = Uint8Array.from([
+    ...header(reported),
+    ...entity([...trip('t0'), ...uint(4, 1), ...uint(5, reported), ...text(7, 'U02Z01')]),
+  ]).buffer;
+  const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(jest.fn(async () => response(() => body)));
+  const bundle = makeBundle();
+  const refresh = jest.fn();
+  function Delays() {
+    return <Text>{`delay ${useDelays().get(0)?.delaySec ?? 'none'}`}</Text>;
+  }
+  const tree = (now: number) => (
+    <RealtimeProvider bundle={bundle} refreshBundle={refresh} now={now}>
+      <Delays />
+    </RealtimeProvider>
+  );
+  const view = await render(tree(reported * 1000));
+  await advance(0);
+  expect(screen.getByText('delay 120')).toBeTruthy();
+  await view.rerender(tree((reported + 121) * 1000));
+  expect(screen.getByText('delay none')).toBeTruthy();
   fetchMock.mockRestore();
 });
