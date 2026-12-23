@@ -124,15 +124,7 @@ function staleOf(bundle: Bundle | null, status: BundleStatus): boolean {
  * `updating`: a check or download is running. `updateFailed`: the last update attempt threw; `refresh` tries again.
  * `appOutdated`: the published timetable needs a newer app; the stored one stays in use.
  */
-export function useBundle(): {
-  bundle: Bundle | null;
-  status: BundleStatus;
-  stale: boolean;
-  updating: boolean;
-  updateFailed: boolean;
-  appOutdated: boolean;
-  refresh(): void;
-} {
+export function useBundle(): Omit<Store, 'loaded'> & { status: BundleStatus; stale: boolean } {
   'use no memo'; // the React Compiler must not cache the date-dependent status
   const { bundle, loaded, updating, updateFailed, appOutdated, refresh } = useContext(BundleStoreContext);
   const status = statusOf(bundle, loaded);
