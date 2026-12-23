@@ -3,7 +3,7 @@ import { type AppStateStatus, Text } from 'react-native';
 import { BundleProvider, useBundle } from '@/data/BundleContext';
 import type { FileIo } from '@/data/bundleStore';
 import { addDays, localDate } from '@/engine/time';
-import { captureAppState, restoreAppState } from './appState';
+import { captureAppState, restoreAppState } from '../helpers/appState';
 import { bundle, fakeFetch, memoryIo, serving } from './memoryIo';
 
 const today = () => localDate(Date.now());

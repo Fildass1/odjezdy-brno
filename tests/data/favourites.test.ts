@@ -9,7 +9,7 @@ import {
   openFavourites,
   useFavourites,
 } from '@/data/favourites';
-import { captureAppState, restoreAppState } from './appState';
+import { captureAppState, restoreAppState } from '../helpers/appState';
 import { memoryIo } from './memoryIo';
 
 const empty: FavouritesFile = { version: 1, cards: [] };
