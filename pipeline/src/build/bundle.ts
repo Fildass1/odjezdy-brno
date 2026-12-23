@@ -8,7 +8,7 @@ import {
   type RouteType,
 } from '../../../contracts/timetable';
 import { addDays, dayNumber, isoDate, weekdayIndex } from '../dates';
-import { expandServices } from '../gtfs/calendar';
+import { type CalendarDateRow, type CalendarRow, expandServices } from '../gtfs/calendar';
 import { readRows, type Row } from '../gtfs/read';
 import { loadTrips } from '../gtfs/trips';
 import { buildPatterns, type PatternDraft, type TripInfo } from './patterns';
@@ -24,9 +24,9 @@ function contentVersion(content: Omit<Bundle, 'version'>): string {
   return createHash('sha256').update(JSON.stringify(content)).digest('hex').slice(0, 12);
 }
 
-async function allRows(feedDir: string, file: string): Promise<Row[]> {
-  const rows: Row[] = [];
-  for await (const row of readRows(feedDir, file)) rows.push(row);
+async function allRows<T extends Row>(feedDir: string, file: string): Promise<T[]> {
+  const rows: T[] = [];
+  for await (const row of readRows(feedDir, file)) rows.push(row as T);
   return rows;
 }
 
@@ -41,16 +41,18 @@ function windowAnchor(buildDate: string): string {
 
 // The days the bundle covers: the feed's calendar range without its long past part, at most MAX_DAYS.
 async function loadServices(feedDir: string, buildDate: string) {
-  const calendar = await allRows(feedDir, 'calendar.txt');
-  const dates = await allRows(feedDir, 'calendar_dates.txt');
+  const calendar = await allRows<CalendarRow>(feedDir, 'calendar.txt');
+  const dates = await allRows<CalendarDateRow>(feedDir, 'calendar_dates.txt');
   const all = [...calendar.flatMap((r) => [r.start_date, r.end_date]), ...dates.map((r) => r.date)]
     .filter(Boolean)
     .sort();
-  if (all.length === 0) throw new Error('calendar.txt and calendar_dates.txt hold no dates');
-  const first = isoDate(all[0]);
+  const [earliest] = all;
+  const latest = all.at(-1);
+  if (!earliest || !latest) throw new Error('calendar.txt and calendar_dates.txt hold no dates');
+  const first = isoDate(earliest);
   const anchor = windowAnchor(buildDate);
   const startDate = first > anchor ? first : anchor;
-  const range = dayNumber(isoDate(all[all.length - 1])) - dayNumber(startDate) + 1;
+  const range = dayNumber(isoDate(latest)) - dayNumber(startDate) + 1;
   // A malformed date makes the range NaN; expandServices then reports it with its service.
   // A calendar that ended before the window leaves no days; validation then rejects the bundle.
   const days = Number.isFinite(range) ? Math.max(0, Math.min(MAX_DAYS, range)) : 0;
@@ -59,7 +61,7 @@ async function loadServices(feedDir: string, buildDate: string) {
 
 async function loadRoutes(feedDir: string): Promise<Map<string, { name: string; type: number }>> {
   const routes = new Map<string, { name: string; type: number }>();
-  for await (const row of readRows(feedDir, 'routes.txt')) {
+  for await (const row of readRows<'route_id' | 'route_short_name' | 'route_type'>(feedDir, 'routes.txt')) {
     const type = Number(row.route_type || NaN);
     if (!Number.isInteger(type)) {
       throw new Error(`routes.txt: route ${row.route_id} has no valid route_type "${row.route_type ?? ''}"`);
@@ -72,18 +74,18 @@ async function loadRoutes(feedDir: string): Promise<Map<string, { name: string; 
 // Fills Platform.stops with boardable [pattern, position] pairs and Platform.dir with the headsigns
 // that most trips leave for.
 function fillPlatforms(platforms: Platform[], index: Map<string, number>, drafts: PatternDraft[]): void {
-  const headsigns = platforms.map(() => new Map<string, number>());
+  const slots = platforms.map((platform) => ({ platform, headsigns: new Map<string, number>() }));
   drafts.forEach((draft, pattern) => {
     draft.stopIds.forEach((stopId, position) => {
       if (!draft.boardable[position]) return;
-      const platform = index.get(stopId)!;
-      platforms[platform].stops.push(pattern, position);
-      const counts = headsigns[platform];
+      // buildGroups made a platform for every stop of the drafts.
+      const { platform, headsigns: counts } = slots[index.get(stopId)!]!;
+      platform.stops.push(pattern, position);
       counts.set(draft.headsign, (counts.get(draft.headsign) ?? 0) + draft.trips.length);
     });
   });
-  headsigns.forEach((counts, i) => {
-    platforms[i].dir = [...counts]
+  slots.forEach(({ platform, headsigns }) => {
+    platform.dir = [...headsigns]
       .sort(([a, x], [b, y]) => y - x || a.localeCompare(b, 'cs'))
       .slice(0, 2)
       .map(([headsign]) => headsign)
@@ -124,7 +126,7 @@ export async function buildBundle(
   // Only the routes and masks that survived the filters go into the bundle.
   const usedRoutes = sortedUnique(drafts.map((d) => d.route));
   const routes: Route[] = usedRoutes.map((i) => {
-    const { name, type } = feedRoutes.get(routeIds[i])!;
+    const { name, type } = feedRoutes.get(routeIds[i]!)!;
     return { name, type: type as RouteType };
   });
   const usedServices = sortedUnique(drafts.flatMap((d) => d.trips.map((t) => t.service)));
@@ -155,7 +157,7 @@ export async function buildBundle(
     groups,
     platforms,
     routes,
-    services: usedServices.map((i) => services[i]),
+    services: usedServices.map((i) => services[i]!), // indices of `services`
     patterns,
     trips,
   };

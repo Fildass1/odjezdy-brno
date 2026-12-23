@@ -1,17 +1,21 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { expandServices } from '../src/gtfs/calendar';
+import { type CalendarDateRow, type CalendarRow, expandServices } from '../src/gtfs/calendar';
 import { readRows, type Row } from '../src/gtfs/read';
 
 const NO_DAYS = { monday: '0', tuesday: '0', wednesday: '0', thursday: '0', friday: '0', saturday: '0', sunday: '0' };
-const service = (id: string, days: Partial<typeof NO_DAYS>, start = '20261201', end = '20261231'): Row => ({
+const service = (id: string, days: Partial<typeof NO_DAYS>, start = '20261201', end = '20261231'): CalendarRow => ({
   service_id: id,
   ...NO_DAYS,
   ...days,
   start_date: start,
   end_date: end,
 });
-const exception = (id: string, date: string, type: string): Row => ({ service_id: id, date, exception_type: type });
+const exception = (id: string, date: string, type: string): CalendarDateRow => ({
+  service_id: id,
+  date,
+  exception_type: type,
+});
 
 describe('expandServices', () => {
   it('applies weekday flags within the date range', () => {
@@ -59,7 +63,7 @@ describe('expandServices', () => {
 
   it.each(['monday', 'sunday', 'start_date', 'end_date'])('names the service whose %s column is missing', (column) => {
     const row = service('BAD', {});
-    delete row[column];
+    delete (row as Row)[column];
     expect(() => expandServices([row], [], '2026-12-19', 3)).toThrow(new RegExp(`BAD.*${column}`));
   });
 
@@ -87,12 +91,17 @@ describe('expandServices', () => {
 
   it('works on rows read from the feed files', async () => {
     const dir = fileURLToPath(new URL('./fixtures/mini-gtfs', import.meta.url));
-    const all = async (file: string) => {
-      const rows: Row[] = [];
-      for await (const row of readRows(dir, file)) rows.push(row);
+    const all = async <T extends Row>(file: string) => {
+      const rows: T[] = [];
+      for await (const row of readRows(dir, file)) rows.push(row as T);
       return rows;
     };
-    const m = expandServices(await all('calendar.txt'), await all('calendar_dates.txt'), '2026-12-24', 3);
+    const m = expandServices(
+      await all<CalendarRow>('calendar.txt'),
+      await all<CalendarDateRow>('calendar_dates.txt'),
+      '2026-12-24',
+      3,
+    );
     expect(Object.fromEntries(m)).toEqual({ '1': '010', '2': '001', '3': '100', '4': '001' });
   });
 });

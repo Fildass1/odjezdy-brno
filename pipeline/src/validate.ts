@@ -62,8 +62,9 @@ function header(path: string): string[] {
   const file = openSync(path, 'r');
   try {
     const length = readSync(file, buffer, 0, buffer.length, 0);
-    const line = buffer.toString('utf8', 0, length).split(/\r?\n/)[0];
-    return parse(line, { bom: true })[0] ?? [];
+    const line = buffer.toString('utf8', 0, length).split(/\r?\n/)[0]!; // split gives at least one item
+    const records: string[][] = parse(line, { bom: true });
+    return records[0] ?? [];
   } finally {
     closeSync(file);
   }
@@ -79,15 +80,17 @@ export function validateFeed(feedDir: string): string[] {
   });
 }
 
-// Whether a trip of the bundle runs on one day of its window.
-const runsOn = (bundle: Bundle, trip: number, day: number) => bundle.services[bundle.trips.service[trip]][day] === '1';
+// Whether a trip of the bundle runs on one day of its window. The indices of a built bundle point inside
+// their lists, here and below.
+const runsOn = (bundle: Bundle, trip: number, day: number) =>
+  bundle.services[bundle.trips.service[trip]!]![day] === '1';
 
 // How many trips leave a platform on one day of the bundle window.
 function departuresOn(bundle: Bundle, platformId: string, day: number): number {
   const stops = bundle.platforms.find((p) => p.id === platformId)?.stops ?? [];
   let count = 0;
   for (let i = 0; i < stops.length; i += 2) {
-    const { tripStart, tripCount } = bundle.patterns[stops[i]];
+    const { tripStart, tripCount } = bundle.patterns[stops[i]!]!;
     for (let trip = tripStart; trip < tripStart + tripCount; trip++) {
       if (runsOn(bundle, trip, day)) count++;
     }
@@ -99,7 +102,7 @@ function departuresOn(bundle: Bundle, platformId: string, day: number): number {
 function tripsOf(bundle: Bundle, vehicle: Vehicle, day?: number): number {
   let count = 0;
   for (const { route, tripStart, tripCount } of bundle.patterns) {
-    if (bundle.routes[route].type !== VEHICLES[vehicle]) continue;
+    if (bundle.routes[route]!.type !== VEHICLES[vehicle]) continue;
     for (let trip = tripStart; trip < tripStart + tripCount; trip++) {
       if (day === undefined || runsOn(bundle, trip, day)) count++;
     }

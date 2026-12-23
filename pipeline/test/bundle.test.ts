@@ -27,13 +27,13 @@ const patternOf = (trip: string): Pattern => {
   const i = bundle.trips.id.indexOf(trip);
   return bundle.patterns.find((p) => i >= p.tripStart && i < p.tripStart + p.tripCount)!;
 };
-const idsOf = (p: Pattern) => p.platforms.map((i) => bundle.platforms[i].id);
+const idsOf = (p: Pattern) => p.platforms.map((i) => bundle.platforms[i]!.id);
 /** [pattern, position] pairs of a platform as readable "trip-of-pattern@position" strings. */
 const boardings = (id: string) => {
   const stops = platform(id).stops;
   const out: string[] = [];
   for (let i = 0; i < stops.length; i += 2) {
-    out.push(`${bundle.trips.id[bundle.patterns[stops[i]].tripStart]}@${stops[i + 1]}`);
+    out.push(`${bundle.trips.id[bundle.patterns[stops[i]!]!.tripStart]}@${stops[i + 1]}`);
   }
   return out.sort();
 };
@@ -63,7 +63,7 @@ describe('buildBundle', () => {
   });
 
   it('groups platforms by parent_station, falling back to stop_name', () => {
-    const groups = bundle.groups.map((g) => [g.name, g.platforms.map((p) => bundle.platforms[p].id)]);
+    const groups = bundle.groups.map((g) => [g.name, g.platforms.map((p) => bundle.platforms[p]!.id)]);
     expect(groups.sort()).toEqual(
       [
         ['Česká', ['U1Z1', 'U1Z2']],
@@ -72,7 +72,7 @@ describe('buildBundle', () => {
         ['Výstup', ['U4Z1']],
       ].sort(),
     );
-    bundle.groups.forEach((g, i) => g.platforms.forEach((p) => expect(bundle.platforms[p].group).toBe(i)));
+    bundle.groups.forEach((g, i) => g.platforms.forEach((p) => expect(bundle.platforms[p]!.group).toBe(i)));
   });
 
   it('dedupes patterns by route + headsign + platform sequence + offsets + boardable positions', () => {
@@ -164,7 +164,7 @@ describe('buildBundle', () => {
     // 2027-05-01 is 134 days after the first calendar date of the feed.
     const { bundle: late, manifest: m } = await buildBundle(fixture, { buildDate: '2027-05-01' });
     expect([late.startDate, late.days, m.startDate, m.endDate]).toEqual(['2027-04-19', 73, '2027-04-19', '2027-06-30']);
-    const mask = late.services[late.trips.service[late.trips.id.indexOf('T1')]];
+    const mask = late.services[late.trips.service[late.trips.id.indexOf('T1')]!]!;
     expect(mask).toHaveLength(73);
     expect(mask.slice(0, 8)).toBe('11111001'); // Mon 19 Apr .. Mon 26 Apr
     expect(late.trips.id).not.toContain('T3'); // its Saturday service ended in December
@@ -194,7 +194,7 @@ describe('buildBundle', () => {
     expect(new Set(bundle.services).size).toBe(bundle.services.length);
     const index = (trip: string) => bundle.trips.service[bundle.trips.id.indexOf(trip)];
     expect(index('T1')).toBe(index('T2')); // WD and WD2 have the same calendar
-    expect(bundle.services[index('T1')].slice(0, 8)).toBe('10011101'); // Fri 18 Dec .. Fri 25 Dec, without the 24th
+    expect(bundle.services[index('T1')!]!.slice(0, 8)).toBe('10011101'); // Fri 18 Dec .. Fri 25 Dec, without the 24th
   });
 
   it('describes the bundle in the manifest', () => {

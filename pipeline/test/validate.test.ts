@@ -163,7 +163,7 @@ describe('validateBundle', () => {
 
   it('rejects a bundle of 5 MB or more when compressed', () => {
     const big = bundleWith(1);
-    big.groups[0].name = randomBytes(6e6).toString('base64'); // random, so it hardly compresses
+    big.groups[0]!.name = randomBytes(6e6).toString('base64'); // random, so it hardly compresses
     expect(check(big)).toEqual([expect.stringMatching(/bytes compressed, expected under 5000000/)]);
   });
 

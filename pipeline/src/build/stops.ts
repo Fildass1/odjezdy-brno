@@ -57,21 +57,22 @@ export function buildGroups(
   const platforms: Platform[] = [];
   const index = new Map<string, number>();
   for (const [, list] of [...members].sort(([a], [b]) => compare(a, b))) {
-    const own = list.map((id) => stops.get(id)!);
+    const own = list.map((id) => ({ id, ...stops.get(id)! }));
+    const first = own[0]!; // a member list is created with its first id
     const group: Group = {
-      name: stops.get(own[0].parent)?.name ?? own[0].name,
+      name: stops.get(first.parent)?.name ?? first.name,
       lat: round5(mean(own.map((s) => s.lat))),
       lon: round5(mean(own.map((s) => s.lon))),
       platforms: [],
     };
-    list.forEach((id, i) => {
+    own.forEach(({ id, lat, lon }) => {
       index.set(id, platforms.length);
       group.platforms.push(platforms.length);
       platforms.push({
         id,
         group: groups.length,
-        lat: round5(own[i].lat),
-        lon: round5(own[i].lon),
+        lat: round5(lat),
+        lon: round5(lon),
         dir: '',
         stops: [],
       });
