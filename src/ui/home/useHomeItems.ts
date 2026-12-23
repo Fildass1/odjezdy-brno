@@ -3,6 +3,7 @@ import type { Bundle } from '../../../contracts/timetable';
 import { arrangeFavourites, nearbyGroups, type NearbyGroup } from '../../engine/nearby';
 import type { FavouriteCard } from '../favouriteShapes';
 import { favouritesNote } from '../format';
+import { platformIndex } from '../platformIndex';
 import type { LocationState } from '../useLocation';
 
 /** One entry of the main screen list. */
@@ -20,10 +21,9 @@ const LOCATION_NOTE = {
 
 /** Indices of the saved platforms passengers can still board at; a missing one is reported by the card. */
 function platformIndexes(bundle: Bundle, ids: string[]): number[] {
-  const byId = new Map(bundle.platforms.map((p, i) => [p.id, i] as const));
   return ids.flatMap((id) => {
-    const i = byId.get(id);
-    return i !== undefined && bundle.platforms[i]!.stops.length > 0 ? [i] : [];
+    const i = platformIndex(bundle, id);
+    return bundle.platforms[i]?.stops.length ? [i] : [];
   });
 }
 

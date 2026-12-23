@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
+import { FullScreen, FullScreenText, RetryButton } from './FullScreen';
 
 interface Props {
   failed: boolean;
@@ -9,37 +10,22 @@ interface Props {
 /** Shown while the phone has no timetable yet: downloading, or failed with a retry button. */
 export function FirstLaunch({ failed, appOutdated, onRetry }: Props) {
   return (
-    <View style={styles.screen}>
+    <FullScreen>
       {failed ? (
         <>
-          <Text style={styles.text} accessibilityLiveRegion="polite">
+          <FullScreenText announce>
             {appOutdated
               ? 'Aplikace je zastaralá a nový jízdní řád neumí přečíst. Nainstaluj novou verzi aplikace.'
               : 'Jízdní řád se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.'}
-          </Text>
-          <Pressable style={styles.button} onPress={onRetry} accessibilityRole="button">
-            <Text style={styles.buttonText}>Zkusit znovu</Text>
-          </Pressable>
+          </FullScreenText>
+          <RetryButton onPress={onRetry} />
         </>
       ) : (
         <>
           <ActivityIndicator size="large" color="#c8102e" />
-          <Text style={styles.text}>Stahuji jízdní řád… (potřebuje internet)</Text>
+          <FullScreenText>Stahuji jízdní řád… (potřebuje internet)</FullScreenText>
         </>
       )}
-    </View>
+    </FullScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 20, backgroundColor: '#f6f6f8' },
-  text: { fontSize: 16, color: '#111', textAlign: 'center' },
-  button: {
-    backgroundColor: '#c8102e',
-    borderRadius: 8,
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-  },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-});

@@ -1,5 +1,5 @@
-import { StyleSheet, Text } from 'react-native';
 import { favouritesNote } from '../format';
+import { Note } from '../Note';
 
 interface Props {
   error: Parameters<typeof favouritesNote>[0] | null;
@@ -10,12 +10,8 @@ interface Props {
 export function FavouritesNotes({ error, empty }: Props) {
   return (
     <>
-      {error ? <Text style={styles.note}>{favouritesNote(error)}</Text> : null}
-      {empty && error !== 'load' ? <Text style={styles.note}>Přidej oblíbenou zastávku ☆</Text> : null}
+      {error ? <Note>{favouritesNote(error)}</Note> : null}
+      {empty && error !== 'load' ? <Note>Přidej oblíbenou zastávku ☆</Note> : null}
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  note: { fontSize: 14, color: '#555', paddingHorizontal: 14, paddingVertical: 12 },
-});

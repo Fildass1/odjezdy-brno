@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { cardStyles } from './cardStyles';
 import { IconButton } from './editFavourites/IconButton';
 import { NameInput } from './editFavourites/NameInput';
 import { PlatformRow } from './editFavourites/PlatformRow';
@@ -18,7 +19,7 @@ interface Props {
 export function FavouriteEditCard(props: Props) {
   const { name, platforms, isFirst, isLast, onRename, onMove, onDelete, onRemovePlatform } = props;
   return (
-    <View style={styles.card}>
+    <View style={[cardStyles.surface, cardStyles.card]}>
       <View style={styles.row}>
         <NameInput name={name} onRename={onRename} />
         <IconButton icon="↑" label={`Posunout ${name} nahoru`} onPress={() => onMove(-1)} disabled={isFirst} />
@@ -33,13 +34,5 @@ export function FavouriteEditCard(props: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: '#fff',
-    marginHorizontal: 10,
-    marginVertical: 6,
-    borderRadius: 12,
-    padding: 12,
-    elevation: 1,
-  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

@@ -3,6 +3,7 @@ import type { Bundle } from '../../../contracts/timetable';
 import { buildDetail } from '../../engine/detail';
 import { haversineM } from '../../engine/nearby';
 import { directionLabels } from '../format';
+import { platformIndex } from '../platformIndex';
 
 /**
  * Everything the stop detail shows about the stop that `platformId` belongs to: its name, departure sections,
@@ -14,7 +15,7 @@ export function useStopDetail(
   now: number,
   coords: { lat: number; lon: number } | null,
 ) {
-  const group = useMemo(() => bundle?.platforms.find((p) => p.id === platformId)?.group, [bundle, platformId]);
+  const group = useMemo(() => bundle?.platforms[platformIndex(bundle, platformId)]?.group, [bundle, platformId]);
   const sections = useMemo(
     () => (bundle && group !== undefined ? buildDetail(bundle, group, now) : []),
     [bundle, group, now],

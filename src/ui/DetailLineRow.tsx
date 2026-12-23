@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { Route } from '../../contracts/timetable';
 import { clockLabel, minutesSpoken, nextAtLabel, timesLabel, vehicleName } from './format';
+import { Headsign } from './Headsign';
 import { LineBadge } from './LineBadge';
 
 interface Props {
@@ -31,7 +32,7 @@ export function DetailLineRow({ route, headsign, times, now }: Props) {
       accessibilityLabel={`${vehicleName(route.type)} ${route.name} směr ${headsign}, ${spoken}`}
     >
       <LineBadge name={route.name} type={route.type} />
-      <Text style={styles.head} numberOfLines={1}>{`→ ${headsign}`}</Text>
+      <Headsign name={headsign} />
       <Text style={times.length ? styles.times : styles.none}>{text}</Text>
     </View>
   );
@@ -39,7 +40,6 @@ export function DetailLineRow({ route, headsign, times, now }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 },
-  head: { flex: 1, color: '#333', fontSize: 14 },
   times: { fontWeight: '700', fontSize: 15, color: '#111', textAlign: 'right', flexShrink: 1, maxWidth: '60%' },
   none: { fontSize: 12, color: '#777', textAlign: 'right' },
 });

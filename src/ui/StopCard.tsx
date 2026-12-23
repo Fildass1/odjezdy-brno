@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Bundle } from '../../contracts/timetable';
+import { cardStyles } from './cardStyles';
 import { CardHeader } from './stopCard/CardHeader';
 import { FixNotice } from './stopCard/FixNotice';
 import { StopSection } from './stopCard/StopSection';
@@ -42,7 +43,7 @@ export const StopCard = memo(function StopCard({
     else if (first) onOpenStop(first.platformId);
   };
   return (
-    <View style={[styles.card, collapsed && styles.cardCollapsed]}>
+    <View style={[cardStyles.surface, cardStyles.card, collapsed && styles.cardCollapsed]}>
       <CardHeader
         title={title}
         star={star}
@@ -69,13 +70,5 @@ export const StopCard = memo(function StopCard({
 });
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: '#fff',
-    marginHorizontal: 10,
-    marginVertical: 6,
-    borderRadius: 12,
-    padding: 12,
-    elevation: 1,
-  },
   cardCollapsed: { paddingVertical: 2 },
 });
