@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BRAND } from './colors';
 
 /** Centred content that replaces the whole app. */
 export function FullScreen({ children }: { children: ReactNode }) {
@@ -28,7 +29,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 20, backgroundColor: '#f6f6f8' },
   text: { fontSize: 16, color: '#111', textAlign: 'center' },
   button: {
-    backgroundColor: '#c8102e',
+    backgroundColor: BRAND,
     borderRadius: 8,
     minHeight: 48,
     justifyContent: 'center',

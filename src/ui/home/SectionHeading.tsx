@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SectionTitle } from '../SectionTitle';
+import { BRAND } from '../colors';
 
 interface Props {
   title: string;
@@ -23,5 +24,5 @@ export function SectionHeading({ title, onEdit }: Props) {
 const styles = StyleSheet.create({
   sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   edit: { minHeight: 44, justifyContent: 'flex-end', paddingHorizontal: 14, paddingBottom: 4 },
-  editText: { color: '#c8102e', fontSize: 14, fontWeight: '700' },
+  editText: { color: BRAND, fontSize: 14, fontWeight: '700' },
 });

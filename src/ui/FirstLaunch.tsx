@@ -1,5 +1,6 @@
 import { ActivityIndicator } from 'react-native';
 import { FullScreen, FullScreenText, RetryButton } from './FullScreen';
+import { BRAND } from './colors';
 
 interface Props {
   failed: boolean;
@@ -22,7 +23,7 @@ export function FirstLaunch({ failed, appOutdated, onRetry }: Props) {
         </>
       ) : (
         <>
-          <ActivityIndicator size="large" color="#c8102e" />
+          <ActivityIndicator size="large" color={BRAND} />
           <FullScreenText>Stahuji jízdní řád… (potřebuje internet)</FullScreenText>
         </>
       )}

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
+import { BRAND } from '../colors';
 
 interface Props {
   label: string;
@@ -24,7 +25,7 @@ export function SheetButton({ label, onPress, disabled = false }: Props) {
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: '#c8102e',
+    backgroundColor: BRAND,
     borderRadius: 8,
     minHeight: 48,
     justifyContent: 'center',

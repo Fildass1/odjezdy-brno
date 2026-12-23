@@ -2,12 +2,20 @@ import type { TimedDeparture } from '../engine/rows';
 import { pragueClock } from '../engine/time';
 
 const MIN = 60000;
+/** Shown and spoken for a line with nothing left to leave. */
+export const NO_DEPARTURE = 'dnes už nejede';
 const VE_HOURS = new Set([2, 3, 4, 12, 13, 14, 20, 21, 22, 23]);
+
+/** Whole minutes from now until a time. */
+const minutesUntil = (ms: number, nowMs: number) => Math.floor((ms - nowMs) / MIN);
+
+/** True for a departure so far ahead that it is given as a clock time, not as minutes. */
+export const isOverAnHourAway = (ms: number, nowMs: number) => ms - nowMs > 60 * MIN;
 
 /** "teď" when under a minute away (or just departed), else "N min". */
 export function minutesLabel(expectedMs: number, nowMs: number): string {
-  const diff = expectedMs - nowMs;
-  return diff < MIN ? 'teď' : `${Math.floor(diff / MIN)} min`;
+  const minutes = minutesUntil(expectedMs, nowMs);
+  return minutes < 1 ? 'teď' : `${minutes} min`;
 }
 
 /** Prague time "7:43" (no leading zero on hours). */
@@ -30,7 +38,7 @@ export function dateLabel(date: string): string {
 
 /** "+N" = whole minutes from now to the second departure; "" if there is none. */
 export function plusLabel(second: TimedDeparture | null, nowMs: number): string {
-  return second ? `+${Math.floor((second.expectedMs - nowMs) / MIN)}` : '';
+  return second ? `+${minutesUntil(second.expectedMs, nowMs)}` : '';
 }
 
 /**
@@ -38,7 +46,7 @@ export function plusLabel(second: TimedDeparture | null, nowMs: number): string 
  * ("5 · 60 min · 9:30"), so the list never reads like "1452 min".
  */
 export function timesLabel(times: number[], nowMs: number): string {
-  const soon = times.filter((t) => t - nowMs <= 60 * MIN).map((t) => Math.floor((t - nowMs) / MIN));
+  const soon = times.filter((t) => !isOverAnHourAway(t, nowMs)).map((t) => minutesUntil(t, nowMs));
   const numbers = soon.map((m) => (m < 1 ? 'teď' : String(m))).join(' · ');
   const minutes = soon.some((m) => m >= 1) ? `${numbers} min` : numbers;
   const clocks = times.slice(soon.length).map(clockLabel);
@@ -75,6 +83,21 @@ export function favouritesNote(problem: keyof typeof FAVOURITES_NOTE): string {
 /** "1 minutu" / "2 minuty" / "5 minut" for spoken labels. */
 export function minutesSpoken(n: number): string {
   return `${n} ${n === 1 ? 'minutu' : n >= 2 && n <= 4 ? 'minuty' : 'minut'}`;
+}
+
+/** Spoken "za N minut". */
+export function inSpoken(ms: number, nowMs: number): string {
+  return `za ${minutesSpoken(minutesUntil(ms, nowMs))}`;
+}
+
+/** Spoken time of the next departure: "odjíždí teď" when under a minute away, else "za N minut". */
+export function leavingSpoken(ms: number, nowMs: number): string {
+  return minutesUntil(ms, nowMs) < 1 ? 'odjíždí teď' : inSpoken(ms, nowMs);
+}
+
+/** The hint to add the first favourite; null when there are some, or when they could not be loaded. */
+export function noFavouritesHint(empty: boolean, error: keyof typeof FAVOURITES_NOTE | null): string | null {
+  return empty && error !== 'load' ? 'Přidej oblíbenou zastávku ☆' : null;
 }
 
 const VEHICLE: Record<number, string> = { 0: 'Tramvaj', 3: 'Autobus', 800: 'Trolejbus' };

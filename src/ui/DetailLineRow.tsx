@@ -1,6 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { Route } from '../../contracts/timetable';
-import { clockLabel, minutesSpoken, nextAtLabel, timesLabel, vehicleName } from './format';
+import {
+  clockLabel,
+  isOverAnHourAway,
+  leavingSpoken,
+  nextAtLabel,
+  NO_DEPARTURE,
+  timesLabel,
+  vehicleName,
+} from './format';
 import { Headsign } from './Headsign';
 import { LineBadge } from './LineBadge';
 
@@ -13,16 +21,14 @@ interface Props {
 
 /** One line + headsign on the stop detail with its next departures. */
 export function DetailLineRow({ route, headsign, times, now }: Props) {
-  let text = 'dnes už nejede';
+  let text = NO_DEPARTURE;
   let spoken = text;
   const [first, ...rest] = times;
   if (first !== undefined) {
     // One comparison for what is seen and what is spoken: more than an hour away is a clock time.
-    const far = first - now > 60 * 60000;
+    const far = isOverAnHourAway(first, now);
     text = far ? [nextAtLabel(first), ...rest.map(clockLabel)].join(' · ') : timesLabel(times, now);
-    const mins = Math.floor((first - now) / 60000);
-    if (far) spoken = nextAtLabel(first);
-    else spoken = mins < 1 ? 'odjíždí teď' : `za ${minutesSpoken(mins)}`;
+    spoken = far ? nextAtLabel(first) : leavingSpoken(first, now);
     if (rest.length) spoken += `, další odjezdy: ${timesLabel(rest, now)}`;
   }
   return (

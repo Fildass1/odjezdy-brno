@@ -1,4 +1,14 @@
-import { clockLabel, minutesLabel, nextAtLabel, plusLabel, timesLabel, directionLabels } from '@/ui/format';
+import {
+  clockLabel,
+  directionLabels,
+  inSpoken,
+  leavingSpoken,
+  minutesLabel,
+  nextAtLabel,
+  noFavouritesHint,
+  plusLabel,
+  timesLabel,
+} from '@/ui/format';
 import type { TimedDeparture } from '@/engine/rows';
 import { at } from '../engine/fixture';
 
@@ -70,4 +80,19 @@ it('direction labels stay unique, also when two stop numbers share a platform su
     { id: 'U1Z3', dir: 'B' },
   ]);
   expect(labels).toEqual(['A (nástupiště U1Z1)', 'A (nástupiště U2Z1)', 'A (nástupiště 2)', 'B']);
+});
+
+it('spoken departure times: whole minutes, "odjíždí teď" under a minute', () => {
+  const now = at(D, '08:00');
+  expect(leavingSpoken(now + 59e3, now)).toBe('odjíždí teď');
+  expect(leavingSpoken(now + 2 * 60e3 + 59e3, now)).toBe('za 2 minuty');
+  expect(inSpoken(now + 30e3, now)).toBe('za 0 minut');
+  expect(inSpoken(now + 60e3, now)).toBe('za 1 minutu');
+});
+
+it('asks to add a favourite only when there is none and loading did not fail', () => {
+  expect(noFavouritesHint(true, null)).toBe('Přidej oblíbenou zastávku ☆');
+  expect(noFavouritesHint(true, 'damaged')).toBe('Přidej oblíbenou zastávku ☆');
+  expect(noFavouritesHint(true, 'load')).toBeNull();
+  expect(noFavouritesHint(false, null)).toBeNull();
 });

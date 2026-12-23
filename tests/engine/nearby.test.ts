@@ -1,4 +1,4 @@
-import { nearbyGroups } from '@/engine/nearby';
+import { nearbyGroups, nearestPlatformM } from '@/engine/nearby';
 import type { Bundle } from '../../contracts/timetable';
 import { makeBundle } from './fixture';
 
@@ -64,4 +64,11 @@ describe('nearbyGroups', () => {
     c.platforms[4]!.stops = [];
     expect(near()).toBeUndefined();
   });
+});
+
+it('the distance to a set of platforms is that of the nearest one, endless for none', () => {
+  const b = bundleAt([500, 300]);
+  expect(nearestPlatformM(b, [0, 1], lat0, lon0)).toBeCloseTo(500, 0);
+  expect(nearestPlatformM(b, [1, 2], lat0, lon0)).toBeCloseTo(300, 0);
+  expect(nearestPlatformM(b, [], lat0, lon0)).toBe(Infinity);
 });

@@ -1,4 +1,5 @@
 import type { Bundle } from '../../contracts/timetable';
+import { isBoardable } from './platforms';
 import { platformLines, type DelayMap, type TimedDeparture } from './rows';
 
 export interface DetailLine {
@@ -14,7 +15,7 @@ export interface DetailSection {
 
 /** Stop detail data: per boardable platform of a stop, each line+headsign with its next 3 departures. */
 export function buildDetail(b: Bundle, group: number, nowMs: number, delays?: DelayMap): DetailSection[] {
-  const platforms = (b.groups[group]?.platforms ?? []).filter((p) => b.platforms[p]!.stops.length > 0);
+  const platforms = (b.groups[group]?.platforms ?? []).filter((p) => isBoardable(b.platforms[p]!));
   return platforms.map((platform) => {
     const lines = platformLines(b, platform, nowMs, delays)
       .map((l) => ({ route: l.route, headsign: l.headsign, next: l.departures.slice(0, 3) }))

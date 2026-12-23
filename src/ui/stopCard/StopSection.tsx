@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import type { Bundle } from '../../../contracts/timetable';
 import { DepartureRow } from '../DepartureRow';
 import type { StopSectionData } from './useStopSections';
+import { BRAND } from '../colors';
 
 interface Props {
   section: StopSectionData;
@@ -39,6 +40,6 @@ export function StopSection({ section, bundle, now, multi, separated, onOpenStop
 }
 
 const styles = StyleSheet.create({
-  stop: { fontSize: 14, color: '#c8102e', fontWeight: '700' },
+  stop: { fontSize: 14, color: BRAND, fontWeight: '700' },
   nextStop: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#e4e4e8' },
 });

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BRAND } from '../colors';
 
 interface Props {
   title: string;
@@ -37,9 +38,9 @@ export function StopHeader({ title, distance, favourited, onBack, onStar }: Prop
 }
 
 const styles = StyleSheet.create({
-  bar: { backgroundColor: '#c8102e', flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 4 },
+  bar: { backgroundColor: BRAND, flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 4 },
   button: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   icon: { color: '#fff', fontSize: 24 },
   title: { flex: 1, color: '#fff', fontWeight: '700', fontSize: 18 },
-  sub: { backgroundColor: '#c8102e', color: '#fff', fontSize: 13, paddingHorizontal: 16, paddingBottom: 10 },
+  sub: { backgroundColor: BRAND, color: '#fff', fontSize: 13, paddingHorizontal: 16, paddingBottom: 10 },
 });

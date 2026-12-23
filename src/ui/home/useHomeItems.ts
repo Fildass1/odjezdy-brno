@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import type { Bundle } from '../../../contracts/timetable';
 import { arrangeFavourites, nearbyGroups, type NearbyGroup } from '../../engine/nearby';
+import { isBoardable } from '../../engine/platforms';
 import type { FavouriteCard } from '../favouriteShapes';
-import { favouritesNote } from '../format';
+import { favouritesNote, noFavouritesHint } from '../format';
 import { platformIndex } from '../platformIndex';
 import type { LocationState } from '../useLocation';
 
@@ -23,7 +24,8 @@ const LOCATION_NOTE = {
 function platformIndexes(bundle: Bundle, ids: string[]): number[] {
   return ids.flatMap((id) => {
     const i = platformIndex(bundle, id);
-    return bundle.platforms[i]?.stops.length ? [i] : [];
+    const platform = bundle.platforms[i];
+    return platform && isBoardable(platform) ? [i] : [];
   });
 }
 
@@ -67,8 +69,8 @@ export function useHomeItems({ bundle, cards, favouritedIds, error, location }: 
   return useMemo<HomeItem[]>(() => {
     const out: HomeItem[] = [{ kind: 'section', key: 's-fav', title: '★ Oblíbené' }];
     if (error) out.push({ kind: 'note', key: 'n-faverr', text: favouritesNote(error) });
-    if (favs.length === 0 && error !== 'load')
-      out.push({ kind: 'note', key: 'n-nofav', text: 'Přidej oblíbenou zastávku ☆' });
+    const hint = noFavouritesHint(favs.length === 0, error);
+    if (hint) out.push({ kind: 'note', key: 'n-nofav', text: hint });
     for (const f of arranged) out.push({ kind: 'fav', key: `f-${f.card.id}`, ...f });
     out.push({ kind: 'section', key: 's-near', title: 'V okolí' });
     if (location.status !== 'granted') out.push({ kind: 'note', key: 'n-loc', text: LOCATION_NOTE[location.status] });

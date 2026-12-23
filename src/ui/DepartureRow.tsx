@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { Bundle } from '../../contracts/timetable';
 import type { Row } from '../engine/rows';
-import { minutesLabel, minutesSpoken, nextAtLabel, plusLabel, vehicleName } from './format';
+import { inSpoken, leavingSpoken, minutesLabel, nextAtLabel, NO_DEPARTURE, plusLabel, vehicleName } from './format';
 import { Headsign } from './Headsign';
 import { LineBadge } from './LineBadge';
 
@@ -21,8 +21,8 @@ export function DepartureRow({ row, bundle, now, spokenStop }: Props) {
   let spoken: string;
   let urgent = false;
   if (!first) {
-    main = 'dnes už nejede';
-    spoken = 'dnes už nejede';
+    main = NO_DEPARTURE;
+    spoken = NO_DEPARTURE;
   } else if (row.state === 'later') {
     main = nextAtLabel(first.expectedMs);
     spoken = main;
@@ -30,9 +30,8 @@ export function DepartureRow({ row, bundle, now, spokenStop }: Props) {
     main = minutesLabel(first.expectedMs, now);
     next = plusLabel(second, now);
     urgent = main === 'teď';
-    const mins = Math.floor((first.expectedMs - now) / 60000);
-    spoken = urgent ? 'odjíždí teď' : `za ${minutesSpoken(mins)}`;
-    if (second) spoken += `, další za ${minutesSpoken(Math.floor((second.expectedMs - now) / 60000))}`;
+    spoken = leavingSpoken(first.expectedMs, now);
+    if (second) spoken += `, další ${inSpoken(second.expectedMs, now)}`;
   }
   const label = `${vehicleName(route.type)} ${route.name} směr ${row.headsign}${spokenStop ? `, ${spokenStop}` : ''}, ${spoken}`;
   const later = row.state !== 'soon';

@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import type { DirectionChoice } from '../favouriteShapes';
 import { directionLabels } from '../format';
 import { SheetHeading } from './SheetHeading';
+import { BRAND } from '../colors';
 
 interface Props {
   platforms: DirectionChoice[];
@@ -34,6 +35,6 @@ export function DirectionOptions({ platforms, picked, onFlip }: Props) {
 
 const styles = StyleSheet.create({
   option: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
-  box: { fontSize: 20, color: '#c8102e' },
+  box: { fontSize: 20, color: BRAND },
   optionText: { flex: 1, fontSize: 15, color: '#111' },
 });

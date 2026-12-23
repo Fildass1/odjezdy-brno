@@ -1,4 +1,5 @@
 import type { Bundle } from '../../contracts/timetable';
+import { isBoardable } from './platforms';
 
 export interface NearbyGroup {
   group: number;
@@ -20,6 +21,11 @@ export function haversineM(lat1: number, lon1: number, lat2: number, lon2: numbe
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
+/** Distance in metres to the nearest of the platforms (indices into the bundle); Infinity for none. */
+export function nearestPlatformM(b: Bundle, platforms: number[], lat: number, lon: number): number {
+  return Math.min(...platforms.map((p) => haversineM(lat, lon, b.platforms[p]!.lat, b.platforms[p]!.lon)));
+}
+
 /**
  * Stop groups within `radiusM` (inclusive), nearest first. Group distance is the distance to its nearest
  * remaining platform; platforms in `hiddenPlatformIds` (favourites) and arrival-only platforms are removed, and a
@@ -36,14 +42,10 @@ export function nearbyGroups(
   // The platform indices of a bundle point inside its list (isBundle checks it).
   b.groups.forEach((g, group) => {
     const platforms = g.platforms.filter(
-      (p) => b.platforms[p]!.stops.length > 0 && !hiddenPlatformIds.has(b.platforms[p]!.id),
+      (p) => isBoardable(b.platforms[p]!) && !hiddenPlatformIds.has(b.platforms[p]!.id),
     );
     if (platforms.length === 0) return;
-    let distanceM = Infinity;
-    for (const p of platforms) {
-      const pl = b.platforms[p]!;
-      distanceM = Math.min(distanceM, haversineM(lat, lon, pl.lat, pl.lon));
-    }
+    const distanceM = nearestPlatformM(b, platforms, lat, lon);
     if (distanceM <= radiusM) out.push({ group, distanceM, platforms });
   });
   return out.sort((a, c) => a.distanceM - c.distanceM);
@@ -68,9 +70,7 @@ export function arrangeFavourites(
 ): ArrangedCard[] {
   const saved = cards.map((_, index) => ({ index, far: false }));
   if (!coords) return saved;
-  const distance = cards.map((platforms) =>
-    Math.min(...platforms.map((p) => haversineM(coords.lat, coords.lon, b.platforms[p]!.lat, b.platforms[p]!.lon))),
-  ); // Infinity for a card without platforms
+  const distance = cards.map((platforms) => nearestPlatformM(b, platforms, coords.lat, coords.lon));
   const distanceOf = (c: ArrangedCard) => distance[c.index]!; // one distance per card
   const near = saved.filter((c) => distanceOf(c) <= radiusM);
   if (near.length === 0) return saved;

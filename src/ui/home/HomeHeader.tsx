@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { clockLabel } from '../format';
+import { BRAND } from '../colors';
 
 interface Props {
   now: number;
@@ -27,7 +28,7 @@ export function HomeHeader({ now, onAbout }: Props) {
 
 const styles = StyleSheet.create({
   bar: {
-    backgroundColor: '#c8102e',
+    backgroundColor: BRAND,
     paddingLeft: 14,
     paddingRight: 4,
     flexDirection: 'row',

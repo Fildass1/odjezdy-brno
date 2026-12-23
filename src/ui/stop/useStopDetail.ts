@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { Bundle } from '../../../contracts/timetable';
 import { buildDetail } from '../../engine/detail';
-import { haversineM } from '../../engine/nearby';
+import { nearestPlatformM } from '../../engine/nearby';
 import { directionLabels } from '../format';
 import { platformIndex } from '../platformIndex';
 
@@ -27,11 +27,8 @@ export function useStopDetail(
 
   let distance: string | null = null;
   if (bundle && stop && coords && sections.length > 0) {
-    const metres = sections.map(({ platform }) => {
-      const p = bundle.platforms[platform]!;
-      return haversineM(coords.lat, coords.lon, p.lat, p.lon);
-    });
-    distance = `${Math.round(Math.min(...metres))} m`;
+    const platformsShown = sections.map((s) => s.platform);
+    distance = `${Math.round(nearestPlatformM(bundle, platformsShown, coords.lat, coords.lon))} m`;
   }
 
   return { stop, sections, platforms, directions, distance };
