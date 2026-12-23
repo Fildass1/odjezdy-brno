@@ -4,6 +4,7 @@ import RootLayout, { ErrorBoundary } from '@/app/_layout';
 import { useBundle } from '@/data/BundleContext';
 import { useFavourites } from '@/data/favourites';
 import { bundle } from '../data/memoryIo';
+import { bundleState, favouritesState } from '../data/hookStates';
 
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
@@ -25,27 +26,10 @@ jest.mock('@/data/favourites', () => ({
   useFavourites: jest.fn(),
 }));
 
-const state = (over: Partial<ReturnType<typeof useBundle>>) =>
-  jest.mocked(useBundle).mockReturnValue({
-    bundle: null,
-    status: 'loading',
-    updateFailed: false,
-    stale: false,
-    appOutdated: false,
-    updating: false,
-    refresh: jest.fn(),
-    ...over,
-  });
+const state = (over: Parameters<typeof bundleState>[0]) =>
+  jest.mocked(useBundle).mockReturnValue(bundleState({ status: 'loading', ...over }));
 
-const favourites = (loaded: boolean) =>
-  jest.mocked(useFavourites).mockReturnValue({
-    cards: [],
-    dispatch: jest.fn(),
-    favouritedIds: new Set(),
-    loaded,
-    error: null,
-    flush: jest.fn(),
-  });
+const favourites = (loaded: boolean) => jest.mocked(useFavourites).mockReturnValue(favouritesState({ loaded }));
 
 beforeEach(() => {
   jest.mocked(SplashScreen.hide).mockClear();

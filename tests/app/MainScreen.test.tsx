@@ -9,6 +9,7 @@ import { localDate } from '@/engine/time';
 import { minutesLabel } from '@/ui/format';
 import { useLocation } from '@/ui/useLocation';
 import { useNow } from '@/ui/useNow';
+import { bundleState, favouritesState } from '../data/hookStates';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -36,26 +37,15 @@ function setup(opts: {
   updateFailed?: boolean;
   appOutdated?: boolean;
 }) {
-  const cards = opts.cards ?? [];
-  jest.mocked(useBundle).mockReturnValue({
-    bundle: cityBundle,
-    status: opts.status ?? 'ready',
-    updateFailed: opts.updateFailed ?? false,
-    stale: opts.stale ?? false,
-    refresh: opts.refresh ?? jest.fn(),
-    appOutdated: opts.appOutdated ?? false,
-    updating: opts.updating ?? false,
-  });
-  jest.mocked(useFavourites).mockReturnValue({
-    cards,
-    dispatch: jest.fn(),
-    favouritedIds: new Set(cards.flatMap((c) => c.platformIds)),
-    loaded: true,
-    flush: jest.fn(),
-    error: opts.favError ?? null,
-  });
-  jest.mocked(useLocation).mockReturnValue(opts.loc ?? { status: 'denied', coords: null });
-  jest.mocked(useNow).mockReturnValue(opts.now ?? at(8));
+  const { cards = [], now, loc, favError, ...timetable } = opts;
+  jest.mocked(useBundle).mockReturnValue(bundleState({ ...timetable, bundle: cityBundle }));
+  jest
+    .mocked(useFavourites)
+    .mockReturnValue(
+      favouritesState({ cards, favouritedIds: new Set(cards.flatMap((c) => c.platformIds)), error: favError ?? null }),
+    );
+  jest.mocked(useLocation).mockReturnValue(loc ?? { status: 'denied', coords: null });
+  jest.mocked(useNow).mockReturnValue(now ?? at(8));
 }
 
 beforeEach(() => mockPush.mockClear());
@@ -227,15 +217,7 @@ it('a collapsed nearby card stays with its stop when a new timetable renumbers t
   const swapped = structuredClone(cityBundle);
   swapped.groups.reverse();
   swapped.platforms.forEach((p) => (p.group = swapped.groups.length - 1 - p.group));
-  jest.mocked(useBundle).mockReturnValue({
-    bundle: swapped,
-    status: 'ready',
-    updateFailed: false,
-    stale: false,
-    appOutdated: false,
-    updating: false,
-    refresh: jest.fn(),
-  });
+  jest.mocked(useBundle).mockReturnValue(bundleState({ bundle: swapped }));
   await view.rerender(<Home />);
   expect(screen.getByLabelText('Rozbalit Konečného nám.')).toBeTruthy();
 });
@@ -252,15 +234,7 @@ it('a platform that became arrivals-only counts as changed, also on a collapsed 
   const bundle = structuredClone(cityBundle);
   bundle.platforms.find((p) => p.id === 'U1073Z1')!.stops = [];
   setup({ cards: [{ ...SCHOOL, platformIds: ['U1073Z1'] }] });
-  jest.mocked(useBundle).mockReturnValue({
-    bundle,
-    status: 'ready',
-    updateFailed: false,
-    stale: false,
-    appOutdated: false,
-    updating: false,
-    refresh: jest.fn(),
-  });
+  jest.mocked(useBundle).mockReturnValue(bundleState({ bundle }));
   await render(<Home />);
   expect(screen.getByText('zastávka se změnila - uprav oblíbenou')).toBeTruthy();
   expect(screen.queryByText(/0 zastávek/)).toBeNull();

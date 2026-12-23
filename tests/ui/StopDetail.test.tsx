@@ -5,6 +5,7 @@ import { useLocation } from '@/ui/useLocation';
 import { useNow } from '@/ui/useNow';
 import type { Bundle } from '../../contracts/timetable';
 import { at, makeBundle } from '../engine/fixture';
+import { bundleState } from '../data/hookStates';
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -33,20 +34,11 @@ function setup(
     updateFailed?: boolean;
   } = {},
 ) {
-  mockParam = opts.param ?? 'U1Z1';
-  jest.mocked(useBundle).mockReturnValue({
-    bundle: opts.bundle ?? makeBundle(),
-    status: opts.status ?? 'ready',
-    updateFailed: opts.updateFailed ?? false,
-    stale: opts.stale ?? false,
-    refresh: opts.refresh ?? jest.fn(),
-    appOutdated: false,
-    updating: opts.updating ?? false,
-  });
-  jest
-    .mocked(useLocation)
-    .mockReturnValue(opts.coords ? { status: 'granted', coords: opts.coords } : { status: 'denied', coords: null });
-  jest.mocked(useNow).mockReturnValue(opts.now ?? at('2026-12-16', '07:58'));
+  const { bundle = makeBundle(), now = at('2026-12-16', '07:58'), param = 'U1Z1', coords, ...timetable } = opts;
+  mockParam = param;
+  jest.mocked(useBundle).mockReturnValue(bundleState({ ...timetable, bundle }));
+  jest.mocked(useLocation).mockReturnValue(coords ? { status: 'granted', coords } : { status: 'denied', coords: null });
+  jest.mocked(useNow).mockReturnValue(now);
 }
 
 beforeEach(() => mockBack.mockClear());

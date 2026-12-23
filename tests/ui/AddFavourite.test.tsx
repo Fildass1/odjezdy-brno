@@ -7,6 +7,7 @@ import { useLocation } from '@/ui/useLocation';
 import { useNow } from '@/ui/useNow';
 import { memoryIo, storedCards } from '../data/memoryIo';
 import { at, makeBundle } from '../engine/fixture';
+import { bundleState } from '../data/hookStates';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
@@ -21,15 +22,7 @@ jest.mock('@/ui/useLocation');
 jest.mock('@/ui/useNow');
 
 beforeEach(() => {
-  jest.mocked(useBundle).mockReturnValue({
-    bundle: makeBundle(),
-    status: 'ready',
-    updateFailed: false,
-    stale: false,
-    appOutdated: false,
-    updating: false,
-    refresh: jest.fn(),
-  });
+  jest.mocked(useBundle).mockReturnValue(bundleState({ bundle: makeBundle() }));
   jest.mocked(useLocation).mockReturnValue({ status: 'denied', coords: null });
   jest.mocked(useNow).mockReturnValue(at('2026-12-16', '07:58'));
 });
