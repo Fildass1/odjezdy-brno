@@ -1,4 +1,4 @@
-import { checkForUpdate, loadLocal, MANIFEST_URL } from '@/data/bundleStore';
+import { AppOutdatedError, checkForUpdate, loadLocal, MANIFEST_URL } from '@/data/bundleStore';
 import { bundle, fakeFetch, manifestFor, memoryIo, serving } from './memoryIo';
 
 const stored = (...versions: ReturnType<typeof bundle>[]) =>
@@ -187,4 +187,18 @@ it('a failing cleanup does not fail the update', async () => {
   const io = memoryIo(stored(bundle('old')));
   io.remove = async () => Promise.reject(new Error('busy'));
   expect((await checkForUpdate(io, null, serving(bundle('aaa'))))?.version).toBe('aaa');
+});
+
+it.each([
+  ['manifest', bundle('bbb'), { formatVersion: 2 as 1 }],
+  ['bundle', { ...bundle('bbb'), formatVersion: 2 }, {}],
+])('a newer format in the %s says the app is outdated', async (_, body, over) => {
+  const fetchFn = fakeFetch({ 'manifest.json': manifestFor(bundle('bbb'), over), 'bundle-bbb.json': body });
+  await expect(checkForUpdate(memoryIo(), null, fetchFn)).rejects.toThrow(AppOutdatedError);
+});
+
+it.each([0, '2', undefined])('manifest format %s is a broken download, not an outdated app', async (formatVersion) => {
+  const failure = checkForUpdate(memoryIo(), null, serving(bundle('aaa'), { formatVersion: formatVersion as 1 }));
+  await expect(failure).rejects.toThrow('Unknown manifest format');
+  await expect(failure).rejects.not.toThrow(AppOutdatedError);
 });

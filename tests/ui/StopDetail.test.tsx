@@ -38,6 +38,7 @@ function setup(
     updateFailed: false,
     stale: opts.stale ?? false,
     refresh: opts.refresh ?? jest.fn(),
+    appOutdated: false,
   });
   jest
     .mocked(useLocation)

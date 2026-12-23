@@ -31,6 +31,7 @@ const state = (over: Partial<ReturnType<typeof useBundle>>) =>
     status: 'loading',
     updateFailed: false,
     stale: false,
+    appOutdated: false,
     refresh: jest.fn(),
     ...over,
   });
@@ -89,4 +90,10 @@ it('a crash hides the splash and offers a retry instead of a blank screen', asyn
   expect(SplashScreen.hide).toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Zkusit znovu' }));
   expect(retry).toHaveBeenCalled();
+});
+
+it('tells the user to update the app when the timetable cannot be read by it', async () => {
+  state({ status: 'missing', updateFailed: true, appOutdated: true });
+  await render(<RootLayout />);
+  expect(screen.getByText(/Nainstaluj novou verzi aplikace/)).toBeTruthy();
 });

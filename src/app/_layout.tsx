@@ -11,7 +11,7 @@ SplashScreen.preventAutoHideAsync().catch((e: unknown) => console.warn('[odjezdy
 
 /** Chooses between splash, first-launch screen and the app, by the state of the timetable. */
 function Screens() {
-  const { status, updateFailed, refresh } = useBundle();
+  const { status, updateFailed, appOutdated, refresh } = useBundle();
   const { loaded } = useFavourites();
   const loading = status === 'loading' || !loaded;
   useEffect(() => {
@@ -19,7 +19,7 @@ function Screens() {
   }, [loading]);
 
   if (loading) return null;
-  if (status === 'missing') return <FirstLaunch failed={updateFailed} onRetry={refresh} />;
+  if (status === 'missing') return <FirstLaunch failed={updateFailed} appOutdated={appOutdated} onRetry={refresh} />;
   return (
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />

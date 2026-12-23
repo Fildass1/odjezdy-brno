@@ -32,6 +32,7 @@ function setup(opts: {
   stale?: boolean;
   favError?: 'load' | 'save' | 'damaged' | 'outdated';
   refresh?: () => void;
+  appOutdated?: boolean;
 }) {
   const cards = opts.cards ?? [];
   jest.mocked(useBundle).mockReturnValue({
@@ -40,6 +41,7 @@ function setup(opts: {
     updateFailed: false,
     stale: opts.stale ?? false,
     refresh: opts.refresh ?? jest.fn(),
+    appOutdated: opts.appOutdated ?? false,
   });
   jest.mocked(useFavourites).mockReturnValue({
     cards,
@@ -222,9 +224,14 @@ it('a collapsed nearby card stays with its stop when a new timetable renumbers t
   const swapped = structuredClone(cityBundle);
   swapped.groups.reverse();
   swapped.platforms.forEach((p) => (p.group = swapped.groups.length - 1 - p.group));
-  jest
-    .mocked(useBundle)
-    .mockReturnValue({ bundle: swapped, status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({
+    bundle: swapped,
+    status: 'ready',
+    updateFailed: false,
+    stale: false,
+    appOutdated: false,
+    refresh: jest.fn(),
+  });
   await view.rerender(<Home />);
   expect(screen.getByLabelText('Rozbalit Konečného nám.')).toBeTruthy();
 });
@@ -241,9 +248,14 @@ it('a platform that became arrivals-only counts as changed, also on a collapsed 
   const bundle = structuredClone(cityBundle);
   bundle.platforms.find((p) => p.id === 'U1073Z1')!.stops = [];
   setup({ cards: [{ ...SCHOOL, platformIds: ['U1073Z1'] }] });
-  jest
-    .mocked(useBundle)
-    .mockReturnValue({ bundle, status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({
+    bundle,
+    status: 'ready',
+    updateFailed: false,
+    stale: false,
+    appOutdated: false,
+    refresh: jest.fn(),
+  });
   await render(<Home />);
   expect(screen.getByText('zastávka se změnila - uprav oblíbenou')).toBeTruthy();
   expect(screen.queryByText(/0 zastávek/)).toBeNull();
@@ -322,4 +334,21 @@ describe('favourites follow location (AC13)', () => {
     expect(screen.getByLabelText('Sbalit Ze školy')).toBeTruthy();
     expect(screen.getByLabelText('Sbalit Do školy')).toBeTruthy();
   });
+});
+
+const OUTDATED = 'Aplikace je zastaralá - nainstaluj novou verzi, jinak se jízdní řád nebude aktualizovat';
+
+it('an outdated app is said to the user while the timetable stays in use', async () => {
+  setup({ cards: [SCHOOL], appOutdated: true });
+  await render(<Home />);
+  expect(screen.getByText(OUTDATED)).toBeTruthy();
+  expect(screen.getAllByText(/Komárov/)).not.toHaveLength(0);
+});
+
+it('with an outdated app an expired timetable does not blame the connection or offer a retry', async () => {
+  setup({ status: 'expired', appOutdated: true });
+  await render(<Home />);
+  expect(screen.getByText(OUTDATED)).toBeTruthy();
+  expect(screen.getByText('Jízdní řád je zastaralý')).toBeTruthy();
+  expect(screen.queryByText(/internetu|Klepnutím/)).toBeNull();
 });

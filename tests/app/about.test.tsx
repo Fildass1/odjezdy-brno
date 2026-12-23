@@ -12,6 +12,7 @@ beforeEach(() =>
     status: 'ready',
     updateFailed: false,
     stale: false,
+    appOutdated: false,
     refresh: jest.fn(),
   }),
 );

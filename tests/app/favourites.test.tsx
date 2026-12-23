@@ -14,9 +14,14 @@ const CARDS = [
 ];
 
 async function setup() {
-  jest
-    .mocked(useBundle)
-    .mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({
+    bundle: makeBundle(),
+    status: 'ready',
+    updateFailed: false,
+    stale: false,
+    appOutdated: false,
+    refresh: jest.fn(),
+  });
   const io = memoryIo({ 'favourites.a.json': JSON.stringify({ seq: 1, version: 1, cards: CARDS }) });
   await render(
     <FavouritesProvider io={io}>
@@ -117,9 +122,14 @@ it('removing the last platform of a card asks first, then deletes the card', asy
 
 it('saves a rename that is still waiting when the screen is left', async () => {
   const io = memoryIo({ 'favourites.a.json': JSON.stringify({ seq: 1, version: 1, cards: CARDS }) });
-  jest
-    .mocked(useBundle)
-    .mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({
+    bundle: makeBundle(),
+    status: 'ready',
+    updateFailed: false,
+    stale: false,
+    appOutdated: false,
+    refresh: jest.fn(),
+  });
   const screenIn = (child: React.ReactNode) => <FavouritesProvider io={io}>{child}</FavouritesProvider>;
   const editor = await render(screenIn(<Favourites />));
   await fireEvent.changeText(await screen.findByDisplayValue('Do školy'), 'Škola');
@@ -138,9 +148,14 @@ it.each([
   ['{"seq":1,"version":2}', 'Oblíbené se nepodařilo načíst - změny se neuloží.'],
   ['{', 'Uložené oblíbené byly poškozené a nešly načíst.'],
 ])('says why the list is empty (%s)', async (text, note) => {
-  jest
-    .mocked(useBundle)
-    .mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({
+    bundle: makeBundle(),
+    status: 'ready',
+    updateFailed: false,
+    stale: false,
+    appOutdated: false,
+    refresh: jest.fn(),
+  });
   await render(
     <FavouritesProvider io={memoryIo({ 'favourites.a.json': text })}>
       <Favourites />

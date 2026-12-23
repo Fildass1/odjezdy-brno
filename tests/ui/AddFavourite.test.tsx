@@ -21,9 +21,14 @@ jest.mock('@/ui/useLocation');
 jest.mock('@/ui/useNow');
 
 beforeEach(() => {
-  jest
-    .mocked(useBundle)
-    .mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue({
+    bundle: makeBundle(),
+    status: 'ready',
+    updateFailed: false,
+    stale: false,
+    appOutdated: false,
+    refresh: jest.fn(),
+  });
   jest.mocked(useLocation).mockReturnValue({ status: 'denied', coords: null });
   jest.mocked(useNow).mockReturnValue(at('2026-12-16', '07:58'));
 });

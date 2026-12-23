@@ -16,6 +16,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - Favourites: add from the stop detail (☆), rename, reorder, delete; saved on the phone. A card says when its
   platform is gone from the timetable. The built-in demo card is removed, a fresh install starts empty
 
+- A message that the app needs to be updated when the published timetable has a newer format; the stored
+  timetable keeps working
+
 ### Changed
 - Tooling: Prettier formatting checked in CI, type-aware lint for `pipeline/` and promise/switch rules for the
   app, weekly grouped Dependabot updates (2026-12-22)

@@ -15,7 +15,7 @@ import { useNow } from '@/ui/useNow';
 export default function Home() {
   const router = useRouter();
   const now = useNow();
-  const { bundle, status, stale, refresh } = useBundle();
+  const { bundle, status, stale, appOutdated, refresh } = useBundle();
   const { cards, favouritedIds, error } = useFavourites();
   const location = useLocation();
   const items = useHomeItems({ bundle, cards, favouritedIds, error, location });
@@ -25,7 +25,7 @@ export default function Home() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <HomeHeader now={now} onAbout={() => router.push('/about')} />
-      <TimetableWarnings expired={status === 'expired'} stale={stale} onRetry={refresh} />
+      <TimetableWarnings expired={status === 'expired'} stale={stale} appOutdated={appOutdated} onRetry={refresh} />
       <HomeList
         items={items}
         bundle={bundle}

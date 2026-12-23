@@ -2,17 +2,20 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 interface Props {
   failed: boolean;
+  appOutdated: boolean; // the failure is that only a newer app can read the timetable
   onRetry: () => void;
 }
 
 /** Shown while the phone has no timetable yet: downloading, or failed with a retry button. */
-export function FirstLaunch({ failed, onRetry }: Props) {
+export function FirstLaunch({ failed, appOutdated, onRetry }: Props) {
   return (
     <View style={styles.screen}>
       {failed ? (
         <>
           <Text style={styles.text} accessibilityLiveRegion="polite">
-            Jízdní řád se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.
+            {appOutdated
+              ? 'Aplikace je zastaralá a nový jízdní řád neumí přečíst. Nainstaluj novou verzi aplikace.'
+              : 'Jízdní řád se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.'}
           </Text>
           <Pressable style={styles.button} onPress={onRetry} accessibilityRole="button">
             <Text style={styles.buttonText}>Zkusit znovu</Text>

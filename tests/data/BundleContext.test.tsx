@@ -148,3 +148,27 @@ describe('checking again when the app returns to the foreground', () => {
     expect(failing).toHaveBeenCalledTimes(1);
   });
 });
+
+function OutdatedProbe() {
+  const { status, bundle: b, appOutdated, refresh } = useBundle();
+  return <Text onPress={refresh}>{`${status}|${b?.version ?? '-'}|${appOutdated}`}</Text>;
+}
+
+it.each([
+  ['a stored timetable, which keeps working', () => storedIo(bundle('aaa', today())), 'ready|aaa'],
+  ['nothing stored', () => memoryIo(), 'missing|-'],
+])('a newer published format with %s reports an outdated app until a check succeeds', async (_, io, state) => {
+  let served = serving(bundle('bbb', today()), { formatVersion: 2 as 1 });
+  await render(
+    <BundleProvider io={io()} fetchFn={((url: string) => served(url)) as typeof fetch}>
+      <OutdatedProbe />
+    </BundleProvider>,
+  );
+  await shows(`${state}|true`);
+  served = fakeFetch({}); // a network failure does not take the knowledge back
+  await fireEvent.press(screen.getByText(`${state}|true`));
+  await shows(`${state}|true`);
+  served = serving(bundle('ccc', today()));
+  await fireEvent.press(screen.getByText(`${state}|true`));
+  await shows('ready|ccc|false');
+});

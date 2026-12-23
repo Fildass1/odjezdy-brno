@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 import { AppState } from 'react-native';
 import type { Bundle } from '../../contracts/timetable';
 import { coverage, isStale } from '../engine/time';
-import { checkForUpdate, type FileIo, loadLocal } from './bundleStore';
+import { AppOutdatedError, checkForUpdate, type FileIo, loadLocal } from './bundleStore';
 import { fileIo } from './fileIo';
 
 export type BundleStatus = 'loading' | 'ready' | 'missing' | 'expired';
@@ -15,6 +15,7 @@ interface Store {
   bundle: Bundle | null;
   loaded: boolean;
   updateFailed: boolean;
+  appOutdated: boolean;
   refresh(): void;
 }
 
@@ -22,6 +23,7 @@ const BundleStoreContext = createContext<Store>({
   bundle: null,
   loaded: false,
   updateFailed: false,
+  appOutdated: false,
   refresh: () => {},
 });
 
@@ -36,6 +38,7 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
   const [bundle, setBundle] = useState<Bundle | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [updateFailed, setUpdateFailed] = useState(false);
+  const [appOutdated, setAppOutdated] = useState(false);
   const current = useRef<Bundle | null>(null);
   const busy = useRef(true); // until the stored bundle has been read
   const started = useRef(false);
@@ -49,6 +52,7 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
     checkForUpdate(io, current.current, fetchFn)
       .then((next) => {
         wait = RECHECK_AFTER_OK_MS;
+        setAppOutdated(false); // only a successful check takes it back
         if (!next) return;
         current.current = next;
         setBundle(next);
@@ -56,6 +60,7 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
       .catch((e: unknown) => {
         console.warn('[odjezdy] timetable update failed', e);
         setUpdateFailed(true);
+        if (e instanceof AppOutdatedError) setAppOutdated(true);
       })
       .finally(() => {
         busy.current = false;
@@ -90,7 +95,9 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
       });
   }, [io, refresh]);
 
-  return <BundleStoreContext value={{ bundle, loaded, updateFailed, refresh }}>{children}</BundleStoreContext>;
+  return (
+    <BundleStoreContext value={{ bundle, loaded, updateFailed, appOutdated, refresh }}>{children}</BundleStoreContext>
+  );
 }
 
 /** Depends on today's date, so it is worked out on every render, never stored. */
@@ -108,17 +115,19 @@ function staleOf(bundle: Bundle | null, status: BundleStatus): boolean {
 /**
  * The timetable on the phone. `stale`: not expired, but so old that updating has evidently stopped working.
  * `updateFailed`: the last update attempt threw; `refresh` tries again.
+ * `appOutdated`: the published timetable needs a newer app; the stored one stays in use.
  */
 export function useBundle(): {
   bundle: Bundle | null;
   status: BundleStatus;
   stale: boolean;
   updateFailed: boolean;
+  appOutdated: boolean;
   refresh(): void;
 } {
   'use no memo'; // the React Compiler must not cache the date-dependent status
-  const { bundle, loaded, updateFailed, refresh } = useContext(BundleStoreContext);
+  const { bundle, loaded, updateFailed, appOutdated, refresh } = useContext(BundleStoreContext);
   const status = statusOf(bundle, loaded);
   const stale = staleOf(bundle, status);
-  return { bundle, status, stale, updateFailed, refresh };
+  return { bundle, status, stale, updateFailed, appOutdated, refresh };
 }
