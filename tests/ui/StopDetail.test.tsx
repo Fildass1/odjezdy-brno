@@ -85,7 +85,7 @@ it('no distance without a location', async () => {
 
 it('any platform id of the stop opens the whole stop, and only boardable platforms are listed', async () => {
   const bundle = makeBundle();
-  bundle.platforms[2].stops = []; // arrivals only
+  bundle.platforms[2]!.stops = []; // arrivals only
   setup({ bundle, param: 'U2Z1' });
   await render(<StopDetail />);
   expect(screen.getByText('Kruh')).toBeTruthy();
@@ -168,7 +168,7 @@ it('exactly 60 minutes away is still minutes, seen and spoken', async () => {
 
 it('a stop with nothing to board says so and offers no star', async () => {
   const bundle = makeBundle();
-  for (const p of bundle.groups[0].platforms) bundle.platforms[p].stops = [];
+  for (const p of bundle.groups[0]!.platforms) bundle.platforms[p]!.stops = [];
   setup({ bundle });
   await render(<StopDetail />);
   expect(screen.getByText('Z této zastávky nic neodjíždí.')).toBeTruthy();

@@ -83,13 +83,13 @@ it('multi-stop favourite card lists one stop after the other, soonest first with
     return [
       stop,
       ...rows.flatMap((r) => [
-        cityBundle.routes[r.route].name,
+        cityBundle.routes[r.route]!.name,
         `→ ${r.headsign}`,
         minutesLabel(r.first!.expectedMs, now),
       ]),
     ];
   });
-  expect(expected[0].slice(1)).not.toEqual(expected[1].slice(1)); // the two stops must differ for this to prove anything
+  expect(expected[0]!.slice(1)).not.toEqual(expected[1]!.slice(1)); // the two stops must differ for this to prove anything
   const shown = screen
     .getAllByText(/^(Česká|Grohova)$|^→ |^\d+$|^\d+ min$|^teď$/)
     .map((n) => [n.props.children].flat().join(''));
@@ -182,9 +182,9 @@ it('in a card with several stops, tapping a stop opens that stop', async () => {
   await fireEvent.press(screen.getByText('Grohova'));
   expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');
   const rows = screen.getAllByText('→ Osová'); // Česká first, then Grohova
-  await fireEvent.press(rows[1]);
+  await fireEvent.press(rows[1]!);
   expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');
-  await fireEvent.press(rows[0]);
+  await fireEvent.press(rows[0]!);
   expect(mockPush).toHaveBeenLastCalledWith('/stop/U1073Z1');
   await fireEvent.press(screen.getByLabelText('Grohova. Otevřít detail'));
   expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');

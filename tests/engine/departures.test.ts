@@ -9,8 +9,8 @@ describe('departuresAt', () => {
   it('Saturday shows only Saturday trips (AC11)', () => {
     const ds = departuresAt(b, 0, at('2026-12-19', '06:00'), at('2026-12-19', '20:00'));
     expect(trips(ds)).toEqual([3]);
-    expect(ds[0].scheduledMs).toBe(at('2026-12-19', '10:00'));
-    expect(ds[0].serviceDate).toBe('2026-12-19');
+    expect(ds[0]!.scheduledMs).toBe(at('2026-12-19', '10:00'));
+    expect(ds[0]!.serviceDate).toBe('2026-12-19');
   });
   it('a calendar_dates-removed day shows nothing for that service (AC11)', () => {
     expect(departuresAt(b, 0, at('2026-12-15', '06:00'), at('2026-12-15', '20:00'))).toEqual([]);
@@ -19,9 +19,9 @@ describe('departuresAt', () => {
   it('at 00:30 Saturday shows Friday trip at 25:10 as 01:10', () => {
     const ds = departuresAt(b, 0, at('2026-12-19', '00:30'), at('2026-12-19', '03:00'));
     expect(trips(ds)).toEqual([5]);
-    expect(ds[0].serviceDate).toBe('2026-12-18');
-    expect(ds[0].scheduledMs).toBe(at('2026-12-19', '01:10'));
-    expect(ds[0].scheduledMs).toBe(serviceDayStartMs('2026-12-18') + (25 * 3600 + 600) * 1000);
+    expect(ds[0]!.serviceDate).toBe('2026-12-18');
+    expect(ds[0]!.scheduledMs).toBe(at('2026-12-19', '01:10'));
+    expect(ds[0]!.scheduledMs).toBe(serviceDayStartMs('2026-12-18') + (25 * 3600 + 600) * 1000);
   });
   it('returns departures in [from, to) sorted by scheduledMs', () => {
     const ds = departuresAt(b, 0, at('2026-12-16', '08:00'), at('2026-12-16', '09:30'));
@@ -46,6 +46,6 @@ describe('departuresAt', () => {
     const ds = departuresAt(dst, 0, from, Date.parse('2026-03-28T22:30:00Z')); // to = 23:30 local
     expect(ds.length).toBeGreaterThan(0);
     expect(ds.every((d) => d.serviceDate === '2026-03-29')).toBe(true);
-    expect(ds[0].scheduledMs).toBe(Date.parse('2026-03-28T22:10:00Z'));
+    expect(ds[0]!.scheduledMs).toBe(Date.parse('2026-03-28T22:10:00Z'));
   });
 });

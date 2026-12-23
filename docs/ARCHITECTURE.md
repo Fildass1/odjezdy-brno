@@ -81,6 +81,8 @@ not work around it with `require()` or `import()`.
 
 - `src/engine/` has no React, network, storage or clock access: the current time is a parameter.
 - `contracts/` holds types and constants only, and only what both the pipeline and the app use.
+- The indices inside a `Bundle` point inside their lists (`isBundle` rejects one where they do not), so code
+  reading it may assert them with `!` under `noUncheckedIndexedAccess`.
 - The first screen never waits for the network.
 - A wrong delay is worse than none: when unsure, show the timetable time.
 - An incompatible change of the bundle format raises `FORMAT_VERSION`; an installed app can be

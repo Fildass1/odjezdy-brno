@@ -54,11 +54,11 @@ it('renames while typing; an emptied field brings back the name from before edit
   const cards = await setup();
   const input = screen.getByDisplayValue('Do školy');
   await fireEvent.changeText(input, 'Škola');
-  await waitFor(() => expect(cards()[0].name).toBe('Škola'));
+  await waitFor(() => expect(cards()[0]!.name).toBe('Škola'));
   await fireEvent.changeText(input, '');
   await fireEvent(input, 'blur');
   expect(screen.getByDisplayValue('Do školy')).toBeTruthy();
-  await waitFor(() => expect(cards()[0].name).toBe('Do školy'));
+  await waitFor(() => expect(cards()[0]!.name).toBe('Do školy'));
 });
 
 it.each([
@@ -75,7 +75,7 @@ it.each([
     }
     expect(screen.getByDisplayValue('')).toBeTruthy(); // the field stays empty for the new name
     await act(async () => jest.advanceTimersByTimeAsync(600));
-    expect(cards()[0].name).toBe('Do školy');
+    expect(cards()[0]!.name).toBe('Do školy');
     await fireEvent(input, 'blur');
     expect(screen.getByDisplayValue('Do školy')).toBeTruthy();
   } finally {
@@ -90,7 +90,7 @@ it('each editing session remembers its own name', async () => {
   await fireEvent(input, 'blur');
   await fireEvent(input, 'focus');
   await fireEvent.changeText(input, '');
-  await waitFor(() => expect(cards()[0].name).toBe('Škola'));
+  await waitFor(() => expect(cards()[0]!.name).toBe('Škola'));
 });
 
 it('moves cards up and down', async () => {
@@ -104,7 +104,7 @@ it('moves cards up and down', async () => {
 it('removes a platform, and deleting a card asks first', async () => {
   const cards = await setup();
   await fireEvent.press(screen.getByRole('button', { name: 'Odebrat Kruh · Směr Bystrc (nástupiště 2)' }));
-  await waitFor(() => expect(cards()[0].platformIds).toEqual(['U1Z1']));
+  await waitFor(() => expect(cards()[0]!.platformIds).toEqual(['U1Z1']));
   const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await fireEvent.press(screen.getByRole('button', { name: 'Smazat Do školy' }));
   expect(ask).toHaveBeenCalled();
@@ -135,12 +135,12 @@ it('saves a rename that is still waiting when the screen is left', async () => {
   const screenIn = (child: React.ReactNode) => <FavouritesProvider io={io}>{child}</FavouritesProvider>;
   const editor = await render(screenIn(<Favourites />));
   await fireEvent.changeText(await screen.findByDisplayValue('Do školy'), 'Škola');
-  expect(storedCards(io)[0].name).toBe('Do školy');
+  expect(storedCards(io)[0]!.name).toBe('Do školy');
   jest.useFakeTimers();
   try {
     await editor.rerender(screenIn(null));
     await act(async () => jest.advanceTimersByTimeAsync(0));
-    expect(storedCards(io)[0].name).toBe('Škola');
+    expect(storedCards(io)[0]!.name).toBe('Škola');
   } finally {
     jest.useRealTimers();
   }

@@ -4,7 +4,7 @@ import { serviceDayStartMs } from '@/engine/time';
 /** Epoch ms of local `HH:MM` (may be >= 24:00) on the service day `date`. */
 export function at(date: string, hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
-  return serviceDayStartMs(date) + (h * 3600 + m * 60) * 1000;
+  return serviceDayStartMs(date) + (h! * 3600 + m! * 60) * 1000;
 }
 
 /** Bundle with the given start date and number of days and a single always-on service. */

@@ -249,7 +249,7 @@ describe('useLocation', () => {
       const { unmount } = await renderHook(() => useLocation());
       const i = start.mock.calls.findIndex(([, ms]) => ms === 12000);
       expect(i).toBeGreaterThanOrEqual(0);
-      const timer = start.mock.results[i].value;
+      const timer = start.mock.results[i]!.value;
       expect(stop).not.toHaveBeenCalledWith(timer);
       await unmount();
       expect(stop).toHaveBeenCalledWith(timer);
