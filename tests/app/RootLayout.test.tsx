@@ -4,6 +4,7 @@ import RootLayout, { ErrorBoundary } from '@/app/_layout';
 import { useBundle } from '@/data/BundleContext';
 import { useFavourites } from '@/data/favourites';
 import { bundle } from '../data/memoryIo';
+import { bundleState, favouritesState } from '../data/hookStates';
 
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
@@ -25,25 +26,10 @@ jest.mock('@/data/favourites', () => ({
   useFavourites: jest.fn(),
 }));
 
-const state = (over: Partial<ReturnType<typeof useBundle>>) =>
-  jest.mocked(useBundle).mockReturnValue({
-    bundle: null,
-    status: 'loading',
-    updateFailed: false,
-    stale: false,
-    refresh: jest.fn(),
-    ...over,
-  });
+const state = (over: Parameters<typeof bundleState>[0]) =>
+  jest.mocked(useBundle).mockReturnValue(bundleState({ status: 'loading', ...over }));
 
-const favourites = (loaded: boolean) =>
-  jest.mocked(useFavourites).mockReturnValue({
-    cards: [],
-    dispatch: jest.fn(),
-    favouritedIds: new Set(),
-    loaded,
-    error: null,
-    flush: jest.fn(),
-  });
+const favourites = (loaded: boolean) => jest.mocked(useFavourites).mockReturnValue(favouritesState({ loaded }));
 
 beforeEach(() => {
   jest.mocked(SplashScreen.hide).mockClear();
@@ -89,4 +75,10 @@ it('a crash hides the splash and offers a retry instead of a blank screen', asyn
   expect(SplashScreen.hide).toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Zkusit znovu' }));
   expect(retry).toHaveBeenCalled();
+});
+
+it('tells the user to update the app when the timetable cannot be read by it', async () => {
+  state({ status: 'missing', updateFailed: true, appOutdated: true });
+  await render(<RootLayout />);
+  expect(screen.getByText(/Nainstaluj novou verzi aplikace/)).toBeTruthy();
 });

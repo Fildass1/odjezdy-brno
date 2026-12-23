@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AppState, type AppStateStatus, Text } from 'react-native';
+import { type AppStateStatus, Text } from 'react-native';
 import { BundleProvider, useBundle } from '@/data/BundleContext';
 import type { FileIo } from '@/data/bundleStore';
 import { addDays, localDate } from '@/engine/time';
+import { captureAppState, restoreAppState } from '../helpers/appState';
 import { bundle, fakeFetch, memoryIo, serving } from './memoryIo';
 
 const today = () => localDate(Date.now());
@@ -92,19 +93,18 @@ it.each([
 describe('checking again when the app returns to the foreground', () => {
   const MINUTE = 60_000;
   let now = 0;
-  let listeners: ((s: AppStateStatus) => void)[] = [];
+  let send: (s: AppStateStatus) => void;
   beforeEach(() => {
     now = Date.now();
-    listeners = [];
+    send = captureAppState();
     jest.spyOn(Date, 'now').mockImplementation(() => now);
-    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, l) => {
-      listeners.push(l as (s: AppStateStatus) => void);
-      return { remove: () => void (listeners = listeners.filter((x) => x !== l)) } as never;
-    });
   });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    restoreAppState();
+  });
 
-  const appState = (s: AppStateStatus) => act(async () => listeners.forEach((l) => l(s)));
+  const appState = (s: AppStateStatus) => act(async () => send(s));
   const after = async (ms: number) => {
     now += ms;
     await appState('active');
@@ -147,4 +147,70 @@ describe('checking again when the app returns to the foreground', () => {
     await appState('background');
     expect(failing).toHaveBeenCalledTimes(1);
   });
+});
+
+function OutdatedProbe() {
+  const { status, bundle: b, appOutdated, refresh } = useBundle();
+  return <Text onPress={refresh}>{`${status}|${b?.version ?? '-'}|${appOutdated}`}</Text>;
+}
+
+it.each([
+  ['a stored timetable, which keeps working', () => storedIo(bundle('aaa', today())), 'ready|aaa'],
+  ['nothing stored', () => memoryIo(), 'missing|-'],
+])('a newer published format with %s reports an outdated app until a check succeeds', async (_, io, state) => {
+  let served = serving(bundle('bbb', today()), { formatVersion: 2 as 1 });
+  await render(
+    <BundleProvider io={io()} fetchFn={((url: string) => served(url)) as typeof fetch}>
+      <OutdatedProbe />
+    </BundleProvider>,
+  );
+  await shows(`${state}|true`);
+  served = fakeFetch({}); // a network failure does not take the knowledge back
+  await fireEvent.press(screen.getByText(`${state}|true`));
+  await shows(`${state}|true`);
+  served = serving(bundle('ccc', today()));
+  await fireEvent.press(screen.getByText(`${state}|true`));
+  await shows('ready|ccc|false');
+});
+
+function UpdatingProbe() {
+  const { updating, updateFailed, refresh } = useBundle();
+  return <Text onPress={refresh}>{`updating ${updating}, failed ${updateFailed}`}</Text>;
+}
+
+it('says that an update is running until it ends', async () => {
+  const fetchFn = jest.fn(never);
+  await render(
+    <BundleProvider io={storedIo(bundle('aaa', today()))} fetchFn={fetchFn}>
+      <UpdatingProbe />
+    </BundleProvider>,
+  );
+  await shows('updating true, failed false');
+  await act(async () => hanging.splice(0).forEach((reject) => reject(new Error('offline'))));
+  await shows('updating false, failed true');
+  await fireEvent.press(screen.getByText('updating false, failed true'));
+  await shows('updating true, failed false');
+});
+
+function NewerProbe() {
+  const { bundle: b, nothingNewer, refresh } = useBundle();
+  return <Text onPress={refresh}>{`${b?.version ?? '-'}, nothing newer ${nothingNewer}`}</Text>;
+}
+
+it('remembers that the last check found nothing newer, until the next one', async () => {
+  let served: typeof fetch = serving(bundle('aaa', today()));
+  await render(
+    <BundleProvider io={storedIo(bundle('aaa', today()))} fetchFn={((url: string) => served(url)) as typeof fetch}>
+      <NewerProbe />
+    </BundleProvider>,
+  );
+  await shows('aaa, nothing newer true');
+  served = never;
+  await fireEvent.press(screen.getByText('aaa, nothing newer true'));
+  await shows('aaa, nothing newer false');
+  await act(async () => hanging.splice(0).forEach((reject) => reject(new Error('offline'))));
+  await shows('aaa, nothing newer false');
+  served = serving(bundle('bbb', today()));
+  await fireEvent.press(screen.getByText('aaa, nothing newer false'));
+  await shows('bbb, nothing newer false');
 });

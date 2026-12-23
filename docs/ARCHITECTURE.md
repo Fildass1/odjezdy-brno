@@ -33,10 +33,10 @@ Where things live today. Names are given without links on purpose: search for th
 | Path | Responsibility | Look for |
 |---|---|---|
 | `src/app/` | Screens and navigation (expo-router: every file is a route). Thin: they read the data hooks and compose named parts from `src/ui/`; no departure logic. | `index.tsx` main screen, `stop/[platformId].tsx` stop detail (routed by platform id, stable across timetables), `favourites.tsx` edit favourites, `about.tsx` attribution |
-| `src/engine/` | Pure departure logic: calendar, next departures, rows, applying delays, nearby stops | `departuresAt`, `buildRows`, `buildDetail`, `applyDelay`, `nearbyGroups`, `arrangeFavourites`, `coverage`, `isStale` |
+| `src/engine/` | Pure departure logic: calendar, next departures, rows, applying delays, nearby stops | `departuresAt`, `buildRows`, `buildDetail`, `applyDelay`, `isBoardable`, `nearestPlatformM`, `nearbyGroups`, `arrangeFavourites`, `coverage`, `isStale` |
 | `src/realtime/` | *Planned.* Fetch + decode GTFS-RT, estimate delays conservatively | - |
 | `src/data/` | Access to the timetable and favourites. The timetable is stored on the phone and updated from the published bundle; favourites are saved on the phone in their own folder, through the same `FileIo` contract | `useBundle`, `loadLocal`, `checkForUpdate`, `FileIo`; favourites: `favourites.tsx` (provider, `useFavourites`, the import path for all of it), `favouritesReducer.ts`, `favouritesStorage.ts` (`openFavourites`, two slots) |
-| `src/ui/` | Components, their data-preparation hooks, Czech labels, clock and location hooks. Parts of one screen or component share a subfolder | `home/` (`useHomeItems`, `HomeList`), `stop/` (`useStopDetail`, `StopDepartures`), `stopCard/`, `addFavourite/`, `editFavourites/`; `StopCard`, `AddFavouriteSheet`, `FavouriteEditCard`, `DepartureRow`, `DetailLineRow`, `TimetableBanner`, `TimetableWarnings`, `ErrorScreen`, `minutesLabel`, `useNow`, `useLocation` |
+| `src/ui/` | Components, their data-preparation hooks, Czech labels, clock and location hooks. Parts of one screen or component share a subfolder | `home/` (`useHomeItems`, `HomeList`), `stop/` (`useStopDetail`, `StopDepartures`), `stopCard/`, `addFavourite/`, `editFavourites/`; shared pieces `colors`, `Headsign`, `cardStyles`, `SectionTitle`, `Note`, `FullScreen`, `useToggleSet`, `platformIndex`; `StopCard`, `AddFavouriteSheet`, `FavouriteEditCard`, `DepartureRow`, `DetailLineRow`, `TimetableBanner`, `TimetableWarnings`, `ErrorScreen`, `minutesLabel`, `useNow`, `useLocation` |
 | `contracts/` | The data contract between pipeline and app: types and constants only | `timetable.ts`: `Bundle`, `Manifest`, `FORMAT_VERSION` |
 | `pipeline/` | Convert the GTFS feed into the bundle. Own package and tests (`npm test`, `npm run typecheck`, `npm run lint` inside it). Validates the feed, builds the bundle, validates it and writes it with its manifest (`npm run build-bundle -- --zip <path> --out <dir>`); the download is a workflow step | `publish`, `buildBundle`, `validateFeed`, `validateBundle` |
 | `pipeline/spike/` | Throwaway exploration of the KORDIS feed; delete once the real pipeline replaces it | `inventory.ts`, `rt-check.ts` |
@@ -81,10 +81,13 @@ not work around it with `require()` or `import()`.
 
 - `src/engine/` has no React, network, storage or clock access: the current time is a parameter.
 - `contracts/` holds types and constants only, and only what both the pipeline and the app use.
+- The indices inside a `Bundle` point inside their lists (`isBundle` rejects one where they do not), so code
+  reading it may assert them with `!` under `noUncheckedIndexedAccess`.
 - The first screen never waits for the network.
 - A wrong delay is worse than none: when unsure, show the timetable time.
 - An incompatible change of the bundle format raises `FORMAT_VERSION`; an installed app can be
-  older than the published bundle, so it must reject an unknown version and keep its last good one.
+  older than the published bundle, so it must reject an unknown version and keep its last good one. A newer
+  version also tells the user to update the app (`appOutdated`).
 
 ### Where to change what
 

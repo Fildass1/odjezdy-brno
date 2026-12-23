@@ -49,7 +49,7 @@ function buildCityBundle(nowMs: number): Bundle {
   const [y, m, d] = startDate.split('-').map(Number);
   const masks = ['', '', ''];
   for (let i = 0; i < DAYS; i++) {
-    const dow = new Date(Date.UTC(y, m - 1, d + i)).getUTCDay();
+    const dow = new Date(Date.UTC(y!, m! - 1, d! + i)).getUTCDay();
     const kind = dow === 0 ? 2 : dow === 6 ? 1 : 0;
     for (let k = 0; k < 3; k++) masks[k] += k === kind ? '1' : '0';
   }
@@ -58,7 +58,7 @@ function buildCityBundle(nowMs: number): Bundle {
   const platforms: Platform[] = [];
   STOPS.forEach((s, g) => {
     for (const z of [1, 2]) {
-      groups[g].platforms.push(platforms.length);
+      groups[g]!.platforms.push(platforms.length);
       platforms.push({
         id: `${s.id}Z${z}`,
         group: g,
@@ -69,7 +69,7 @@ function buildCityBundle(nowMs: number): Bundle {
       });
     }
   });
-  const platformOf = (group: number, z: 1 | 2) => groups[group].platforms[z - 1];
+  const platformOf = (group: number, z: 1 | 2) => groups[group]!.platforms[z - 1]!;
 
   const routes: Route[] = LINES.map((l) => ({ name: l.name, type: l.type }));
   const patterns: Pattern[] = [];
@@ -80,7 +80,7 @@ function buildCityBundle(nowMs: number): Bundle {
       const seq = z === 1 ? line.stops : [...line.stops].reverse();
       const pIdx = patterns.length;
       const pls = seq.map((g) => platformOf(g, z));
-      pls.forEach((pl, pos) => platforms[pl].stops.push(pIdx, pos));
+      pls.forEach((pl, pos) => platforms[pl]!.stops.push(pIdx, pos));
       const all: { service: number; start: number }[] = [];
       for (let kind = 0; kind < 3; kind++) {
         for (const s of starts(line.headway, kind, route * 2 + dirIdx)) all.push({ service: kind, start: s });
@@ -94,7 +94,7 @@ function buildCityBundle(nowMs: number): Bundle {
       });
       patterns.push({
         route,
-        headsign: line.headsigns[dirIdx],
+        headsign: line.headsigns[dirIdx]!,
         platforms: pls,
         offsets: pls.map((_, i) => i * 150),
         tripStart,
@@ -106,7 +106,7 @@ function buildCityBundle(nowMs: number): Bundle {
   for (const pl of platforms) {
     const heads: string[] = [];
     for (let i = 0; i < pl.stops.length; i += 2) {
-      const h = patterns[pl.stops[i]].headsign;
+      const h = patterns[pl.stops[i]!]!.headsign;
       if (!heads.includes(h)) heads.push(h);
     }
     pl.dir = heads.slice(0, 2).join(' / ');

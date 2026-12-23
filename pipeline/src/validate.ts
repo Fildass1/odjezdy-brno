@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { parse } from 'csv-parse/sync';
 import type { Bundle } from '../../contracts/timetable';
+import { dayNumber, isoDay } from './dates';
+import { type Vehicle, VEHICLES } from './vehicles';
 
 // Every file and column the build reads. An optional GTFS column is listed too when its absence would
 // silently change the result (parent_station, pickup_type).
@@ -26,8 +28,6 @@ const COLUMNS: Record<string, string[]> = {
   'calendar_dates.txt': ['service_id', 'date', 'exception_type'],
 };
 
-const VEHICLES = { tram: 0, trolleybus: 800, bus: 3 } as const;
-type Vehicle = keyof typeof VEHICLES;
 type Counts = Record<'groups' | 'platforms' | 'routes' | 'patterns' | 'trips', number>;
 
 // Counts and tripsByType are for the whole bundle, dailyTrips for each single day from buildDate on.
@@ -61,8 +61,9 @@ function header(path: string): string[] {
   const file = openSync(path, 'r');
   try {
     const length = readSync(file, buffer, 0, buffer.length, 0);
-    const line = buffer.toString('utf8', 0, length).split(/\r?\n/)[0];
-    return parse(line, { bom: true })[0] ?? [];
+    const line = buffer.toString('utf8', 0, length).split(/\r?\n/)[0]!; // split gives at least one item
+    const records: string[][] = parse(line, { bom: true });
+    return records[0] ?? [];
   } finally {
     closeSync(file);
   }
@@ -78,16 +79,19 @@ export function validateFeed(feedDir: string): string[] {
   });
 }
 
-const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86400e3;
+// Whether a trip of the bundle runs on one day of its window. The indices of a built bundle point inside
+// their lists, here and below.
+const runsOn = (bundle: Bundle, trip: number, day: number) =>
+  bundle.services[bundle.trips.service[trip]!]![day] === '1';
 
 // How many trips leave a platform on one day of the bundle window.
 function departuresOn(bundle: Bundle, platformId: string, day: number): number {
   const stops = bundle.platforms.find((p) => p.id === platformId)?.stops ?? [];
   let count = 0;
   for (let i = 0; i < stops.length; i += 2) {
-    const { tripStart, tripCount } = bundle.patterns[stops[i]];
+    const { tripStart, tripCount } = bundle.patterns[stops[i]!]!;
     for (let trip = tripStart; trip < tripStart + tripCount; trip++) {
-      if (bundle.services[bundle.trips.service[trip]][day] === '1') count++;
+      if (runsOn(bundle, trip, day)) count++;
     }
   }
   return count;
@@ -97,15 +101,13 @@ function departuresOn(bundle: Bundle, platformId: string, day: number): number {
 function tripsOf(bundle: Bundle, vehicle: Vehicle, day?: number): number {
   let count = 0;
   for (const { route, tripStart, tripCount } of bundle.patterns) {
-    if (bundle.routes[route].type !== VEHICLES[vehicle]) continue;
+    if (bundle.routes[route]!.type !== VEHICLES[vehicle]) continue;
     for (let trip = tripStart; trip < tripStart + tripCount; trip++) {
-      if (day === undefined || bundle.services[bundle.trips.service[trip]][day] === '1') count++;
+      if (day === undefined || runsOn(bundle, trip, day)) count++;
     }
   }
   return count;
 }
-
-const isoDay = (day: number) => new Date(day * 86400e3).toISOString().slice(0, 10);
 
 // Lists why a built bundle must not be published on buildDate (YYYY-MM-DD); empty when it is fine.
 export function validateBundle(

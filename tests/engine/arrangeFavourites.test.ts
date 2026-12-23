@@ -4,10 +4,10 @@ import { arrangeFavourites } from '@/engine/nearby';
 const idx = (id: string) => b.platforms.findIndex((p) => p.id === id);
 const CESKA = [idx('U1073Z1')];
 const KONECNEHO = [idx('U1262Z1')];
-const at = (p: number, dLat = 0) => ({ lat: b.platforms[p].lat + dLat, lon: b.platforms[p].lon });
+const at = (p: number, dLat = 0) => ({ lat: b.platforms[p]!.lat + dLat, lon: b.platforms[p]!.lon });
 
 it('expands the near card first and marks the far one, whatever the saved order', () => {
-  expect(arrangeFavourites(b, [CESKA, KONECNEHO], at(KONECNEHO[0]))).toEqual([
+  expect(arrangeFavourites(b, [CESKA, KONECNEHO], at(KONECNEHO[0]!))).toEqual([
     { index: 1, far: false },
     { index: 0, far: true },
   ]);
@@ -31,14 +31,14 @@ it('keeps everything expanded in saved order when nothing is near or location is
 });
 
 it('uses the nearest stop of a multi-stop card', () => {
-  expect(arrangeFavourites(b, [CESKA, [idx('U1121Z1'), KONECNEHO[0]]], at(KONECNEHO[0], 0.001))[0]).toEqual({
+  expect(arrangeFavourites(b, [CESKA, [idx('U1121Z1'), KONECNEHO[0]!]], at(KONECNEHO[0]!, 0.001))[0]).toEqual({
     index: 1,
     far: false,
   });
 });
 
 it('treats a card without any known platform as far', () => {
-  expect(arrangeFavourites(b, [[], CESKA], at(CESKA[0]))).toEqual([
+  expect(arrangeFavourites(b, [[], CESKA], at(CESKA[0]!))).toEqual([
     { index: 1, far: false },
     { index: 0, far: true },
   ]);

@@ -5,6 +5,7 @@ import { useBundle } from '@/data/BundleContext';
 import { FavouritesProvider } from '@/data/favourites';
 import { memoryIo, storedCards } from '../data/memoryIo';
 import { makeBundle } from '../engine/fixture';
+import { bundleState } from '../data/hookStates';
 
 jest.mock('@/data/BundleContext');
 
@@ -14,9 +15,7 @@ const CARDS = [
 ];
 
 async function setup() {
-  jest
-    .mocked(useBundle)
-    .mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue(bundleState({ bundle: makeBundle() }));
   const io = memoryIo({ 'favourites.a.json': JSON.stringify({ seq: 1, version: 1, cards: CARDS }) });
   await render(
     <FavouritesProvider io={io}>
@@ -48,11 +47,11 @@ it('renames while typing; an emptied field brings back the name from before edit
   const cards = await setup();
   const input = screen.getByDisplayValue('Do školy');
   await fireEvent.changeText(input, 'Škola');
-  await waitFor(() => expect(cards()[0].name).toBe('Škola'));
+  await waitFor(() => expect(cards()[0]!.name).toBe('Škola'));
   await fireEvent.changeText(input, '');
   await fireEvent(input, 'blur');
   expect(screen.getByDisplayValue('Do školy')).toBeTruthy();
-  await waitFor(() => expect(cards()[0].name).toBe('Do školy'));
+  await waitFor(() => expect(cards()[0]!.name).toBe('Do školy'));
 });
 
 it.each([
@@ -69,7 +68,7 @@ it.each([
     }
     expect(screen.getByDisplayValue('')).toBeTruthy(); // the field stays empty for the new name
     await act(async () => jest.advanceTimersByTimeAsync(600));
-    expect(cards()[0].name).toBe('Do školy');
+    expect(cards()[0]!.name).toBe('Do školy');
     await fireEvent(input, 'blur');
     expect(screen.getByDisplayValue('Do školy')).toBeTruthy();
   } finally {
@@ -84,7 +83,7 @@ it('each editing session remembers its own name', async () => {
   await fireEvent(input, 'blur');
   await fireEvent(input, 'focus');
   await fireEvent.changeText(input, '');
-  await waitFor(() => expect(cards()[0].name).toBe('Škola'));
+  await waitFor(() => expect(cards()[0]!.name).toBe('Škola'));
 });
 
 it('moves cards up and down', async () => {
@@ -98,7 +97,7 @@ it('moves cards up and down', async () => {
 it('removes a platform, and deleting a card asks first', async () => {
   const cards = await setup();
   await fireEvent.press(screen.getByRole('button', { name: 'Odebrat Kruh · Směr Bystrc (nástupiště 2)' }));
-  await waitFor(() => expect(cards()[0].platformIds).toEqual(['U1Z1']));
+  await waitFor(() => expect(cards()[0]!.platformIds).toEqual(['U1Z1']));
   const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await fireEvent.press(screen.getByRole('button', { name: 'Smazat Do školy' }));
   expect(ask).toHaveBeenCalled();
@@ -117,18 +116,16 @@ it('removing the last platform of a card asks first, then deletes the card', asy
 
 it('saves a rename that is still waiting when the screen is left', async () => {
   const io = memoryIo({ 'favourites.a.json': JSON.stringify({ seq: 1, version: 1, cards: CARDS }) });
-  jest
-    .mocked(useBundle)
-    .mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue(bundleState({ bundle: makeBundle() }));
   const screenIn = (child: React.ReactNode) => <FavouritesProvider io={io}>{child}</FavouritesProvider>;
   const editor = await render(screenIn(<Favourites />));
   await fireEvent.changeText(await screen.findByDisplayValue('Do školy'), 'Škola');
-  expect(storedCards(io)[0].name).toBe('Do školy');
+  expect(storedCards(io)[0]!.name).toBe('Do školy');
   jest.useFakeTimers();
   try {
     await editor.rerender(screenIn(null));
     await act(async () => jest.advanceTimersByTimeAsync(0));
-    expect(storedCards(io)[0].name).toBe('Škola');
+    expect(storedCards(io)[0]!.name).toBe('Škola');
   } finally {
     jest.useRealTimers();
   }
@@ -138,9 +135,7 @@ it.each([
   ['{"seq":1,"version":2}', 'Oblíbené se nepodařilo načíst - změny se neuloží.'],
   ['{', 'Uložené oblíbené byly poškozené a nešly načíst.'],
 ])('says why the list is empty (%s)', async (text, note) => {
-  jest
-    .mocked(useBundle)
-    .mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue(bundleState({ bundle: makeBundle() }));
   await render(
     <FavouritesProvider io={memoryIo({ 'favourites.a.json': text })}>
       <Favourites />

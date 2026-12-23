@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
-import { AppState, type AppStateStatus } from 'react-native';
 import { useLocation } from '@/ui/useLocation';
+import { captureAppState, restoreAppState } from '../helpers/appState';
 
 jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
@@ -14,15 +14,14 @@ const m = Location as jest.Mocked<typeof Location>;
 const pos = (lat: number, lon: number, ageMs = 0) =>
   ({ coords: { latitude: lat, longitude: lon }, timestamp: Date.now() - ageMs }) as never;
 
-let emit: (s: AppStateStatus) => void;
+let emit: ReturnType<typeof captureAppState>;
 beforeEach(() => {
   jest.resetAllMocks();
-  jest.spyOn(AppState, 'addEventListener').mockImplementation((_t, cb) => {
-    emit = cb as typeof emit;
-    return { remove: jest.fn() } as never;
-  });
+  emit = captureAppState();
   m.getForegroundPermissionsAsync.mockResolvedValue({ status: 'undetermined', canAskAgain: true } as never);
 });
+
+afterEach(restoreAppState);
 
 describe('useLocation', () => {
   it('is pending, then granted with the fresh fix', async () => {
@@ -249,7 +248,7 @@ describe('useLocation', () => {
       const { unmount } = await renderHook(() => useLocation());
       const i = start.mock.calls.findIndex(([, ms]) => ms === 12000);
       expect(i).toBeGreaterThanOrEqual(0);
-      const timer = start.mock.results[i].value;
+      const timer = start.mock.results[i]!.value;
       expect(stop).not.toHaveBeenCalledWith(timer);
       await unmount();
       expect(stop).toHaveBeenCalledWith(timer);

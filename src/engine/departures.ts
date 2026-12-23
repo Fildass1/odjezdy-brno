@@ -13,7 +13,7 @@ export interface Departure {
 function lowerBound(start: number[], lo: number, hi: number, target: number): number {
   while (lo < hi) {
     const mid = (lo + hi) >>> 1;
-    if (start[mid] < target) lo = mid + 1;
+    if (start[mid]! < target) lo = mid + 1;
     else hi = mid;
   }
   return lo;
@@ -32,17 +32,18 @@ export function departuresAt(b: Bundle, platform: number, fromMs: number, toMs: 
     if (idx < 0 || idx >= b.days) continue;
     const dayStart = serviceDayStartMs(date);
     for (let i = 0; i + 1 < pl.stops.length; i += 2) {
-      const pIdx = pl.stops[i];
-      const position = pl.stops[i + 1];
-      const p = b.patterns[pIdx];
-      const offset = p.offsets[position];
+      // The indices of a bundle point inside their lists (isBundle checks it).
+      const pIdx = pl.stops[i]!;
+      const position = pl.stops[i + 1]!;
+      const p = b.patterns[pIdx]!;
+      const offset = p.offsets[position]!;
       const end = p.tripStart + p.tripCount;
       const minStart = Math.ceil((fromMs - dayStart) / 1000) - offset;
       for (let t = lowerBound(b.trips.start, p.tripStart, end, minStart); t < end; t++) {
-        const scheduledMs = dayStart + (b.trips.start[t] + offset) * 1000;
+        const scheduledMs = dayStart + (b.trips.start[t]! + offset) * 1000;
         if (scheduledMs >= toMs) break;
         if (scheduledMs < fromMs) continue;
-        if (b.services[b.trips.service[t]][idx] !== '1') continue;
+        if (b.services[b.trips.service[t]!]![idx] !== '1') continue;
         out.push({ trip: t, pattern: pIdx, position, serviceDate: date, scheduledMs });
       }
     }

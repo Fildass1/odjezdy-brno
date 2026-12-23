@@ -1,7 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import type { Bundle } from '../../../contracts/timetable';
 import type { DetailLine } from '../../engine/detail';
+import { cardStyles } from '../cardStyles';
 import { DetailLineRow } from '../DetailLineRow';
+import { SectionTitle } from '../SectionTitle';
 
 interface Props {
   bundle: Bundle;
@@ -14,12 +16,12 @@ interface Props {
 export function DirectionSection({ bundle, direction, lines, now }: Props) {
   return (
     <View>
-      <Text style={styles.section} accessibilityRole="header">{`Směr ${direction}`}</Text>
-      <View style={styles.card}>
+      <SectionTitle>{`Směr ${direction}`}</SectionTitle>
+      <View style={[cardStyles.surface, styles.card]}>
         {lines.map((line) => (
           <DetailLineRow
             key={`${line.route}:${line.headsign}`}
-            route={bundle.routes[line.route]}
+            route={bundle.routes[line.route]!}
             headsign={line.headsign}
             times={line.next.map((d) => d.expectedMs)}
             now={now}
@@ -31,21 +33,5 @@ export function DirectionSection({ bundle, direction, lines, now }: Props) {
 }
 
 const styles = StyleSheet.create({
-  section: {
-    fontSize: 11,
-    textTransform: 'uppercase',
-    letterSpacing: 0.7,
-    color: '#777',
-    paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 4,
-  },
-  card: {
-    backgroundColor: '#fff',
-    marginHorizontal: 10,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    elevation: 1,
-  },
+  card: { paddingHorizontal: 12, paddingVertical: 4 },
 });

@@ -7,6 +7,7 @@ import { useLocation } from '@/ui/useLocation';
 import { useNow } from '@/ui/useNow';
 import { memoryIo, storedCards } from '../data/memoryIo';
 import { at, makeBundle } from '../engine/fixture';
+import { bundleState } from '../data/hookStates';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
@@ -21,9 +22,7 @@ jest.mock('@/ui/useLocation');
 jest.mock('@/ui/useNow');
 
 beforeEach(() => {
-  jest
-    .mocked(useBundle)
-    .mockReturnValue({ bundle: makeBundle(), status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue(bundleState({ bundle: makeBundle() }));
   jest.mocked(useLocation).mockReturnValue({ status: 'denied', coords: null });
   jest.mocked(useNow).mockReturnValue(at('2026-12-16', '07:58'));
 });
@@ -60,7 +59,7 @@ it('☆ -> pick platform -> existing card adds it', async () => {
   await fireEvent.press(screen.getByTestId('fav-star'));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Směr Modřice' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Přidat do „Domů“' }));
-  await waitFor(() => expect(storedCards(io)[0].platformIds).toEqual(['U2Z2', 'U1Z2']));
+  await waitFor(() => expect(storedCards(io)[0]!.platformIds).toEqual(['U2Z2', 'U1Z2']));
   expect(screen.queryByRole('checkbox')).toBeNull();
 });
 
@@ -93,5 +92,5 @@ it('a card that already holds the chosen direction is marked and cannot be picke
   // With a second direction ticked there is something to add again.
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Směr Králové Pole / Lesná' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Přidat do „Domů“' }));
-  await waitFor(() => expect(storedCards(io)[0].platformIds).toEqual(['U1Z2', 'U1Z1']));
+  await waitFor(() => expect(storedCards(io)[0]!.platformIds).toEqual(['U1Z2', 'U1Z1']));
 });

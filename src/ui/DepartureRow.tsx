@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { Bundle } from '../../contracts/timetable';
 import type { Row } from '../engine/rows';
-import { minutesLabel, minutesSpoken, nextAtLabel, plusLabel, vehicleName } from './format';
+import { inSpoken, leavingSpoken, minutesLabel, nextAtLabel, NO_DEPARTURE, plusLabel, lineSpoken } from './format';
+import { Headsign } from './Headsign';
 import { LineBadge } from './LineBadge';
 
 interface Props {
@@ -13,15 +14,15 @@ interface Props {
 
 /** One line of a stop card: line badge, direction and when it leaves, with a spoken label for screen readers. */
 export function DepartureRow({ row, bundle, now, spokenStop }: Props) {
-  const route = bundle.routes[row.route];
+  const route = bundle.routes[row.route]!; // indices of a bundle are inside their lists (isBundle)
   const { first, second } = row;
   let main = '';
   let next = '';
   let spoken: string;
   let urgent = false;
   if (!first) {
-    main = 'dnes už nejede';
-    spoken = 'dnes už nejede';
+    main = NO_DEPARTURE;
+    spoken = NO_DEPARTURE;
   } else if (row.state === 'later') {
     main = nextAtLabel(first.expectedMs);
     spoken = main;
@@ -29,18 +30,15 @@ export function DepartureRow({ row, bundle, now, spokenStop }: Props) {
     main = minutesLabel(first.expectedMs, now);
     next = plusLabel(second, now);
     urgent = main === 'teď';
-    const mins = Math.floor((first.expectedMs - now) / 60000);
-    spoken = urgent ? 'odjíždí teď' : `za ${minutesSpoken(mins)}`;
-    if (second) spoken += `, další za ${minutesSpoken(Math.floor((second.expectedMs - now) / 60000))}`;
+    spoken = leavingSpoken(first.expectedMs, now);
+    if (second) spoken += `, další ${inSpoken(second.expectedMs, now)}`;
   }
-  const label = `${vehicleName(route.type)} ${route.name} směr ${row.headsign}${spokenStop ? `, ${spokenStop}` : ''}, ${spoken}`;
+  const label = `${lineSpoken(route, row.headsign)}${spokenStop ? `, ${spokenStop}` : ''}, ${spoken}`;
   const later = row.state !== 'soon';
   return (
     <View style={styles.row} accessible accessibilityLabel={label}>
       <LineBadge name={route.name} type={route.type} />
-      <Text style={styles.head} numberOfLines={1}>
-        {`→ ${row.headsign}`}
-      </Text>
+      <Headsign name={row.headsign} />
       <Text style={[later ? styles.later : styles.minutes, urgent && styles.now]}>{main}</Text>
       {next ? <Text style={styles.next}>{next}</Text> : null}
     </View>
@@ -49,7 +47,6 @@ export function DepartureRow({ row, bundle, now, spokenStop }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, minHeight: 28 },
-  head: { flex: 1, color: '#333', fontSize: 14 },
   minutes: { fontWeight: '700', fontSize: 16, minWidth: 48, textAlign: 'right', color: '#111' },
   later: { fontSize: 12, color: '#777', textAlign: 'right', maxWidth: 110 },
   now: { color: '#d4232b' },

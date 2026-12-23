@@ -3,18 +3,11 @@ import { render, screen } from '@testing-library/react-native';
 import About from '@/app/about';
 import { useBundle } from '@/data/BundleContext';
 import { bundle } from '../data/memoryIo';
+import { bundleState } from '../data/hookStates';
 
 jest.mock('@/data/BundleContext');
 
-beforeEach(() =>
-  jest.mocked(useBundle).mockReturnValue({
-    bundle: bundle('abc123', '2026-12-28'),
-    status: 'ready',
-    updateFailed: false,
-    stale: false,
-    refresh: jest.fn(),
-  }),
-);
+beforeEach(() => jest.mocked(useBundle).mockReturnValue(bundleState({ bundle: bundle('abc123', '2026-12-28') })));
 
 it('shows the data attribution', async () => {
   await render(<About />);

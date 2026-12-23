@@ -1,7 +1,8 @@
+import type { FavouriteCard } from '../favouriteShapes';
 import { SheetButton } from './SheetButton';
 
 interface Props {
-  cards: { id: string; name: string; platformIds: string[] }[];
+  cards: FavouriteCard[];
   ids: string[]; // the ticked platforms
   onAdd(platformIds: string[], cardId: string): void;
 }

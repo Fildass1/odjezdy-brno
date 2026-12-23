@@ -1,10 +1,11 @@
 import { useCallback } from 'react';
-import { FlatList, StyleSheet, Text } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 import type { Bundle } from '../../../contracts/timetable';
+import { Note } from '../Note';
+import { useToggleSet } from '../useToggleSet';
 import { FavouriteStopCard } from './FavouriteStopCard';
 import { NearbyStopCard } from './NearbyStopCard';
 import { SectionHeading } from './SectionHeading';
-import { useFlipped } from './useFlipped';
 import type { HomeItem } from './useHomeItems';
 
 interface Props {
@@ -18,14 +19,14 @@ interface Props {
 
 /** The scrollable list of the main screen: picks the component for each entry. */
 export function HomeList({ items, bundle, now, canEdit, onEdit, onOpenStop }: Props) {
-  const { flipped, toggle } = useFlipped();
+  const [flipped, toggle] = useToggleSet(); // cards the user flipped from their default
 
   const renderItem = useCallback(
     ({ item }: { item: HomeItem }) => {
       if (item.kind === 'section') {
         return <SectionHeading title={item.title} onEdit={item.key === 's-fav' && canEdit ? onEdit : undefined} />;
       }
-      if (item.kind === 'note') return <Text style={styles.note}>{item.text}</Text>;
+      if (item.kind === 'note') return <Note compact>{item.text}</Note>;
       if (!bundle) return null;
       const shared = { bundle, now, flipped, onToggle: toggle, onOpenStop };
       if (item.kind === 'fav') return <FavouriteStopCard item={item} onEdit={onEdit} {...shared} />;
@@ -47,5 +48,4 @@ export function HomeList({ items, bundle, now, canEdit, onEdit, onOpenStop }: Pr
 
 const styles = StyleSheet.create({
   list: { paddingBottom: 24 },
-  note: { fontSize: 14, color: '#555', paddingHorizontal: 14, paddingVertical: 8 },
 });

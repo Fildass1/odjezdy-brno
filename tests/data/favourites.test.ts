@@ -9,6 +9,7 @@ import {
   openFavourites,
   useFavourites,
 } from '@/data/favourites';
+import { captureAppState, restoreAppState } from '../helpers/appState';
 import { memoryIo } from './memoryIo';
 
 const empty: FavouritesFile = { version: 1, cards: [] };
@@ -20,7 +21,7 @@ it('create appends a named card; add merges without duplicate platform ids', () 
   const s = run(empty, { type: 'create', id: 'a', name: ' Do školy ', platformIds: ['U1Z1', 'U1Z1'] });
   expect(s.cards).toEqual([card('a', 'Do školy')]);
   const merged = run(s, { type: 'add', cardId: 'a', platformIds: ['U1Z1', 'U2Z1'] });
-  expect(merged.cards[0].platformIds).toEqual(['U1Z1', 'U2Z1']);
+  expect(merged.cards[0]!.platformIds).toEqual(['U1Z1', 'U2Z1']);
 });
 
 it('ignores actions that would change nothing or leave a card without a name or platform', () => {
@@ -32,7 +33,7 @@ it('ignores actions that would change nothing or leave a card without a name or 
 });
 
 it('renames a card', () => {
-  expect(run(two, { type: 'rename', cardId: 'b', name: ' Domů ' }).cards[1].name).toBe('Domů');
+  expect(run(two, { type: 'rename', cardId: 'b', name: ' Domů ' }).cards[1]!.name).toBe('Domů');
 });
 
 it('move -1 on the first card is a no-op; delete removes; removing the last platform deletes the card', () => {
@@ -40,11 +41,16 @@ it('move -1 on the first card is a no-op; delete removes; removing the last plat
   expect(run(two, { type: 'move', cardId: 'b', delta: 1 })).toBe(two);
   expect(run(two, { type: 'move', cardId: 'b', delta: -1 }).cards.map((c) => c.id)).toEqual(['b', 'a']);
   expect(run(two, { type: 'delete', cardId: 'a' }).cards.map((c) => c.id)).toEqual(['b']);
-  expect(run(two, { type: 'removePlatform', cardId: 'b', platformId: 'U1Z2' }).cards[1].platformIds).toEqual(['U2Z1']);
+  expect(run(two, { type: 'removePlatform', cardId: 'b', platformId: 'U1Z2' }).cards[1]!.platformIds).toEqual(['U2Z1']);
   expect(run(two, { type: 'removePlatform', cardId: 'a', platformId: 'U1Z1' }).cards.map((c) => c.id)).toEqual(['b']);
 });
 
-afterEach(() => jest.restoreAllMocks()); // some tests replace the AppState listener
+afterEach(() => {
+  jest.restoreAllMocks();
+  restoreAppState(); // some tests capture the AppState listeners
+});
+const addEventListener = jest.mocked(AppState.addEventListener);
+const presetListener = addEventListener.getMockImplementation();
 
 const provider = (io: ReturnType<typeof memoryIo>) =>
   function Wrapper({ children }: { children: ReactNode }) {
@@ -117,7 +123,7 @@ it.each([
   for (const [bad, ok] of [
     [A, B],
     [B, A],
-  ]) {
+  ] as const) {
     const io = memoryIo({ [bad]: text, [ok]: good });
     const opened = await openFavourites(io);
     expect(opened.file.cards).toEqual([card('a', 'good')]);
@@ -265,13 +271,9 @@ describe('renaming', () => {
   });
 
   it('is saved when the app goes to the background', async () => {
-    const listeners: ((s: string) => void)[] = [];
-    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, l) => {
-      listeners.push(l as (s: string) => void);
-      return { remove: jest.fn() } as never;
-    });
+    const appState = captureAppState();
     const { io } = await typing();
-    await act(async () => listeners.forEach((l) => l('background')));
+    await act(async () => appState('background'));
     await settle();
     expect(await load(io)).toEqual([card('a', 'Dom')]);
   });
@@ -287,11 +289,7 @@ describe('renaming', () => {
 });
 
 it.each(['background', 'flush'])('a change whose save failed is saved again on %s', async (how) => {
-  const listeners: ((s: string) => void)[] = [];
-  jest.spyOn(AppState, 'addEventListener').mockImplementation((_, l) => {
-    listeners.push(l as (s: string) => void);
-    return { remove: jest.fn() } as never;
-  });
+  const appState = captureAppState();
   const io = memoryIo();
   const write = io.write;
   const { result } = await start(io);
@@ -299,7 +297,13 @@ it.each(['background', 'flush'])('a change whose save failed is saved again on %
   await act(async () => result.current.dispatch(create('a', 'A')));
   await waitFor(() => expect(result.current.error).toBe('save'));
   io.write = write;
-  await act(async () => (how === 'flush' ? result.current.flush() : listeners.forEach((l) => l('background'))));
+  await act(async () => (how === 'flush' ? result.current.flush() : appState('background')));
   await waitFor(() => expect(result.current.error).toBeNull());
   expect(await load(io)).toEqual([card('a', 'A')]);
+});
+
+// Keep this last: it checks what the tests above leave behind.
+it('the tests that replace the AppState listener leave the original one behind', () => {
+  expect(AppState.addEventListener).toBe(addEventListener);
+  expect(addEventListener.getMockImplementation()).toBe(presetListener);
 });

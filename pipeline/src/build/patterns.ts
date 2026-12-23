@@ -1,3 +1,4 @@
+import { compare } from '../compare';
 import { readRows } from '../gtfs/read';
 import { groupKey, inArea, type Stop } from './stops';
 
@@ -36,8 +37,6 @@ function seconds(time: string, trip: string): number {
   return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
 }
 
-const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-
 // The real feed has none; more than this share means stop_times.txt is incomplete.
 const MAX_WITHOUT_STOP_TIMES = 0.001;
 
@@ -50,7 +49,8 @@ export async function buildPatterns(
   wanted: ReadonlyMap<string, TripInfo>,
 ): Promise<PatternDraft[]> {
   const visits = new Map<string, Visit>();
-  for await (const row of readRows(feedDir, 'stop_times.txt')) {
+  type Column = 'trip_id' | 'stop_id' | 'stop_sequence' | 'departure_time' | 'pickup_type';
+  for await (const row of readRows<Column>(feedDir, 'stop_times.txt')) {
     const { trip_id: trip, stop_id: stopId } = row;
     if (!known.has(trip)) throw new Error(`stop_times.txt: trip ${trip} is not in trips.txt`);
     if (!wanted.has(trip)) continue;
@@ -92,7 +92,7 @@ export async function buildPatterns(
     if (!boardable.includes(true)) continue;
 
     const times = calls.map((c) => seconds(c.departure, id));
-    const start = times[0];
+    const start = times[0]!; // there are calls, see above
     const { route, service } = wanted.get(id)!;
     const pattern = {
       route,

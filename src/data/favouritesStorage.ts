@@ -7,7 +7,7 @@ import { EMPTY, type FavouriteCard, type FavouritesFile } from './favouritesRedu
  * FileIo.write costs at most the change being saved.
  * Residual risk: writes are not fsynced, so a power loss shortly after two saves in a row can damage both slots.
  */
-const SLOTS = ['favourites.a.json', 'favourites.b.json'];
+const SLOTS = ['favourites.a.json', 'favourites.b.json'] as const;
 type Slot =
   | { kind: 'ok'; seq: number; file: FavouritesFile }
   | { kind: 'newer' } // written by a later app version: not ours to overwrite
@@ -95,12 +95,12 @@ export async function openFavourites(io: FileIo): Promise<OpenedFavourites> {
     }
     damaged = newest < 0 ? 'all' : 'latest';
   }
-  let target = newest === 0 ? 1 : 0;
+  let target: 0 | 1 = newest === 0 ? 1 : 0;
   const save = async (next: FavouritesFile) => {
     await io.write(SLOTS[target], JSON.stringify({ seq: seq + 1, ...next }));
     // Only after a successful write: a failed one is retried into the same slot.
     seq += 1;
-    target = 1 - target;
+    target = target === 0 ? 1 : 0;
   };
   return { file, damaged, save };
 }

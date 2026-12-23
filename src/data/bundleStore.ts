@@ -18,9 +18,22 @@ const BUNDLE_FILE = /^bundle-[A-Za-z0-9._-]+\.json$/;
 
 const fileName = (version: string) => `bundle-${version}.json`;
 
+/** The published timetable has a format only a newer app can read. */
+export class AppOutdatedError extends Error {
+  override name = 'AppOutdatedError';
+}
+
+/** Throws AppOutdatedError for a format newer than this app knows. */
+function rejectNewerFormat(formatVersion: unknown): void {
+  if (typeof formatVersion === 'number' && formatVersion > FORMAT_VERSION) {
+    throw new AppOutdatedError(`Timetable format ${formatVersion} needs a newer app`);
+  }
+}
+
 /** Parses and checks a bundle; throws when it is not one this app version can use. */
 function parseBundle(text: string): Bundle {
   const b: unknown = JSON.parse(text);
+  rejectNewerFormat((b as { formatVersion?: unknown } | null)?.formatVersion);
   if (!isBundle(b) || !SAFE_VERSION.test(b.version)) throw new Error('Invalid timetable bundle');
   return b;
 }
@@ -96,6 +109,7 @@ export async function checkForUpdate(
 ): Promise<Bundle | null> {
   const manifest = JSON.parse(await fetchText(fetchFn, MANIFEST_URL)) as Manifest;
   const { formatVersion, version, bundleFile } = manifest;
+  rejectNewerFormat(formatVersion); // first: a newer format may have changed the other fields too
   if (formatVersion !== FORMAT_VERSION) throw new Error(`Unknown manifest format ${formatVersion}`);
   // Checked before the comparison: a missing version would otherwise equal "no current bundle".
   if (typeof version !== 'string' || !SAFE_VERSION.test(version) || !BUNDLE_FILE.test(bundleFile)) {

@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 import { AppState } from 'react-native';
 import type { Bundle } from '../../contracts/timetable';
 import { coverage, isStale } from '../engine/time';
-import { checkForUpdate, type FileIo, loadLocal } from './bundleStore';
+import { AppOutdatedError, checkForUpdate, type FileIo, loadLocal } from './bundleStore';
 import { fileIo } from './fileIo';
 
 export type BundleStatus = 'loading' | 'ready' | 'missing' | 'expired';
@@ -14,14 +14,20 @@ const RECHECK_AFTER_FAILURE_MS = 60_000;
 interface Store {
   bundle: Bundle | null;
   loaded: boolean;
+  updating: boolean;
   updateFailed: boolean;
+  nothingNewer: boolean;
+  appOutdated: boolean;
   refresh(): void;
 }
 
 const BundleStoreContext = createContext<Store>({
   bundle: null,
   loaded: false,
+  updating: false,
   updateFailed: false,
+  nothingNewer: false,
+  appOutdated: false,
   refresh: () => {},
 });
 
@@ -35,7 +41,10 @@ interface ProviderProps {
 export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: ProviderProps) {
   const [bundle, setBundle] = useState<Bundle | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [updating, setUpdating] = useState(false);
   const [updateFailed, setUpdateFailed] = useState(false);
+  const [nothingNewer, setNothingNewer] = useState(false);
+  const [appOutdated, setAppOutdated] = useState(false);
   const current = useRef<Bundle | null>(null);
   const busy = useRef(true); // until the stored bundle has been read
   const started = useRef(false);
@@ -44,21 +53,26 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
   const refresh = useCallback(() => {
     if (busy.current) return;
     busy.current = true;
+    setUpdating(true);
     setUpdateFailed(false);
+    setNothingNewer(false);
     let wait = RECHECK_AFTER_FAILURE_MS;
     checkForUpdate(io, current.current, fetchFn)
       .then((next) => {
         wait = RECHECK_AFTER_OK_MS;
-        if (!next) return;
+        setAppOutdated(false); // only a successful check takes it back
+        if (!next) return setNothingNewer(true);
         current.current = next;
         setBundle(next);
       })
       .catch((e: unknown) => {
         console.warn('[odjezdy] timetable update failed', e);
         setUpdateFailed(true);
+        if (e instanceof AppOutdatedError) setAppOutdated(true);
       })
       .finally(() => {
         busy.current = false;
+        setUpdating(false);
         nextCheck.current = { at: Date.now(), wait };
       });
   }, [io, fetchFn]);
@@ -90,7 +104,11 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
       });
   }, [io, refresh]);
 
-  return <BundleStoreContext value={{ bundle, loaded, updateFailed, refresh }}>{children}</BundleStoreContext>;
+  return (
+    <BundleStoreContext value={{ bundle, loaded, updating, updateFailed, nothingNewer, appOutdated, refresh }}>
+      {children}
+    </BundleStoreContext>
+  );
 }
 
 /** Depends on today's date, so it is worked out on every render, never stored. */
@@ -107,18 +125,14 @@ function staleOf(bundle: Bundle | null, status: BundleStatus): boolean {
 
 /**
  * The timetable on the phone. `stale`: not expired, but so old that updating has evidently stopped working.
- * `updateFailed`: the last update attempt threw; `refresh` tries again.
+ * `updating`: a check or download is running. `updateFailed`: the last update attempt threw; `refresh` tries again.
+ * `nothingNewer`: the last check succeeded and there was nothing newer.
+ * `appOutdated`: the published timetable needs a newer app; the stored one stays in use.
  */
-export function useBundle(): {
-  bundle: Bundle | null;
-  status: BundleStatus;
-  stale: boolean;
-  updateFailed: boolean;
-  refresh(): void;
-} {
+export function useBundle(): Omit<Store, 'loaded'> & { status: BundleStatus; stale: boolean } {
   'use no memo'; // the React Compiler must not cache the date-dependent status
-  const { bundle, loaded, updateFailed, refresh } = useContext(BundleStoreContext);
+  const { bundle, loaded, updating, updateFailed, nothingNewer, appOutdated, refresh } = useContext(BundleStoreContext);
   const status = statusOf(bundle, loaded);
   const stale = staleOf(bundle, status);
-  return { bundle, status, stale, updateFailed, refresh };
+  return { bundle, status, stale, updating, updateFailed, nothingNewer, appOutdated, refresh };
 }

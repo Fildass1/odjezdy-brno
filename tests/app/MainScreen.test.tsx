@@ -9,6 +9,7 @@ import { localDate } from '@/engine/time';
 import { minutesLabel } from '@/ui/format';
 import { useLocation } from '@/ui/useLocation';
 import { useNow } from '@/ui/useNow';
+import { bundleState, favouritesState } from '../data/hookStates';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -32,25 +33,20 @@ function setup(opts: {
   stale?: boolean;
   favError?: 'load' | 'save' | 'damaged' | 'outdated';
   refresh?: () => void;
+  updating?: boolean;
+  updateFailed?: boolean;
+  nothingNewer?: boolean;
+  appOutdated?: boolean;
 }) {
-  const cards = opts.cards ?? [];
-  jest.mocked(useBundle).mockReturnValue({
-    bundle: cityBundle,
-    status: opts.status ?? 'ready',
-    updateFailed: false,
-    stale: opts.stale ?? false,
-    refresh: opts.refresh ?? jest.fn(),
-  });
-  jest.mocked(useFavourites).mockReturnValue({
-    cards,
-    dispatch: jest.fn(),
-    favouritedIds: new Set(cards.flatMap((c) => c.platformIds)),
-    loaded: true,
-    flush: jest.fn(),
-    error: opts.favError ?? null,
-  });
-  jest.mocked(useLocation).mockReturnValue(opts.loc ?? { status: 'denied', coords: null });
-  jest.mocked(useNow).mockReturnValue(opts.now ?? at(8));
+  const { cards = [], now, loc, favError, ...timetable } = opts;
+  jest.mocked(useBundle).mockReturnValue(bundleState({ ...timetable, bundle: cityBundle }));
+  jest
+    .mocked(useFavourites)
+    .mockReturnValue(
+      favouritesState({ cards, favouritedIds: new Set(cards.flatMap((c) => c.platformIds)), error: favError ?? null }),
+    );
+  jest.mocked(useLocation).mockReturnValue(loc ?? { status: 'denied', coords: null });
+  jest.mocked(useNow).mockReturnValue(now ?? at(8));
 }
 
 beforeEach(() => mockPush.mockClear());
@@ -78,13 +74,13 @@ it('multi-stop favourite card lists one stop after the other, soonest first with
     return [
       stop,
       ...rows.flatMap((r) => [
-        cityBundle.routes[r.route].name,
+        cityBundle.routes[r.route]!.name,
         `→ ${r.headsign}`,
         minutesLabel(r.first!.expectedMs, now),
       ]),
     ];
   });
-  expect(expected[0].slice(1)).not.toEqual(expected[1].slice(1)); // the two stops must differ for this to prove anything
+  expect(expected[0]!.slice(1)).not.toEqual(expected[1]!.slice(1)); // the two stops must differ for this to prove anything
   const shown = screen
     .getAllByText(/^(Česká|Grohova)$|^→ |^\d+$|^\d+ min$|^teď$/)
     .map((n) => [n.props.children].flat().join(''));
@@ -177,9 +173,9 @@ it('in a card with several stops, tapping a stop opens that stop', async () => {
   await fireEvent.press(screen.getByText('Grohova'));
   expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');
   const rows = screen.getAllByText('→ Osová'); // Česká first, then Grohova
-  await fireEvent.press(rows[1]);
+  await fireEvent.press(rows[1]!);
   expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');
-  await fireEvent.press(rows[0]);
+  await fireEvent.press(rows[0]!);
   expect(mockPush).toHaveBeenLastCalledWith('/stop/U1073Z1');
   await fireEvent.press(screen.getByLabelText('Grohova. Otevřít detail'));
   expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');
@@ -222,9 +218,7 @@ it('a collapsed nearby card stays with its stop when a new timetable renumbers t
   const swapped = structuredClone(cityBundle);
   swapped.groups.reverse();
   swapped.platforms.forEach((p) => (p.group = swapped.groups.length - 1 - p.group));
-  jest
-    .mocked(useBundle)
-    .mockReturnValue({ bundle: swapped, status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue(bundleState({ bundle: swapped }));
   await view.rerender(<Home />);
   expect(screen.getByLabelText('Rozbalit Konečného nám.')).toBeTruthy();
 });
@@ -241,9 +235,7 @@ it('a platform that became arrivals-only counts as changed, also on a collapsed 
   const bundle = structuredClone(cityBundle);
   bundle.platforms.find((p) => p.id === 'U1073Z1')!.stops = [];
   setup({ cards: [{ ...SCHOOL, platformIds: ['U1073Z1'] }] });
-  jest
-    .mocked(useBundle)
-    .mockReturnValue({ bundle, status: 'ready', updateFailed: false, stale: false, refresh: jest.fn() });
+  jest.mocked(useBundle).mockReturnValue(bundleState({ bundle }));
   await render(<Home />);
   expect(screen.getByText('zastávka se změnila - uprav oblíbenou')).toBeTruthy();
   expect(screen.queryByText(/0 zastávek/)).toBeNull();
@@ -322,4 +314,54 @@ describe('favourites follow location (AC13)', () => {
     expect(screen.getByLabelText('Sbalit Ze školy')).toBeTruthy();
     expect(screen.getByLabelText('Sbalit Do školy')).toBeTruthy();
   });
+});
+
+const OUTDATED = 'Aplikace je zastaralá - nainstaluj novou verzi, jinak se jízdní řád nebude aktualizovat';
+
+it('an outdated app is said to the user while the timetable stays in use', async () => {
+  setup({ cards: [SCHOOL], appOutdated: true });
+  await render(<Home />);
+  expect(screen.getByText(OUTDATED)).toBeTruthy();
+  expect(screen.getAllByText(/Komárov/)).not.toHaveLength(0);
+});
+
+it('with an outdated app an expired timetable does not blame the connection or offer a retry', async () => {
+  setup({ status: 'expired', appOutdated: true });
+  await render(<Home />);
+  expect(screen.getByText(OUTDATED)).toBeTruthy();
+  expect(screen.getByText('Jízdní řád je zastaralý')).toBeTruthy();
+  expect(screen.queryByText(/internetu|Klepnutím/)).toBeNull();
+});
+
+it('a warning says that a download is running and ignores taps meanwhile', async () => {
+  const refresh = jest.fn();
+  setup({ stale: true, updating: true, updateFailed: false, refresh });
+  await render(<Home />);
+  expect(screen.getByText('Stahuji jízdní řád…')).toBeTruthy();
+  expect(screen.queryByText(/Klepnutím/)).toBeNull();
+  await fireEvent.press(screen.getByText(STALE));
+  expect(refresh).not.toHaveBeenCalled();
+});
+
+it('a warning says that the download failed and offers another try', async () => {
+  const refresh = jest.fn();
+  setup({ status: 'expired', updateFailed: true, refresh });
+  await render(<Home />);
+  await fireEvent.press(screen.getByText('Aktualizace se nepodařila. Klepnutím ji zkusíš znovu'));
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+it('a warning says that there is nothing newer and still lets the user check again', async () => {
+  const refresh = jest.fn();
+  setup({ stale: true, nothingNewer: true, refresh });
+  await render(<Home />);
+  await fireEvent.press(screen.getByText('Novější jízdní řád zatím není. Klepnutím to zkusíš znovu'));
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+it('after a check that found nothing newer an expired timetable does not ask to connect', async () => {
+  setup({ status: 'expired', nothingNewer: true });
+  await render(<Home />);
+  expect(screen.getByText('Jízdní řád je zastaralý')).toBeTruthy();
+  expect(screen.queryByText(/internetu/)).toBeNull();
 });

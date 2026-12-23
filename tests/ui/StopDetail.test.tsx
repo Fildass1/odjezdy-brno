@@ -5,6 +5,7 @@ import { useLocation } from '@/ui/useLocation';
 import { useNow } from '@/ui/useNow';
 import type { Bundle } from '../../contracts/timetable';
 import { at, makeBundle } from '../engine/fixture';
+import { bundleState } from '../data/hookStates';
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -29,20 +30,15 @@ function setup(
     status?: 'expired';
     stale?: boolean;
     refresh?: () => void;
+    updating?: boolean;
+    updateFailed?: boolean;
   } = {},
 ) {
-  mockParam = opts.param ?? 'U1Z1';
-  jest.mocked(useBundle).mockReturnValue({
-    bundle: opts.bundle ?? makeBundle(),
-    status: opts.status ?? 'ready',
-    updateFailed: false,
-    stale: opts.stale ?? false,
-    refresh: opts.refresh ?? jest.fn(),
-  });
-  jest
-    .mocked(useLocation)
-    .mockReturnValue(opts.coords ? { status: 'granted', coords: opts.coords } : { status: 'denied', coords: null });
-  jest.mocked(useNow).mockReturnValue(opts.now ?? at('2026-12-16', '07:58'));
+  const { bundle = makeBundle(), now = at('2026-12-16', '07:58'), param = 'U1Z1', coords, ...timetable } = opts;
+  mockParam = param;
+  jest.mocked(useBundle).mockReturnValue(bundleState({ ...timetable, bundle }));
+  jest.mocked(useLocation).mockReturnValue(coords ? { status: 'granted', coords } : { status: 'denied', coords: null });
+  jest.mocked(useNow).mockReturnValue(now);
 }
 
 beforeEach(() => mockBack.mockClear());
@@ -81,7 +77,7 @@ it('no distance without a location', async () => {
 
 it('any platform id of the stop opens the whole stop, and only boardable platforms are listed', async () => {
   const bundle = makeBundle();
-  bundle.platforms[2].stops = []; // arrivals only
+  bundle.platforms[2]!.stops = []; // arrivals only
   setup({ bundle, param: 'U2Z1' });
   await render(<StopDetail />);
   expect(screen.getByText('Kruh')).toBeTruthy();
@@ -164,9 +160,15 @@ it('exactly 60 minutes away is still minutes, seen and spoken', async () => {
 
 it('a stop with nothing to board says so and offers no star', async () => {
   const bundle = makeBundle();
-  for (const p of bundle.groups[0].platforms) bundle.platforms[p].stops = [];
+  for (const p of bundle.groups[0]!.platforms) bundle.platforms[p]!.stops = [];
   setup({ bundle });
   await render(<StopDetail />);
   expect(screen.getByText('Z této zastávky nic neodjíždí.')).toBeTruthy();
   expect(screen.queryByTestId('fav-star')).toBeNull();
+});
+
+it('the warning shows a running download', async () => {
+  setup({ stale: true, updating: true });
+  await render(<StopDetail />);
+  expect(screen.getByText('Stahuji jízdní řád…')).toBeTruthy();
 });

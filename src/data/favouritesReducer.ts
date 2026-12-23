@@ -31,8 +31,8 @@ export function favouritesReducer(s: FavouritesFile, a: FavAction): FavouritesFi
     return withCards([...s.cards, { id: a.id, name, platformIds }]);
   }
   const at = s.cards.findIndex((c) => c.id === a.cardId);
-  if (at < 0) return s;
   const card = s.cards[at];
+  if (!card) return s; // no card of that id: `at` is -1
   const replace = (next: FavouriteCard) => withCards(s.cards.map((c, i) => (i === at ? next : c)));
   const drop = () => withCards(s.cards.filter((_, i) => i !== at));
   switch (a.type) {
@@ -46,9 +46,11 @@ export function favouritesReducer(s: FavouritesFile, a: FavAction): FavouritesFi
     }
     case 'move': {
       const to = at + a.delta;
-      if (to < 0 || to >= s.cards.length) return s;
+      const other = s.cards[to];
+      if (!other) return s; // already first or last
       const cards = [...s.cards];
-      [cards[at], cards[to]] = [cards[to], cards[at]];
+      cards[at] = other;
+      cards[to] = card;
       return withCards(cards);
     }
     case 'delete':

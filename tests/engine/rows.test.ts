@@ -8,8 +8,8 @@ describe('buildRows', () => {
   it('one row per platform+route, sorted by first expected time', () => {
     const rows = buildRows(b, [0], at(D, '08:05'));
     expect(rows.map((r) => r.key)).toEqual(['0:1', '0:0']);
-    expect(rows[0].first!.expectedMs).toBe(at(D, '08:10'));
-    expect(rows[0].state).toBe('soon');
+    expect(rows[0]!.first!.expectedMs).toBe(at(D, '08:10'));
+    expect(rows[0]!.state).toBe('soon');
   });
   it('only the given platforms appear (favourite direction only)', () => {
     // AC2
@@ -19,8 +19,8 @@ describe('buildRows', () => {
   });
   it('second = next departure of the same row', () => {
     const [, tram] = buildRows(b, [0], at(D, '08:05'));
-    expect(tram.first!.expectedMs).toBe(at(D, '08:30'));
-    expect(tram.second!.expectedMs).toBe(at(D, '09:30'));
+    expect(tram!.first!.expectedMs).toBe(at(D, '08:30'));
+    expect(tram!.second!.expectedMs).toBe(at(D, '09:30'));
   });
   it('first > 60 min away -> state later; nothing in 36 h -> state none', () => {
     // AC7
@@ -29,17 +29,17 @@ describe('buildRows', () => {
     const none = buildRows(b, [0], at('2026-12-19', '12:00')); // Sat noon, no weekday service until Mon
     expect(none.map((r) => r.state)).toEqual(['none', 'none']);
     expect(none.every((r) => r.first === null && r.second === null)).toBe(true);
-    expect(none.map((r) => b.routes[r.route].name)).toEqual(['4', '33']); // stable by route name
+    expect(none.map((r) => b.routes[r.route]!.name)).toEqual(['4', '33']); // stable by route name
   });
   it('exactly 60 min away is still soon', () => {
-    expect(buildRows(b, [0], at(D, '07:00'))[0].state).toBe('soon');
+    expect(buildRows(b, [0], at(D, '07:00'))[0]!.state).toBe('soon');
   });
   it('next departure across midnight is found (23:50 -> 04:32 next day)', () => {
     // AC7
     const [row] = buildRows(b, [1], at('2026-12-18', '23:50'));
-    expect(row.first!.expectedMs).toBe(at('2026-12-19', '04:32'));
-    expect(row.first!.serviceDate).toBe('2026-12-19');
-    expect(row.state).toBe('later');
+    expect(row!.first!.expectedMs).toBe(at('2026-12-19', '04:32'));
+    expect(row!.first!.serviceDate).toBe('2026-12-19');
+    expect(row!.state).toBe('later');
   });
   it('none rows sort after rows with departures', () => {
     const rows = buildRows(b, [0], at('2026-12-19', '09:00')); // Sat: tram has 10:00, trolley none
@@ -63,15 +63,15 @@ describe('buildRows', () => {
     const delays: DelayMap = new Map([[0, { serviceDate: D, fromPosition: 0, delaySec: 900 }]]);
     const rows = buildRows(b, [0], now, delays);
     expect(rows.map((r) => r.key)).toEqual(['0:1', '0:0']);
-    expect(rows[1].first!.expectedMs).toBe(at(D, '08:15'));
-    expect(rows[1].first!.scheduledMs).toBe(at(D, '08:00'));
+    expect(rows[1]!.first!.expectedMs).toBe(at(D, '08:15'));
+    expect(rows[1]!.first!.scheduledMs).toBe(at(D, '08:00'));
   });
   it('a delayed departure scheduled before now is still shown; an early one already gone is dropped', () => {
     const delayed: DelayMap = new Map([[0, { serviceDate: D, fromPosition: 0, delaySec: 600 }]]);
     const [late] = buildRows(b, [0], at(D, '08:05'), delayed).filter((r) => r.route === 0);
-    expect(late.first!.trip).toBe(0); // 08:00 + 10 min = 08:10 > now
+    expect(late!.first!.trip).toBe(0); // 08:00 + 10 min = 08:10 > now
     const [gone] = buildRows(b, [0], at(D, '08:20')).filter((r) => r.route === 0);
-    expect(gone.first!.trip).toBe(1);
+    expect(gone!.first!.trip).toBe(1);
   });
   it('an unknown platform gives no rows instead of throwing', () => {
     expect(buildRows(b, [99], at(D, '08:05'))).toEqual([]);
@@ -82,7 +82,7 @@ describe('buildRows', () => {
     const c = makeBundle();
     // tram 4 "Vozovna" at 08:06, between the regular 08:00 and 08:30
     c.patterns.push({ route: 0, headsign: 'Vozovna', platforms: [0], offsets: [0], tripStart: 11, tripCount: 1 });
-    c.platforms[0].stops.push(4, 0);
+    c.platforms[0]!.stops.push(4, 0);
     c.trips.id.push('t11');
     c.trips.service.push(0);
     c.trips.start.push(8 * 3600 + 6 * 60);

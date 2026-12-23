@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import type { Bundle } from '../../../contracts/timetable';
 import { buildDetail } from '../../engine/detail';
-import { haversineM } from '../../engine/nearby';
+import { nearestPlatformM } from '../../engine/nearby';
 import { directionLabels } from '../format';
+import { platformIndex } from '../platformIndex';
 
 /**
  * Everything the stop detail shows about the stop that `platformId` belongs to: its name, departure sections,
@@ -14,23 +15,20 @@ export function useStopDetail(
   now: number,
   coords: { lat: number; lon: number } | null,
 ) {
-  const group = useMemo(() => bundle?.platforms.find((p) => p.id === platformId)?.group, [bundle, platformId]);
+  const group = useMemo(() => bundle?.platforms[platformIndex(bundle, platformId)]?.group, [bundle, platformId]);
   const sections = useMemo(
     () => (bundle && group !== undefined ? buildDetail(bundle, group, now) : []),
     [bundle, group, now],
   );
 
   const stop = group === undefined ? undefined : bundle?.groups[group];
-  const platforms = bundle ? sections.map((s) => ({ id: bundle.platforms[s.platform].id, dir: s.dir })) : [];
+  const platforms = bundle ? sections.map((s) => ({ id: bundle.platforms[s.platform]!.id, dir: s.dir })) : [];
   const directions = directionLabels(platforms);
 
   let distance: string | null = null;
   if (bundle && stop && coords && sections.length > 0) {
-    const metres = sections.map(({ platform }) => {
-      const p = bundle.platforms[platform];
-      return haversineM(coords.lat, coords.lon, p.lat, p.lon);
-    });
-    distance = `${Math.round(Math.min(...metres))} m`;
+    const platformsShown = sections.map((s) => s.platform);
+    distance = `${Math.round(nearestPlatformM(bundle, platformsShown, coords.lat, coords.lon))} m`;
   }
 
   return { stop, sections, platforms, directions, distance };

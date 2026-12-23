@@ -3,7 +3,7 @@ import type { Bundle } from '../../contracts/timetable';
 const DAY_MS = 86400e3;
 
 function parts(date: string): [number, number, number] {
-  const [y, m, d] = date.split('-').map(Number);
+  const [y = NaN, m = NaN, d = NaN] = date.split('-').map(Number);
   return [y, m, d];
 }
 

@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
+import { BRAND } from '../colors';
 
 interface Props {
   icon: string;
@@ -25,6 +26,6 @@ export function IconButton({ icon, label, onPress, disabled = false }: Props) {
 
 const styles = StyleSheet.create({
   icon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  iconText: { fontSize: 20, color: '#c8102e' },
+  iconText: { fontSize: 20, color: BRAND },
   disabled: { opacity: 0.3 },
 });
