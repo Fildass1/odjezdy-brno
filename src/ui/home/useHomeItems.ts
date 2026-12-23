@@ -1,20 +1,15 @@
 import { useMemo } from 'react';
 import type { Bundle } from '../../../contracts/timetable';
 import { arrangeFavourites, nearbyGroups, type NearbyGroup } from '../../engine/nearby';
+import type { FavouriteCard } from '../favouriteShapes';
 import { favouritesNote } from '../format';
 import type { LocationState } from '../useLocation';
-
-interface Card {
-  id: string;
-  name: string;
-  platformIds: string[];
-}
 
 /** One entry of the main screen list. */
 export type HomeItem =
   | { kind: 'section'; key: string; title: string }
   | { kind: 'note'; key: string; text: string }
-  | { kind: 'fav'; key: string; card: Card; platforms: number[]; changed: boolean; far: boolean }
+  | { kind: 'fav'; key: string; card: FavouriteCard; platforms: number[]; changed: boolean; far: boolean }
   | { kind: 'nearby'; key: string; ng: NearbyGroup };
 
 const LOCATION_NOTE = {
@@ -34,7 +29,7 @@ function platformIndexes(bundle: Bundle, ids: string[]): number[] {
 
 interface Input {
   bundle: Bundle | null;
-  cards: Card[];
+  cards: FavouriteCard[];
   favouritedIds: ReadonlySet<string>;
   error: Parameters<typeof favouritesNote>[0] | null;
   location: LocationState;

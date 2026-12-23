@@ -1,9 +1,10 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
+import type { DirectionChoice } from '../favouriteShapes';
 import { directionLabels } from '../format';
 import { SheetHeading } from './SheetHeading';
 
 interface Props {
-  platforms: { id: string; dir: string }[];
+  platforms: DirectionChoice[];
   picked: ReadonlySet<string>;
   onFlip(id: string): void;
 }

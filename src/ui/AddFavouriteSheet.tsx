@@ -4,10 +4,11 @@ import { DirectionOptions } from './addFavourite/DirectionOptions';
 import { NewCardForm } from './addFavourite/NewCardForm';
 import { SheetHeading } from './addFavourite/SheetHeading';
 import { useDirectionPick } from './addFavourite/useDirectionPick';
+import type { DirectionChoice, FavouriteCard } from './favouriteShapes';
 
 interface Props {
-  platforms: { id: string; dir: string }[];
-  cards: { id: string; name: string; platformIds: string[] }[];
+  platforms: DirectionChoice[];
+  cards: FavouriteCard[];
   onAdd(platformIds: string[], cardId: string): void;
   onCreate(platformIds: string[], name: string): void;
   onClose(): void;
