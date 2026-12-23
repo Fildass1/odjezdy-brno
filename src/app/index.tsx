@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBundle } from '@/data/BundleContext';
 import { useFavourites } from '@/data/favourites';
-import { useLiveStatus } from '@/realtime/RealtimeContext';
+import { useDelays, useLiveStatus } from '@/realtime/RealtimeContext';
 import { HomeHeader } from '@/ui/home/HomeHeader';
 import { HomeList } from '@/ui/home/HomeList';
 import { useHomeItems } from '@/ui/home/useHomeItems';
@@ -22,6 +22,7 @@ export default function Home() {
   const { cards, favouritedIds, error } = useFavourites();
   const location = useLocation();
   const realtime = useLiveStatus();
+  const delays = useDelays();
   const items = useHomeItems({ bundle, cards, favouritedIds, error, location });
   const openStop = useCallback((platformId: string) => router.push(`/stop/${platformId}`), [router]);
   const openEditor = useCallback(() => router.push('/favourites'), [router]);
@@ -34,6 +35,7 @@ export default function Home() {
         items={items}
         bundle={bundle}
         now={now}
+        delays={delays}
         canEdit={cards.length > 0}
         onEdit={openEditor}
         onOpenStop={openStop}

@@ -1,5 +1,5 @@
 import { buildDetail } from '@/engine/detail';
-import { buildRows } from '@/engine/rows';
+import { buildRows, type DelayMap } from '@/engine/rows';
 import type { RtSnapshot, Vehicle } from '@/realtime/decode';
 import { estimateDelays } from '@/realtime/delay';
 import { tripIndexOf } from '@/realtime/useRealtime';
@@ -117,10 +117,32 @@ describe('the estimate on the departure lists', () => {
     expect(detail).toMatchObject({ trip: 0, delaySec: 300 });
   });
 
-  it('an early trip is listed until its expected time, then gives way to the next one', () => {
-    expect(trip0('08:06', -180).row).toMatchObject({ trip: 0, expectedMs: at(D, '08:07') });
-    const { row, detail } = trip0('08:08', -180);
-    expect(row).toMatchObject({ trip: 1, delaySec: null });
-    expect(detail).toMatchObject({ trip: 1 });
+  it.each([
+    ['standing at', 1],
+    ['still on its way to', 2],
+  ] as const)('a late trip %s the stop stays listed after the report', (_, status) => {
+    // 5 min 30 s late, so the estimate (8:15) is already behind both the report and the clock.
+    const report = vehicle('08:10', 330, { status });
+    const now = (report.timestamp + 20) * 1000;
+    const delays = estimate([report], 20);
+    const [row] = buildRows(b, [2], now, delays);
+    const [section] = buildDetail(b, 1, now, delays).filter((s) => s.platform === 2);
+    expect(row!.first).toMatchObject({ trip: 0, expectedMs: at(D, '08:15') });
+    expect(section!.lines[0]!.next[0]).toMatchObject({ trip: 0 });
+  });
+
+  it('a delayed trip is dropped once its expected time passes at a stop after the reported one', () => {
+    // Reported at the first stop; U2Z1 is further on and is judged by the clock as usual.
+    const delays = estimate([vehicle('08:00', 300, { stopId: 'U1Z1' })]);
+    expect(buildRows(b, [2], at(D, '08:14'), delays)[0]!.first).toMatchObject({ trip: 0 });
+    expect(buildRows(b, [2], at(D, '08:16'), delays)[0]!.first).toMatchObject({ trip: 1 });
+  });
+
+  it('an early trip reported further back gives way to the next one once its expected time passes', () => {
+    const delays = estimate([vehicle('08:00', -180, { stopId: 'U1Z1', status: 1 })]);
+    expect(delays.size).toBe(0); // waiting at the first stop
+    const early: DelayMap = new Map([[0, { serviceDate: D, fromPosition: 0, delaySec: -180 }]]);
+    expect(buildRows(b, [2], at(D, '08:06'), early)[0]!.first).toMatchObject({ trip: 0, expectedMs: at(D, '08:07') });
+    expect(buildRows(b, [2], at(D, '08:08'), early)[0]!.first).toMatchObject({ trip: 1, delaySec: null });
   });
 });

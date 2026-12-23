@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { Bundle } from '../../../contracts/timetable';
 import { buildDetail } from '../../engine/detail';
+import type { DelayMap } from '../../engine/rows';
 import { nearestPlatformM } from '../../engine/nearby';
 import { directionLabels } from '../format';
 import { platformIndex } from '../platformIndex';
@@ -14,11 +15,12 @@ export function useStopDetail(
   platformId: string,
   now: number,
   coords: { lat: number; lon: number } | null,
+  delays: DelayMap,
 ) {
   const group = useMemo(() => bundle?.platforms[platformIndex(bundle, platformId)]?.group, [bundle, platformId]);
   const sections = useMemo(
-    () => (bundle && group !== undefined ? buildDetail(bundle, group, now) : []),
-    [bundle, group, now],
+    () => (bundle && group !== undefined ? buildDetail(bundle, group, now, delays) : []),
+    [bundle, group, now, delays],
   );
 
   const stop = group === undefined ? undefined : bundle?.groups[group];

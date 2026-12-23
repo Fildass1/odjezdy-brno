@@ -102,6 +102,20 @@ export function leavingSpoken(ms: number, nowMs: number): string {
   return minutesUntil(ms, nowMs) < 1 ? 'odjíždí teď' : inSpoken(ms, nowMs);
 }
 
+/** The times of one departure, as the engine gives them. */
+export type Timing = Pick<TimedDeparture, 'scheduledMs' | 'expectedMs' | 'delaySec'>;
+
+/** True when a departure is known to run off its timetable time. */
+export const isDelayed = (d: Timing): boolean => d.delaySec !== null && d.delaySec !== 0;
+
+/** What to add to a spoken label about a delayed or early departure; "" for one on the timetable time. */
+export function delaySpoken(d: Timing): string {
+  if (!isDelayed(d)) return '';
+  const minutes = Math.round(d.delaySec! / 60);
+  const words = minutes > 0 ? `zpoždění o ${minutesSpoken(minutes)}` : `o ${minutesSpoken(-minutes)} dříve`;
+  return `, ${words}, podle jízdního řádu ${clockLabel(d.scheduledMs)}`;
+}
+
 /** The hint to add the first favourite; null when there are some, or when they could not be loaded. */
 export function noFavouritesHint(empty: boolean, error: keyof typeof FAVOURITES_NOTE | null): string | null {
   return empty && error !== 'load' ? 'Přidej oblíbenou zastávku ☆' : null;

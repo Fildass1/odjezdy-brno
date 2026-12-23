@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Bundle } from '../../contracts/timetable';
+import type { DelayMap } from '../engine/rows';
 import { cardStyles } from './cardStyles';
 import { CardHeader } from './stopCard/CardHeader';
 import { FixNotice } from './stopCard/FixNotice';
@@ -10,7 +11,8 @@ import { useStopSections } from './stopCard/useStopSections';
 interface Props {
   bundle: Bundle;
   now: number;
-  platforms: number[]; // stable identity: rows are recomputed only when bundle, now or platforms change
+  delays: DelayMap;
+  platforms: number[]; // stable identity: rows are recomputed only when bundle, now, delays or platforms change
   title: string;
   star?: boolean;
   right?: string | undefined;
@@ -25,6 +27,7 @@ interface Props {
 export const StopCard = memo(function StopCard({
   bundle,
   now,
+  delays,
   platforms,
   title,
   star,
@@ -35,7 +38,7 @@ export const StopCard = memo(function StopCard({
   onToggle,
   onFix,
 }: Props) {
-  const sections = useStopSections(bundle, platforms, now, collapsed);
+  const sections = useStopSections(bundle, platforms, now, collapsed, delays);
   const multi = sections.length > 1;
   const onHeader = () => {
     const [first] = sections;

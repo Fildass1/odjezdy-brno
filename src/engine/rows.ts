@@ -3,7 +3,7 @@ import { departuresAt, type Departure } from './departures';
 
 export interface TripDelay {
   serviceDate: string;
-  fromPosition: number;
+  fromPosition: number; // the call the vehicle was reported at or heading to, so it has not left it yet
   delaySec: number;
 }
 export type DelayMap = ReadonlyMap<number, TripDelay>; // key = trip index
@@ -43,7 +43,7 @@ export interface PlatformLine {
   platform: number;
   route: number;
   headsign: string;
-  departures: TimedDeparture[]; // sorted by expectedMs, within [now, now + 36 h)
+  departures: TimedDeparture[]; // sorted by expectedMs, within 36 h; past ones only if the vehicle is still there
 }
 
 /** Every route+headsign served at a platform, with its upcoming departures. */
@@ -62,7 +62,10 @@ export function platformLines(b: Bundle, platform: number, nowMs: number, delays
   for (const d of raw) {
     const p = b.patterns[d.pattern]!;
     const td = applyDelay(d, delays);
-    if (td.expectedMs < nowMs) continue;
+    // An estimate in whole minutes, from a report a little old, can lie in the past for the very call the vehicle
+    // has not left yet: that departure is still to come.
+    const notLeft = td.delaySec !== null && d.position === delays!.get(d.trip)!.fromPosition;
+    if (td.expectedMs < nowMs && !notLeft) continue;
     if (d.scheduledMs >= nowMs + HORIZON_MS) continue;
     lines.get(`${platform}:${p.route}:${p.headsign}`)!.departures.push(td);
   }

@@ -7,8 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ### Added
 - Project scaffold (2026-12-19)
+- Delays from the vehicle positions: a late or early departure shows the timetable time struck through in red with
+  the corrected time and minutes, and screen readers say it in words. Shown only when the estimate is certain
 - Real-time feed checked every 30 s while the app is open; the main screen and stop detail show when it was last
-  updated, or "bez živých dat". A feed that does not match the timetable triggers a timetable check (no delays shown yet)
+  updated, or "bez živých dat". A feed that does not match the timetable triggers a timetable check
 - Daily timetable bundle from the KORDIS GTFS feed, validated and published on GitHub Pages (2026-12-21)
 - Timetable stored on the phone and updated in the background; first-launch download screen with retry
   (replaces the built-in demo timetable)

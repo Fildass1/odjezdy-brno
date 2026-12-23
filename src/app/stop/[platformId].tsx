@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBundle } from '@/data/BundleContext';
 import { type FavAction, newCardId, useFavourites } from '@/data/favourites';
-import { useLiveStatus } from '@/realtime/RealtimeContext';
+import { useDelays, useLiveStatus } from '@/realtime/RealtimeContext';
 import { AddFavouriteSheet } from '@/ui/AddFavouriteSheet';
 import { RealtimeStatus } from '@/ui/RealtimeStatus';
 import { StopDepartures } from '@/ui/stop/StopDepartures';
@@ -28,7 +28,8 @@ export default function StopDetail() {
   const { cards, dispatch, favouritedIds } = useFavourites();
   const [adding, setAdding] = useState(false);
   const realtime = useLiveStatus();
-  const { stop, sections, platforms, directions, distance } = useStopDetail(bundle, platformId, now, coords);
+  const delays = useDelays();
+  const { stop, sections, platforms, directions, distance } = useStopDetail(bundle, platformId, now, coords, delays);
 
   const save = (action: FavAction) => {
     dispatch(action);
