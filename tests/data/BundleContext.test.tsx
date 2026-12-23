@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AppState, type AppStateStatus, Text } from 'react-native';
+import { type AppStateStatus, Text } from 'react-native';
 import { BundleProvider, useBundle } from '@/data/BundleContext';
 import type { FileIo } from '@/data/bundleStore';
 import { addDays, localDate } from '@/engine/time';
+import { captureAppState, restoreAppState } from './appState';
 import { bundle, fakeFetch, memoryIo, serving } from './memoryIo';
 
 const today = () => localDate(Date.now());
@@ -92,19 +93,18 @@ it.each([
 describe('checking again when the app returns to the foreground', () => {
   const MINUTE = 60_000;
   let now = 0;
-  let listeners: ((s: AppStateStatus) => void)[] = [];
+  let send: (s: AppStateStatus) => void;
   beforeEach(() => {
     now = Date.now();
-    listeners = [];
+    send = captureAppState();
     jest.spyOn(Date, 'now').mockImplementation(() => now);
-    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, l) => {
-      listeners.push(l as (s: AppStateStatus) => void);
-      return { remove: () => void (listeners = listeners.filter((x) => x !== l)) } as never;
-    });
   });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    restoreAppState();
+  });
 
-  const appState = (s: AppStateStatus) => act(async () => listeners.forEach((l) => l(s)));
+  const appState = (s: AppStateStatus) => act(async () => send(s));
   const after = async (ms: number) => {
     now += ms;
     await appState('active');
