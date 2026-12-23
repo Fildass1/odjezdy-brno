@@ -18,7 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 - A message that the app needs to be updated when the published timetable has a newer format; the stored
   timetable keeps working
-- The old-timetable warning shows that a download is running or has failed, and ignores taps while it runs
+- The old-timetable warning shows that a download is running or has failed, and ignores taps while it runs; after a check that finds nothing newer it says so
 
 ### Changed
 - Tooling: Prettier formatting checked in CI, type-aware lint for `pipeline/` and promise/switch rules for the

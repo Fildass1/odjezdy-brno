@@ -8,6 +8,7 @@ export const bundleState = (over: Partial<ReturnType<typeof useBundle>> = {}): R
   stale: false,
   updating: false,
   updateFailed: false,
+  nothingNewer: false,
   appOutdated: false,
   refresh: jest.fn(),
   ...over,

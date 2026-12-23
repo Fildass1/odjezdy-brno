@@ -191,3 +191,26 @@ it('says that an update is running until it ends', async () => {
   await fireEvent.press(screen.getByText('updating false, failed true'));
   await shows('updating true, failed false');
 });
+
+function NewerProbe() {
+  const { bundle: b, nothingNewer, refresh } = useBundle();
+  return <Text onPress={refresh}>{`${b?.version ?? '-'}, nothing newer ${nothingNewer}`}</Text>;
+}
+
+it('remembers that the last check found nothing newer, until the next one', async () => {
+  let served: typeof fetch = serving(bundle('aaa', today()));
+  await render(
+    <BundleProvider io={storedIo(bundle('aaa', today()))} fetchFn={((url: string) => served(url)) as typeof fetch}>
+      <NewerProbe />
+    </BundleProvider>,
+  );
+  await shows('aaa, nothing newer true');
+  served = never;
+  await fireEvent.press(screen.getByText('aaa, nothing newer true'));
+  await shows('aaa, nothing newer false');
+  await act(async () => hanging.splice(0).forEach((reject) => reject(new Error('offline'))));
+  await shows('aaa, nothing newer false');
+  served = serving(bundle('bbb', today()));
+  await fireEvent.press(screen.getByText('aaa, nothing newer false'));
+  await shows('bbb, nothing newer false');
+});

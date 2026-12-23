@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 export interface Retry {
   running: boolean;
   failed: boolean;
+  nothingNewer: boolean;
   onPress(): void;
 }
 
@@ -22,8 +23,9 @@ const TEXT = {
   appOutdated: 'Aplikace je zastaralá - nainstaluj novou verzi, jinak se jízdní řád nebude aktualizovat',
 };
 
-function hint({ running, failed }: Retry): string {
+function hint({ running, failed, nothingNewer }: Retry): string {
   if (running) return 'Stahuji jízdní řád…';
+  if (nothingNewer) return 'Novější jízdní řád zatím není. Klepnutím to zkusíš znovu';
   return failed ? 'Aktualizace se nepodařila. Klepnutím ji zkusíš znovu' : 'Klepnutím zkusíš aktualizovat';
 }
 

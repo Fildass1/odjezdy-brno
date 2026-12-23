@@ -35,6 +35,7 @@ function setup(opts: {
   refresh?: () => void;
   updating?: boolean;
   updateFailed?: boolean;
+  nothingNewer?: boolean;
   appOutdated?: boolean;
 }) {
   const { cards = [], now, loc, favError, ...timetable } = opts;
@@ -347,5 +348,13 @@ it('a warning says that the download failed and offers another try', async () =>
   setup({ status: 'expired', updateFailed: true, refresh });
   await render(<Home />);
   await fireEvent.press(screen.getByText('Aktualizace se nepodařila. Klepnutím ji zkusíš znovu'));
+  expect(refresh).toHaveBeenCalledTimes(1);
+});
+
+it('a warning says that there is nothing newer and still lets the user check again', async () => {
+  const refresh = jest.fn();
+  setup({ stale: true, nothingNewer: true, refresh });
+  await render(<Home />);
+  await fireEvent.press(screen.getByText('Novější jízdní řád zatím není. Klepnutím to zkusíš znovu'));
   expect(refresh).toHaveBeenCalledTimes(1);
 });
