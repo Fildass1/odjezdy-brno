@@ -52,7 +52,7 @@ export function platformLines(b: Bundle, platform: number, nowMs: number, delays
   const pl = b.platforms[platform];
   if (!pl) return [];
   for (let i = 0; i + 1 < pl.stops.length; i += 2) {
-    const p = b.patterns[pl.stops[i]];
+    const p = b.patterns[pl.stops[i]!]!; // indices of a bundle are inside their lists (isBundle)
     const key = `${platform}:${p.route}:${p.headsign}`;
     if (!lines.has(key)) {
       lines.set(key, { key, platform, route: p.route, headsign: p.headsign, departures: [] });
@@ -60,7 +60,7 @@ export function platformLines(b: Bundle, platform: number, nowMs: number, delays
   }
   const raw = departuresAt(b, platform, nowMs - DELAY_LOOKBACK_MS, nowMs + HORIZON_MS);
   for (const d of raw) {
-    const p = b.patterns[d.pattern];
+    const p = b.patterns[d.pattern]!;
     const td = applyDelay(d, delays);
     if (td.expectedMs < nowMs) continue;
     if (d.scheduledMs >= nowMs + HORIZON_MS) continue;
@@ -90,14 +90,14 @@ export function buildRows(b: Bundle, platforms: number[], nowMs: number, delays?
         key: `${platform}:${route}`,
         platform,
         route,
-        headsign: first ? b.patterns[first.pattern].headsign : variants[0].headsign,
+        headsign: first ? b.patterns[first.pattern]!.headsign : variants[0]!.headsign,
         state,
         first,
         second: departures[1] ?? null,
       });
     }
   }
-  const name = (r: Row) => b.routes[r.route].name;
+  const name = (r: Row) => b.routes[r.route]!.name;
   return rows.sort((a, c) => {
     if (RANK[a.state] !== RANK[c.state]) return RANK[a.state] - RANK[c.state];
     if (a.first && c.first) return a.first.expectedMs - c.first.expectedMs;

@@ -33,14 +33,15 @@ export function nearbyGroups(
   radiusM = NEARBY_RADIUS_M,
 ): NearbyGroup[] {
   const out: NearbyGroup[] = [];
+  // The platform indices of a bundle point inside its list (isBundle checks it).
   b.groups.forEach((g, group) => {
     const platforms = g.platforms.filter(
-      (p) => b.platforms[p].stops.length > 0 && !hiddenPlatformIds.has(b.platforms[p].id),
+      (p) => b.platforms[p]!.stops.length > 0 && !hiddenPlatformIds.has(b.platforms[p]!.id),
     );
     if (platforms.length === 0) return;
     let distanceM = Infinity;
     for (const p of platforms) {
-      const pl = b.platforms[p];
+      const pl = b.platforms[p]!;
       distanceM = Math.min(distanceM, haversineM(lat, lon, pl.lat, pl.lon));
     }
     if (distanceM <= radiusM) out.push({ group, distanceM, platforms });
@@ -68,10 +69,11 @@ export function arrangeFavourites(
   const saved = cards.map((_, index) => ({ index, far: false }));
   if (!coords) return saved;
   const distance = cards.map((platforms) =>
-    Math.min(...platforms.map((p) => haversineM(coords.lat, coords.lon, b.platforms[p].lat, b.platforms[p].lon))),
+    Math.min(...platforms.map((p) => haversineM(coords.lat, coords.lon, b.platforms[p]!.lat, b.platforms[p]!.lon))),
   ); // Infinity for a card without platforms
-  const near = saved.filter((c) => distance[c.index] <= radiusM);
+  const distanceOf = (c: ArrangedCard) => distance[c.index]!; // one distance per card
+  const near = saved.filter((c) => distanceOf(c) <= radiusM);
   if (near.length === 0) return saved;
-  near.sort((a, c) => distance[a.index] - distance[c.index]);
-  return [...near, ...saved.filter((c) => distance[c.index] > radiusM).map((c) => ({ ...c, far: true }))];
+  near.sort((a, c) => distanceOf(a) - distanceOf(c));
+  return [...near, ...saved.filter((c) => distanceOf(c) > radiusM).map((c) => ({ ...c, far: true }))];
 }
