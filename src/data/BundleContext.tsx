@@ -14,6 +14,7 @@ const RECHECK_AFTER_FAILURE_MS = 60_000;
 interface Store {
   bundle: Bundle | null;
   loaded: boolean;
+  updating: boolean;
   updateFailed: boolean;
   appOutdated: boolean;
   refresh(): void;
@@ -22,6 +23,7 @@ interface Store {
 const BundleStoreContext = createContext<Store>({
   bundle: null,
   loaded: false,
+  updating: false,
   updateFailed: false,
   appOutdated: false,
   refresh: () => {},
@@ -37,6 +39,7 @@ interface ProviderProps {
 export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: ProviderProps) {
   const [bundle, setBundle] = useState<Bundle | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [updating, setUpdating] = useState(false);
   const [updateFailed, setUpdateFailed] = useState(false);
   const [appOutdated, setAppOutdated] = useState(false);
   const current = useRef<Bundle | null>(null);
@@ -47,6 +50,7 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
   const refresh = useCallback(() => {
     if (busy.current) return;
     busy.current = true;
+    setUpdating(true);
     setUpdateFailed(false);
     let wait = RECHECK_AFTER_FAILURE_MS;
     checkForUpdate(io, current.current, fetchFn)
@@ -64,6 +68,7 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
       })
       .finally(() => {
         busy.current = false;
+        setUpdating(false);
         nextCheck.current = { at: Date.now(), wait };
       });
   }, [io, fetchFn]);
@@ -96,7 +101,9 @@ export function BundleProvider({ children, io = fileIo, fetchFn = fetch }: Provi
   }, [io, refresh]);
 
   return (
-    <BundleStoreContext value={{ bundle, loaded, updateFailed, appOutdated, refresh }}>{children}</BundleStoreContext>
+    <BundleStoreContext value={{ bundle, loaded, updating, updateFailed, appOutdated, refresh }}>
+      {children}
+    </BundleStoreContext>
   );
 }
 
@@ -114,20 +121,21 @@ function staleOf(bundle: Bundle | null, status: BundleStatus): boolean {
 
 /**
  * The timetable on the phone. `stale`: not expired, but so old that updating has evidently stopped working.
- * `updateFailed`: the last update attempt threw; `refresh` tries again.
+ * `updating`: a check or download is running. `updateFailed`: the last update attempt threw; `refresh` tries again.
  * `appOutdated`: the published timetable needs a newer app; the stored one stays in use.
  */
 export function useBundle(): {
   bundle: Bundle | null;
   status: BundleStatus;
   stale: boolean;
+  updating: boolean;
   updateFailed: boolean;
   appOutdated: boolean;
   refresh(): void;
 } {
   'use no memo'; // the React Compiler must not cache the date-dependent status
-  const { bundle, loaded, updateFailed, appOutdated, refresh } = useContext(BundleStoreContext);
+  const { bundle, loaded, updating, updateFailed, appOutdated, refresh } = useContext(BundleStoreContext);
   const status = statusOf(bundle, loaded);
   const stale = staleOf(bundle, status);
-  return { bundle, status, stale, updateFailed, appOutdated, refresh };
+  return { bundle, status, stale, updating, updateFailed, appOutdated, refresh };
 }

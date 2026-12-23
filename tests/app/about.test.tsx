@@ -13,6 +13,7 @@ beforeEach(() =>
     updateFailed: false,
     stale: false,
     appOutdated: false,
+    updating: false,
     refresh: jest.fn(),
   }),
 );

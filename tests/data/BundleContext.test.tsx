@@ -172,3 +172,22 @@ it.each([
   await fireEvent.press(screen.getByText(`${state}|true`));
   await shows('ready|ccc|false');
 });
+
+function UpdatingProbe() {
+  const { updating, updateFailed, refresh } = useBundle();
+  return <Text onPress={refresh}>{`updating ${updating}, failed ${updateFailed}`}</Text>;
+}
+
+it('says that an update is running until it ends', async () => {
+  const fetchFn = jest.fn(never);
+  await render(
+    <BundleProvider io={storedIo(bundle('aaa', today()))} fetchFn={fetchFn}>
+      <UpdatingProbe />
+    </BundleProvider>,
+  );
+  await shows('updating true, failed false');
+  await act(async () => hanging.splice(0).forEach((reject) => reject(new Error('offline'))));
+  await shows('updating false, failed true');
+  await fireEvent.press(screen.getByText('updating false, failed true'));
+  await shows('updating true, failed false');
+});

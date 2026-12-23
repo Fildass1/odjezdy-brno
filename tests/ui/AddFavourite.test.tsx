@@ -27,6 +27,7 @@ beforeEach(() => {
     updateFailed: false,
     stale: false,
     appOutdated: false,
+    updating: false,
     refresh: jest.fn(),
   });
   jest.mocked(useLocation).mockReturnValue({ status: 'denied', coords: null });

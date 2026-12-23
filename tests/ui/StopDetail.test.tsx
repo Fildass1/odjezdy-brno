@@ -29,16 +29,19 @@ function setup(
     status?: 'expired';
     stale?: boolean;
     refresh?: () => void;
+    updating?: boolean;
+    updateFailed?: boolean;
   } = {},
 ) {
   mockParam = opts.param ?? 'U1Z1';
   jest.mocked(useBundle).mockReturnValue({
     bundle: opts.bundle ?? makeBundle(),
     status: opts.status ?? 'ready',
-    updateFailed: false,
+    updateFailed: opts.updateFailed ?? false,
     stale: opts.stale ?? false,
     refresh: opts.refresh ?? jest.fn(),
     appOutdated: false,
+    updating: opts.updating ?? false,
   });
   jest
     .mocked(useLocation)
@@ -170,4 +173,10 @@ it('a stop with nothing to board says so and offers no star', async () => {
   await render(<StopDetail />);
   expect(screen.getByText('Z této zastávky nic neodjíždí.')).toBeTruthy();
   expect(screen.queryByTestId('fav-star')).toBeNull();
+});
+
+it('the warning shows a running download', async () => {
+  setup({ stale: true, updating: true });
+  await render(<StopDetail />);
+  expect(screen.getByText('Stahuji jízdní řád…')).toBeTruthy();
 });

@@ -1,20 +1,25 @@
 import { TimetableBanner } from './TimetableBanner';
 
 interface Props {
-  expired: boolean;
-  stale: boolean;
-  appOutdated: boolean;
-  onRetry(): void;
+  timetable: {
+    status: string; // 'expired' when it no longer covers today
+    stale: boolean;
+    updating: boolean;
+    updateFailed: boolean;
+    appOutdated: boolean;
+    refresh(): void;
+  };
 }
 
 /** The warnings about an old timetable or app that a screen shows under its top bar. */
-export function TimetableWarnings({ expired, stale, appOutdated, onRetry }: Props) {
-  const retry = appOutdated ? undefined : onRetry;
+export function TimetableWarnings({ timetable }: Props) {
+  const { status, stale, updating, updateFailed, appOutdated, refresh } = timetable;
+  const retry = appOutdated ? undefined : { running: updating, failed: updateFailed, onPress: refresh };
   return (
     <>
       {appOutdated ? <TimetableBanner problem="appOutdated" /> : null}
-      {expired ? <TimetableBanner problem="expired" onRetry={retry} /> : null}
-      {stale ? <TimetableBanner problem="stale" onRetry={retry} /> : null}
+      {status === 'expired' ? <TimetableBanner problem="expired" retry={retry} /> : null}
+      {stale ? <TimetableBanner problem="stale" retry={retry} /> : null}
     </>
   );
 }

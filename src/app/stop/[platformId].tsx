@@ -20,7 +20,8 @@ export default function StopDetail() {
   const { platformId } = useLocalSearchParams<{ platformId: string }>();
   const router = useRouter();
   const now = useNow();
-  const { bundle, status, stale, appOutdated, refresh } = useBundle();
+  const timetable = useBundle();
+  const { bundle } = timetable;
   const { coords } = useLocation(false); // the main screen is the one that asks for permission
   const { cards, dispatch, favouritedIds } = useFavourites();
   const [adding, setAdding] = useState(false);
@@ -40,7 +41,7 @@ export default function StopDetail() {
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         onStar={platforms.length > 0 ? () => setAdding(true) : undefined}
       />
-      <TimetableWarnings expired={status === 'expired'} stale={stale} appOutdated={appOutdated} onRetry={refresh} />
+      <TimetableWarnings timetable={timetable} />
       <StopDepartures bundle={bundle} found={!!stop} sections={sections} directions={directions} now={now} />
       {adding && platforms.length > 0 ? (
         <AddFavouriteSheet

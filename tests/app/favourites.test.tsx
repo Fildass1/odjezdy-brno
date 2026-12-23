@@ -20,6 +20,7 @@ async function setup() {
     updateFailed: false,
     stale: false,
     appOutdated: false,
+    updating: false,
     refresh: jest.fn(),
   });
   const io = memoryIo({ 'favourites.a.json': JSON.stringify({ seq: 1, version: 1, cards: CARDS }) });
@@ -128,6 +129,7 @@ it('saves a rename that is still waiting when the screen is left', async () => {
     updateFailed: false,
     stale: false,
     appOutdated: false,
+    updating: false,
     refresh: jest.fn(),
   });
   const screenIn = (child: React.ReactNode) => <FavouritesProvider io={io}>{child}</FavouritesProvider>;
@@ -154,6 +156,7 @@ it.each([
     updateFailed: false,
     stale: false,
     appOutdated: false,
+    updating: false,
     refresh: jest.fn(),
   });
   await render(

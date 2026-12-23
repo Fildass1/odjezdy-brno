@@ -32,16 +32,19 @@ function setup(opts: {
   stale?: boolean;
   favError?: 'load' | 'save' | 'damaged' | 'outdated';
   refresh?: () => void;
+  updating?: boolean;
+  updateFailed?: boolean;
   appOutdated?: boolean;
 }) {
   const cards = opts.cards ?? [];
   jest.mocked(useBundle).mockReturnValue({
     bundle: cityBundle,
     status: opts.status ?? 'ready',
-    updateFailed: false,
+    updateFailed: opts.updateFailed ?? false,
     stale: opts.stale ?? false,
     refresh: opts.refresh ?? jest.fn(),
     appOutdated: opts.appOutdated ?? false,
+    updating: opts.updating ?? false,
   });
   jest.mocked(useFavourites).mockReturnValue({
     cards,
@@ -230,6 +233,7 @@ it('a collapsed nearby card stays with its stop when a new timetable renumbers t
     updateFailed: false,
     stale: false,
     appOutdated: false,
+    updating: false,
     refresh: jest.fn(),
   });
   await view.rerender(<Home />);
@@ -254,6 +258,7 @@ it('a platform that became arrivals-only counts as changed, also on a collapsed 
     updateFailed: false,
     stale: false,
     appOutdated: false,
+    updating: false,
     refresh: jest.fn(),
   });
   await render(<Home />);
@@ -351,4 +356,22 @@ it('with an outdated app an expired timetable does not blame the connection or o
   expect(screen.getByText(OUTDATED)).toBeTruthy();
   expect(screen.getByText('Jízdní řád je zastaralý')).toBeTruthy();
   expect(screen.queryByText(/internetu|Klepnutím/)).toBeNull();
+});
+
+it('a warning says that a download is running and ignores taps meanwhile', async () => {
+  const refresh = jest.fn();
+  setup({ stale: true, updating: true, updateFailed: false, refresh });
+  await render(<Home />);
+  expect(screen.getByText('Stahuji jízdní řád…')).toBeTruthy();
+  expect(screen.queryByText(/Klepnutím/)).toBeNull();
+  await fireEvent.press(screen.getByText(STALE));
+  expect(refresh).not.toHaveBeenCalled();
+});
+
+it('a warning says that the download failed and offers another try', async () => {
+  const refresh = jest.fn();
+  setup({ status: 'expired', updateFailed: true, refresh });
+  await render(<Home />);
+  await fireEvent.press(screen.getByText('Aktualizace se nepodařila. Klepnutím ji zkusíš znovu'));
+  expect(refresh).toHaveBeenCalledTimes(1);
 });

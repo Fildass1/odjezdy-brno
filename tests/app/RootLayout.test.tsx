@@ -32,6 +32,7 @@ const state = (over: Partial<ReturnType<typeof useBundle>>) =>
     updateFailed: false,
     stale: false,
     appOutdated: false,
+    updating: false,
     refresh: jest.fn(),
     ...over,
   });

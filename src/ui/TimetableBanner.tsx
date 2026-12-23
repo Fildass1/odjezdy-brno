@@ -1,4 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+
+/** What checking for a new timetable is doing, and how to start it. */
+export interface Retry {
+  running: boolean;
+  failed: boolean;
+  onPress(): void;
+}
 
 interface Props {
   /**
@@ -6,7 +13,7 @@ interface Props {
    * 'appOutdated': only a newer app can read the published timetable.
    */
   problem: 'expired' | 'stale' | 'appOutdated';
-  onRetry?: (() => void) | undefined; // none when checking again cannot help
+  retry?: Retry | undefined; // none when checking again cannot help
 }
 
 const TEXT = {
@@ -15,11 +22,16 @@ const TEXT = {
   appOutdated: 'Aplikace je zastaralá - nainstaluj novou verzi, jinak se jízdní řád nebude aktualizovat',
 };
 
-/** Warning about an old timetable or app; with `onRetry`, tapping it checks for a new timetable. */
-export function TimetableBanner({ problem, onRetry }: Props) {
+function hint({ running, failed }: Retry): string {
+  if (running) return 'Stahuji jízdní řád…';
+  return failed ? 'Aktualizace se nepodařila. Klepnutím ji zkusíš znovu' : 'Klepnutím zkusíš aktualizovat';
+}
+
+/** Warning about an old timetable or app; with `retry`, tapping it checks for a new timetable. */
+export function TimetableBanner({ problem, retry }: Props) {
   // Connecting does not help when it is the app that is too old.
-  const text = problem === 'expired' && !onRetry ? 'Jízdní řád je zastaralý' : TEXT[problem];
-  if (!onRetry) {
+  const text = problem === 'expired' && !retry ? 'Jízdní řád je zastaralý' : TEXT[problem];
+  if (!retry) {
     return (
       <View style={styles.banner}>
         <Text style={styles.text}>{text}</Text>
@@ -27,9 +39,20 @@ export function TimetableBanner({ problem, onRetry }: Props) {
     );
   }
   return (
-    <Pressable style={styles.banner} onPress={onRetry} accessibilityRole="button">
+    <Pressable
+      style={styles.banner}
+      onPress={retry.onPress}
+      disabled={retry.running}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: retry.running, busy: retry.running }}
+    >
       <Text style={styles.text}>{text}</Text>
-      <Text style={styles.hint}>Klepnutím zkusíš aktualizovat</Text>
+      <View style={styles.hintRow}>
+        {retry.running ? <ActivityIndicator size="small" color="#7a4a00" /> : null}
+        <Text style={[styles.hint, !retry.running && styles.link]} accessibilityLiveRegion="polite">
+          {hint(retry)}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -37,5 +60,7 @@ export function TimetableBanner({ problem, onRetry }: Props) {
 const styles = StyleSheet.create({
   banner: { backgroundColor: '#fde8c8', padding: 10, minHeight: 48, justifyContent: 'center' },
   text: { color: '#7a4a00', fontSize: 14, textAlign: 'center' },
-  hint: { color: '#7a4a00', fontSize: 12, textAlign: 'center', textDecorationLine: 'underline' },
+  hintRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 },
+  hint: { color: '#7a4a00', fontSize: 12, textAlign: 'center' },
+  link: { textDecorationLine: 'underline' },
 });
