@@ -358,3 +358,10 @@ it('a warning says that there is nothing newer and still lets the user check aga
   await fireEvent.press(screen.getByText('Novější jízdní řád zatím není. Klepnutím to zkusíš znovu'));
   expect(refresh).toHaveBeenCalledTimes(1);
 });
+
+it('after a check that found nothing newer an expired timetable does not ask to connect', async () => {
+  setup({ status: 'expired', nothingNewer: true });
+  await render(<Home />);
+  expect(screen.getByText('Jízdní řád je zastaralý')).toBeTruthy();
+  expect(screen.queryByText(/internetu/)).toBeNull();
+});

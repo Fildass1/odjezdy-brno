@@ -3,6 +3,7 @@ import {
   directionLabels,
   inSpoken,
   leavingSpoken,
+  lineSpoken,
   minutesLabel,
   nextAtLabel,
   noFavouritesHint,
@@ -95,4 +96,8 @@ it('asks to add a favourite only when there is none and loading did not fail', (
   expect(noFavouritesHint(true, 'damaged')).toBe('Přidej oblíbenou zastávku ☆');
   expect(noFavouritesHint(true, 'load')).toBeNull();
   expect(noFavouritesHint(false, null)).toBeNull();
+});
+
+it('a line is spoken as its vehicle, number and direction', () => {
+  expect(lineSpoken({ type: 0, name: '12' }, 'Komárov')).toBe('Tramvaj 12 směr Komárov');
 });

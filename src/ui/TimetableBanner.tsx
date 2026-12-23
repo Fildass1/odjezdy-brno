@@ -31,8 +31,9 @@ function hint({ running, failed, nothingNewer }: Retry): string {
 
 /** Warning about an old timetable or app; with `retry`, tapping it checks for a new timetable. */
 export function TimetableBanner({ problem, retry }: Props) {
-  // Connecting does not help when it is the app that is too old.
-  const text = problem === 'expired' && !retry ? 'Jízdní řád je zastaralý' : TEXT[problem];
+  // No advice to connect when that cannot help: the app is too old, or a check just found nothing newer.
+  const connectingHelps = retry !== undefined && !retry.nothingNewer;
+  const text = problem === 'expired' && !connectingHelps ? 'Jízdní řád je zastaralý' : TEXT[problem];
   if (!retry) {
     return (
       <View style={styles.banner}>

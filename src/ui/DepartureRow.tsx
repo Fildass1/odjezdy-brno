@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { Bundle } from '../../contracts/timetable';
 import type { Row } from '../engine/rows';
-import { inSpoken, leavingSpoken, minutesLabel, nextAtLabel, NO_DEPARTURE, plusLabel, vehicleName } from './format';
+import { inSpoken, leavingSpoken, minutesLabel, nextAtLabel, NO_DEPARTURE, plusLabel, lineSpoken } from './format';
 import { Headsign } from './Headsign';
 import { LineBadge } from './LineBadge';
 
@@ -33,7 +33,7 @@ export function DepartureRow({ row, bundle, now, spokenStop }: Props) {
     spoken = leavingSpoken(first.expectedMs, now);
     if (second) spoken += `, další ${inSpoken(second.expectedMs, now)}`;
   }
-  const label = `${vehicleName(route.type)} ${route.name} směr ${row.headsign}${spokenStop ? `, ${spokenStop}` : ''}, ${spoken}`;
+  const label = `${lineSpoken(route, row.headsign)}${spokenStop ? `, ${spokenStop}` : ''}, ${spoken}`;
   const later = row.state !== 'soon';
   return (
     <View style={styles.row} accessible accessibilityLabel={label}>

@@ -7,7 +7,7 @@ import {
   nextAtLabel,
   NO_DEPARTURE,
   timesLabel,
-  vehicleName,
+  lineSpoken,
 } from './format';
 import { Headsign } from './Headsign';
 import { LineBadge } from './LineBadge';
@@ -32,11 +32,7 @@ export function DetailLineRow({ route, headsign, times, now }: Props) {
     if (rest.length) spoken += `, další odjezdy: ${timesLabel(rest, now)}`;
   }
   return (
-    <View
-      style={styles.row}
-      accessible
-      accessibilityLabel={`${vehicleName(route.type)} ${route.name} směr ${headsign}, ${spoken}`}
-    >
+    <View style={styles.row} accessible accessibilityLabel={`${lineSpoken(route, headsign)}, ${spoken}`}>
       <LineBadge name={route.name} type={route.type} />
       <Headsign name={headsign} />
       <Text style={times.length ? styles.times : styles.none}>{text}</Text>

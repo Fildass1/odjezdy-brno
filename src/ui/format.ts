@@ -103,3 +103,8 @@ export function noFavouritesHint(empty: boolean, error: keyof typeof FAVOURITES_
 const VEHICLE: Record<number, string> = { 0: 'Tramvaj', 3: 'Autobus', 800: 'Trolejbus' };
 /** Czech vehicle name for a route type; a generic word for "line" when the type is unknown. */
 export const vehicleName = (type: number): string => VEHICLE[type] ?? 'Linka';
+
+/** The start of a departure row's spoken label: vehicle, line number and direction. */
+export function lineSpoken(route: { type: number; name: string }, headsign: string): string {
+  return `${vehicleName(route.type)} ${route.name} směr ${headsign}`;
+}
