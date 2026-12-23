@@ -37,8 +37,9 @@ export const StopCard = memo(function StopCard({
   const sections = useStopSections(bundle, platforms, now, collapsed);
   const multi = sections.length > 1;
   const onHeader = () => {
+    const [first] = sections;
     if (collapsed) onToggle();
-    else if (sections.length > 0) onOpenStop(sections[0].platformId);
+    else if (first) onOpenStop(first.platformId);
   };
   return (
     <View style={[styles.card, collapsed && styles.cardCollapsed]}>

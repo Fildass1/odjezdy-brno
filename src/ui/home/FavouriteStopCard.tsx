@@ -14,7 +14,7 @@ interface Props {
 
 /** A favourite on the main screen: collapsed when far away unless the user flipped it. */
 export function FavouriteStopCard({ item, bundle, now, flipped, onToggle, onOpenStop, onEdit }: Props) {
-  const n = new Set(item.platforms.map((p) => bundle.platforms[p].group)).size;
+  const n = new Set(item.platforms.map((p) => bundle.platforms[p]!.group)).size;
   const count = n === 0 ? undefined : `${n} ${n === 1 ? 'zastávka' : n >= 2 && n <= 4 ? 'zastávky' : 'zastávek'}`;
   // The key includes the default, so a choice made while the card was far does not carry over to when it is near.
   const flipKey = `${item.key}:${item.far ? 'far' : 'near'}`;

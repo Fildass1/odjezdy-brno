@@ -26,12 +26,17 @@ export function useStopSections(
   // One section per stop, in the order the platforms were saved, so a stop never jumps around.
   return useMemo(() => {
     if (collapsed) return [];
-    const groups = [...new Set(platforms.map((p) => bundle.platforms[p].group))];
-    return groups.map((group) => ({
+    // The indices of a bundle point inside their lists (isBundle checks it).
+    const firstIds = new Map<number, string>(); // stop -> its first saved platform
+    for (const p of platforms) {
+      const { group, id } = bundle.platforms[p]!;
+      if (!firstIds.has(group)) firstIds.set(group, id);
+    }
+    return [...firstIds].map(([group, platformId]) => ({
       group,
-      platformId: bundle.platforms[platforms.find((p) => bundle.platforms[p].group === group)!].id,
-      name: bundle.groups[group].name,
-      rows: rows.filter((r) => bundle.platforms[r.platform].group === group),
+      platformId,
+      name: bundle.groups[group]!.name,
+      rows: rows.filter((r) => bundle.platforms[r.platform]!.group === group),
     }));
   }, [bundle, platforms, rows, collapsed]);
 }

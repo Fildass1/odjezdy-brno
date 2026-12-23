@@ -21,13 +21,13 @@ export function useStopDetail(
   );
 
   const stop = group === undefined ? undefined : bundle?.groups[group];
-  const platforms = bundle ? sections.map((s) => ({ id: bundle.platforms[s.platform].id, dir: s.dir })) : [];
+  const platforms = bundle ? sections.map((s) => ({ id: bundle.platforms[s.platform]!.id, dir: s.dir })) : [];
   const directions = directionLabels(platforms);
 
   let distance: string | null = null;
   if (bundle && stop && coords && sections.length > 0) {
     const metres = sections.map(({ platform }) => {
-      const p = bundle.platforms[platform];
+      const p = bundle.platforms[platform]!;
       return haversineM(coords.lat, coords.lon, p.lat, p.lon);
     });
     distance = `${Math.round(Math.min(...metres))} m`;

@@ -13,7 +13,7 @@ interface Props {
 
 /** One line of a stop card: line badge, direction and when it leaves, with a spoken label for screen readers. */
 export function DepartureRow({ row, bundle, now, spokenStop }: Props) {
-  const route = bundle.routes[row.route];
+  const route = bundle.routes[row.route]!; // indices of a bundle are inside their lists (isBundle)
   const { first, second } = row;
   let main = '';
   let next = '';

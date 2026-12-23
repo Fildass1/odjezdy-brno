@@ -14,14 +14,15 @@ interface Props {
 export function DetailLineRow({ route, headsign, times, now }: Props) {
   let text = 'dnes už nejede';
   let spoken = text;
-  if (times.length) {
+  const [first, ...rest] = times;
+  if (first !== undefined) {
     // One comparison for what is seen and what is spoken: more than an hour away is a clock time.
-    const far = times[0] - now > 60 * 60000;
-    text = far ? [nextAtLabel(times[0]), ...times.slice(1).map(clockLabel)].join(' · ') : timesLabel(times, now);
-    const mins = Math.floor((times[0] - now) / 60000);
-    if (far) spoken = nextAtLabel(times[0]);
+    const far = first - now > 60 * 60000;
+    text = far ? [nextAtLabel(first), ...rest.map(clockLabel)].join(' · ') : timesLabel(times, now);
+    const mins = Math.floor((first - now) / 60000);
+    if (far) spoken = nextAtLabel(first);
     else spoken = mins < 1 ? 'odjíždí teď' : `za ${minutesSpoken(mins)}`;
-    if (times.length > 1) spoken += `, další odjezdy: ${timesLabel(times.slice(1), now)}`;
+    if (rest.length) spoken += `, další odjezdy: ${timesLabel(rest, now)}`;
   }
   return (
     <View

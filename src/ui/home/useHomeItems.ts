@@ -23,7 +23,7 @@ function platformIndexes(bundle: Bundle, ids: string[]): number[] {
   const byId = new Map(bundle.platforms.map((p, i) => [p.id, i] as const));
   return ids.flatMap((id) => {
     const i = byId.get(id);
-    return i !== undefined && bundle.platforms[i].stops.length > 0 ? [i] : [];
+    return i !== undefined && bundle.platforms[i]!.stops.length > 0 ? [i] : [];
   });
 }
 
@@ -57,7 +57,7 @@ export function useHomeItems({ bundle, cards, favouritedIds, error, location }: 
       bundle,
       favs.map((f) => f.platforms),
       coords,
-    ).map(({ index, far }) => ({ ...favs[index], far }));
+    ).map(({ index, far }) => ({ ...favs[index]!, far })); // one arranged entry per card
   }, [bundle, favs, lat, lon]);
   const nearby = useMemo(
     () => (bundle && lat !== undefined && lon !== undefined ? nearbyGroups(bundle, lat, lon, favouritedIds) : []),
@@ -75,7 +75,9 @@ export function useHomeItems({ bundle, cards, favouritedIds, error, location }: 
     else if (nearby.length === 0) out.push({ kind: 'note', key: 'n-none', text: 'V okolí 800 m není žádná zastávka.' });
     // Keyed by a platform id: group indexes change between timetables, and the key holds the collapsed state.
     for (const ng of nearby) {
-      out.push({ kind: 'nearby', key: `g-${bundle!.platforms[bundle!.groups[ng.group].platforms[0]].id}`, ng });
+      // A nearby group exists only with a bundle, and has a platform.
+      const platform = bundle!.platforms[bundle!.groups[ng.group]!.platforms[0]!]!;
+      out.push({ kind: 'nearby', key: `g-${platform.id}`, ng });
     }
     return out;
   }, [bundle, favs, arranged, nearby, location.status, error]);
