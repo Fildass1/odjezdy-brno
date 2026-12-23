@@ -1,12 +1,13 @@
+import { addDays, dayNumber, isoDate, isoDay, weekdayIndex } from '../dates';
 import type { Row } from './read';
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 
 // A GTFS date is YYYYMMDD and must name an existing day.
 function checkDate(value: string | undefined, what: string): void {
-  const iso = /^\d{8}$/.test(value ?? '') ? value!.replace(/(....)(..)(..)/, '$1-$2-$3') : '';
-  const day = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== iso) {
+  const iso = /^\d{8}$/.test(value ?? '') ? isoDate(value!) : '';
+  const day = dayNumber(iso);
+  if (Number.isNaN(day) || isoDay(day) !== iso) {
     throw new Error(`${what}: malformed or missing date "${value ?? ''}"`);
   }
 }
@@ -19,11 +20,9 @@ export function expandServices(
   startDate: string,
   days: number,
 ): Map<string, string> {
-  // UTC arithmetic: these are calendar days, so daylight saving must not shift them.
   const window = Array.from({ length: days }, (_, i) => {
-    const day = new Date(`${startDate}T00:00:00Z`);
-    day.setUTCDate(day.getUTCDate() + i);
-    return { date: day.toISOString().slice(0, 10).replaceAll('-', ''), weekday: WEEKDAYS[day.getUTCDay()] };
+    const date = addDays(startDate, i);
+    return { date: date.replaceAll('-', ''), weekday: WEEKDAYS[weekdayIndex(date)] };
   });
   const dayIndex = new Map(window.map((day, i) => [day.date, i]));
 

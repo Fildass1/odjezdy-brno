@@ -1,3 +1,4 @@
+import { compare } from '../compare';
 import { readRows } from '../gtfs/read';
 import { groupKey, inArea, type Stop } from './stops';
 
@@ -35,8 +36,6 @@ function seconds(time: string, trip: string): number {
   if (!match) throw new Error(`stop_times.txt: trip ${trip} has a malformed departure_time "${time}"`);
   return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
 }
-
-const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 // The real feed has none; more than this share means stop_times.txt is incomplete.
 const MAX_WITHOUT_STOP_TIMES = 0.001;

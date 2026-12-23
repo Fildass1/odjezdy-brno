@@ -1,4 +1,5 @@
 import type { Group, Platform } from '../../../contracts/timetable';
+import { compare } from '../compare';
 import { readRows } from '../gtfs/read';
 
 // Area filter from the GTFS spike: Brno and its closest surroundings.
@@ -37,7 +38,6 @@ export function groupKey({ parent, name }: Stop): string {
 
 const round5 = (value: number) => Math.round(value * 1e5) / 1e5;
 const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
-const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 // Turns the used platform ids into groups (parent station, else stop name) and platforms with empty
 // `dir` and `stops`. A group sits in the middle of its platforms. `index` maps stop_id to platform index.

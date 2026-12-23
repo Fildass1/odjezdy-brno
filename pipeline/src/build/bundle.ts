@@ -7,6 +7,7 @@ import {
   type Route,
   type RouteType,
 } from '../../../contracts/timetable';
+import { addDays, dayNumber, isoDate, weekdayIndex } from '../dates';
 import { expandServices } from '../gtfs/calendar';
 import { readRows, type Row } from '../gtfs/read';
 import { loadTrips } from '../gtfs/trips';
@@ -29,14 +30,12 @@ async function allRows(feedDir: string, file: string): Promise<Row[]> {
   return rows;
 }
 
-const isoDate = (yyyymmdd: string) => yyyymmdd.replace(/(....)(..)(..)/, '$1-$2-$3');
-const dayMs = (date: string) => Date.parse(`${date}T00:00:00Z`);
-const addDays = (date: string, n: number) => new Date(dayMs(date) + n * 86400e3).toISOString().slice(0, 10);
+const sortedUnique = (values: number[]) => [...new Set(values)].sort((a, b) => a - b);
 
 // Monday of the week before buildDate: it always includes yesterday, whose trips may run past midnight,
 // and moves only once a week, so an unchanged feed keeps its bundle version in between.
 function windowAnchor(buildDate: string): string {
-  const daysSinceMonday = (new Date(dayMs(buildDate)).getUTCDay() + 6) % 7;
+  const daysSinceMonday = (weekdayIndex(buildDate) + 6) % 7;
   return addDays(buildDate, -daysSinceMonday - 7);
 }
 
@@ -51,7 +50,7 @@ async function loadServices(feedDir: string, buildDate: string) {
   const first = isoDate(all[0]);
   const anchor = windowAnchor(buildDate);
   const startDate = first > anchor ? first : anchor;
-  const range = (dayMs(isoDate(all[all.length - 1])) - dayMs(startDate)) / 86400e3 + 1;
+  const range = dayNumber(isoDate(all[all.length - 1])) - dayNumber(startDate) + 1;
   // A malformed date makes the range NaN; expandServices then reports it with its service.
   // A calendar that ended before the window leaves no days; validation then rejects the bundle.
   const days = Number.isFinite(range) ? Math.max(0, Math.min(MAX_DAYS, range)) : 0;
@@ -123,12 +122,12 @@ export async function buildBundle(
   fillPlatforms(platforms, index, drafts);
 
   // Only the routes and masks that survived the filters go into the bundle.
-  const usedRoutes = [...new Set(drafts.map((d) => d.route))].sort((a, b) => a - b);
+  const usedRoutes = sortedUnique(drafts.map((d) => d.route));
   const routes: Route[] = usedRoutes.map((i) => {
     const { name, type } = feedRoutes.get(routeIds[i])!;
     return { name, type: type as RouteType };
   });
-  const usedServices = [...new Set(drafts.flatMap((d) => d.trips.map((t) => t.service)))].sort((a, b) => a - b);
+  const usedServices = sortedUnique(drafts.flatMap((d) => d.trips.map((t) => t.service)));
   const serviceIndex = new Map(usedServices.map((old, i) => [old, i]));
 
   const trips: Bundle['trips'] = { id: [], service: [], start: [] };

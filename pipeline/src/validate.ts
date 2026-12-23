@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { parse } from 'csv-parse/sync';
 import type { Bundle } from '../../contracts/timetable';
+import { dayNumber, isoDay } from './dates';
 
 // Every file and column the build reads. An optional GTFS column is listed too when its absence would
 // silently change the result (parent_station, pickup_type).
@@ -78,7 +79,8 @@ export function validateFeed(feedDir: string): string[] {
   });
 }
 
-const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86400e3;
+// Whether a trip of the bundle runs on one day of its window.
+const runsOn = (bundle: Bundle, trip: number, day: number) => bundle.services[bundle.trips.service[trip]][day] === '1';
 
 // How many trips leave a platform on one day of the bundle window.
 function departuresOn(bundle: Bundle, platformId: string, day: number): number {
@@ -87,7 +89,7 @@ function departuresOn(bundle: Bundle, platformId: string, day: number): number {
   for (let i = 0; i < stops.length; i += 2) {
     const { tripStart, tripCount } = bundle.patterns[stops[i]];
     for (let trip = tripStart; trip < tripStart + tripCount; trip++) {
-      if (bundle.services[bundle.trips.service[trip]][day] === '1') count++;
+      if (runsOn(bundle, trip, day)) count++;
     }
   }
   return count;
@@ -99,13 +101,11 @@ function tripsOf(bundle: Bundle, vehicle: Vehicle, day?: number): number {
   for (const { route, tripStart, tripCount } of bundle.patterns) {
     if (bundle.routes[route].type !== VEHICLES[vehicle]) continue;
     for (let trip = tripStart; trip < tripStart + tripCount; trip++) {
-      if (day === undefined || bundle.services[bundle.trips.service[trip]][day] === '1') count++;
+      if (day === undefined || runsOn(bundle, trip, day)) count++;
     }
   }
   return count;
 }
-
-const isoDay = (day: number) => new Date(day * 86400e3).toISOString().slice(0, 10);
 
 // Lists why a built bundle must not be published on buildDate (YYYY-MM-DD); empty when it is fine.
 export function validateBundle(
