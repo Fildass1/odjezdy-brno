@@ -24,3 +24,8 @@ export const text = (field: number, value: string) => chunk(field, [...Buffer.fr
 
 /** A fixed-size field: wire type 1 (8 bytes) or 5 (4 bytes). */
 export const fixed = (field: number, wire: 1 | 5) => [...tag(field, wire), ...new Array(wire === 1 ? 8 : 4).fill(0xff)];
+
+/** FeedMessage parts: the header, one vehicle entity and its trip descriptor. */
+export const header = (timestamp = 1000) => chunk(1, [...text(1, '2.0'), ...uint(3, timestamp)]);
+export const entity = (vehicle: number[]) => chunk(2, [...text(1, 'e'), ...chunk(4, vehicle)]);
+export const trip = (id: string) => chunk(1, text(1, id));

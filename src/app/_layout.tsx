@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { BundleProvider, useBundle } from '@/data/BundleContext';
 import { FavouritesProvider, useFavourites } from '@/data/favourites';
+import { RealtimeProvider } from '@/realtime/RealtimeContext';
 import { ErrorScreen } from '@/ui/ErrorScreen';
 import { FirstLaunch } from '@/ui/FirstLaunch';
 
@@ -11,7 +12,7 @@ SplashScreen.preventAutoHideAsync().catch((e: unknown) => console.warn('[odjezdy
 
 /** Chooses between splash, first-launch screen and the app, by the state of the timetable. */
 function Screens() {
-  const { status, updateFailed, appOutdated, refresh } = useBundle();
+  const { bundle, status, updateFailed, appOutdated, refresh } = useBundle();
   const { loaded } = useFavourites();
   const loading = status === 'loading' || !loaded;
   useEffect(() => {
@@ -21,12 +22,14 @@ function Screens() {
   if (loading) return null;
   if (status === 'missing') return <FirstLaunch failed={updateFailed} appOutdated={appOutdated} onRetry={refresh} />;
   return (
-    <Stack>
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="stop/[platformId]" options={{ headerShown: false }} />
-      <Stack.Screen name="favourites" options={{ title: 'Oblíbené' }} />
-      <Stack.Screen name="about" options={{ title: 'O aplikaci' }} />
-    </Stack>
+    <RealtimeProvider bundle={bundle} refreshBundle={refresh}>
+      <Stack>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="stop/[platformId]" options={{ headerShown: false }} />
+        <Stack.Screen name="favourites" options={{ title: 'Oblíbené' }} />
+        <Stack.Screen name="about" options={{ title: 'O aplikaci' }} />
+      </Stack>
+    </RealtimeProvider>
   );
 }
 

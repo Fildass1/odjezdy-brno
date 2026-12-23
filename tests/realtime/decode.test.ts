@@ -5,13 +5,10 @@ import bindings from 'gtfs-realtime-bindings';
 
 import { decodeFeed, isFresh, matchRatio, normalizeStopId, type Vehicle } from '@/realtime/decode';
 
-import { chunk, fixed, text, uint } from '../helpers/protobuf';
+import { chunk, entity, fixed, header, text, trip, uint } from '../helpers/protobuf';
 
 const fixture = new Uint8Array(readFileSync(join(__dirname, '../fixtures/rt-sample.pb')));
 
-const header = (timestamp = 1000) => chunk(1, [...text(1, '2.0'), ...uint(3, timestamp)]);
-const entity = (vehicle: number[]) => chunk(2, [...text(1, 'e'), ...chunk(4, vehicle)]);
-const trip = (id: string) => chunk(1, text(1, id));
 const decode = (bytes: number[]) => decodeFeed(Uint8Array.from(bytes));
 
 const feed = [

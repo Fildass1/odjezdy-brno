@@ -4,7 +4,9 @@ import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBundle } from '@/data/BundleContext';
 import { type FavAction, newCardId, useFavourites } from '@/data/favourites';
+import { useLiveStatus } from '@/realtime/RealtimeContext';
 import { AddFavouriteSheet } from '@/ui/AddFavouriteSheet';
+import { RealtimeStatus } from '@/ui/RealtimeStatus';
 import { StopDepartures } from '@/ui/stop/StopDepartures';
 import { StopHeader } from '@/ui/stop/StopHeader';
 import { useStopDetail } from '@/ui/stop/useStopDetail';
@@ -25,6 +27,7 @@ export default function StopDetail() {
   const { coords } = useLocation(false); // the main screen is the one that asks for permission
   const { cards, dispatch, favouritedIds } = useFavourites();
   const [adding, setAdding] = useState(false);
+  const realtime = useLiveStatus();
   const { stop, sections, platforms, directions, distance } = useStopDetail(bundle, platformId, now, coords);
 
   const save = (action: FavAction) => {
@@ -37,6 +40,7 @@ export default function StopDetail() {
       <StopHeader
         title={stop?.name ?? 'Zastávka'}
         distance={distance}
+        status={<RealtimeStatus {...realtime} now={now} />}
         favourited={platforms.some((p) => favouritedIds.has(p.id))}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         onStar={platforms.length > 0 ? () => setAdding(true) : undefined}

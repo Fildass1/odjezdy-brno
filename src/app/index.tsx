@@ -4,9 +4,11 @@ import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBundle } from '@/data/BundleContext';
 import { useFavourites } from '@/data/favourites';
+import { useLiveStatus } from '@/realtime/RealtimeContext';
 import { HomeHeader } from '@/ui/home/HomeHeader';
 import { HomeList } from '@/ui/home/HomeList';
 import { useHomeItems } from '@/ui/home/useHomeItems';
+import { RealtimeStatus } from '@/ui/RealtimeStatus';
 import { TimetableWarnings } from '@/ui/TimetableWarnings';
 import { useLocation } from '@/ui/useLocation';
 import { useNow } from '@/ui/useNow';
@@ -19,13 +21,14 @@ export default function Home() {
   const { bundle } = timetable;
   const { cards, favouritedIds, error } = useFavourites();
   const location = useLocation();
+  const realtime = useLiveStatus();
   const items = useHomeItems({ bundle, cards, favouritedIds, error, location });
   const openStop = useCallback((platformId: string) => router.push(`/stop/${platformId}`), [router]);
   const openEditor = useCallback(() => router.push('/favourites'), [router]);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <HomeHeader now={now} onAbout={() => router.push('/about')} />
+      <HomeHeader now={now} status={<RealtimeStatus {...realtime} now={now} />} onAbout={() => router.push('/about')} />
       <TimetableWarnings timetable={timetable} />
       <HomeList
         items={items}

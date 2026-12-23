@@ -7,6 +7,7 @@ import { at as prague } from '../engine/fixture';
 import { buildRows } from '@/engine/rows';
 import { localDate } from '@/engine/time';
 import { minutesLabel } from '@/ui/format';
+import { useLiveStatus } from '@/realtime/RealtimeContext';
 import { useLocation } from '@/ui/useLocation';
 import { useNow } from '@/ui/useNow';
 import { bundleState, favouritesState } from '../data/hookStates';
@@ -18,6 +19,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/data/BundleContext');
 jest.mock('@/data/favourites');
+jest.mock('@/realtime/RealtimeContext');
 jest.mock('@/ui/useLocation');
 jest.mock('@/ui/useNow');
 
@@ -37,8 +39,10 @@ function setup(opts: {
   updateFailed?: boolean;
   nothingNewer?: boolean;
   appOutdated?: boolean;
+  live?: boolean;
 }) {
-  const { cards = [], now, loc, favError, ...timetable } = opts;
+  const { cards = [], now, loc, favError, live = false, ...timetable } = opts;
+  jest.mocked(useLiveStatus).mockReturnValue({ live, updatedAt: live ? (now ?? at(8)) : null });
   jest.mocked(useBundle).mockReturnValue(bundleState({ ...timetable, bundle: cityBundle }));
   jest
     .mocked(useFavourites)
@@ -179,6 +183,15 @@ it('in a card with several stops, tapping a stop opens that stop', async () => {
   expect(mockPush).toHaveBeenLastCalledWith('/stop/U1073Z1');
   await fireEvent.press(screen.getByLabelText('Grohova. Otevřít detail'));
   expect(mockPush).toHaveBeenLastCalledWith('/stop/U1121Z1');
+});
+
+it('the header says whether real-time data is coming in (AC6)', async () => {
+  setup({ live: true });
+  const view = await render(<Home />);
+  expect(screen.getByText('aktualizováno teď')).toBeTruthy();
+  setup({});
+  await view.rerender(<Home />);
+  expect(screen.getByText('bez živých dat')).toBeTruthy();
 });
 
 it('expired timetable shows the banner and the clock', async () => {

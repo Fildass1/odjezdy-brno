@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import RootLayout, { ErrorBoundary } from '@/app/_layout';
 import { useBundle } from '@/data/BundleContext';
 import { useFavourites } from '@/data/favourites';
+import { RealtimeProvider } from '@/realtime/RealtimeContext';
 import { bundle } from '../data/memoryIo';
 import { bundleState, favouritesState } from '../data/hookStates';
 
@@ -24,6 +25,10 @@ jest.mock('@/data/BundleContext', () => ({
 jest.mock('@/data/favourites', () => ({
   FavouritesProvider: ({ children }: { children: React.ReactNode }) => children,
   useFavourites: jest.fn(),
+}));
+
+jest.mock('@/realtime/RealtimeContext', () => ({
+  RealtimeProvider: jest.fn(({ children }: { children: React.ReactNode }) => children),
 }));
 
 const state = (over: Parameters<typeof bundleState>[0]) =>
@@ -66,6 +71,14 @@ it.each(['ready', 'expired'] as const)('shows the app when the bundle is %s', as
   await render(<RootLayout />);
   expect(screen.getByText('screens')).toBeTruthy();
   expect(SplashScreen.hide).toHaveBeenCalled();
+});
+
+it('gives real-time the timetable and its refresh', async () => {
+  const refresh = jest.fn();
+  const stored = bundle('aaa');
+  state({ status: 'ready', bundle: stored, refresh });
+  await render(<RootLayout />);
+  expect(jest.mocked(RealtimeProvider).mock.lastCall![0]).toMatchObject({ bundle: stored, refreshBundle: refresh });
 });
 
 it('a crash hides the splash and offers a retry instead of a blank screen', async () => {

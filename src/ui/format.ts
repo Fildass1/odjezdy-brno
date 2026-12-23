@@ -18,6 +18,13 @@ export function minutesLabel(expectedMs: number, nowMs: number): string {
   return minutes < 1 ? 'teď' : `${minutes} min`;
 }
 
+/** "aktualizováno teď" / "aktualizováno před N min" for live data, else "bez živých dat". */
+export function realtimeLabel(live: boolean, updatedAt: number | null, nowMs: number): string {
+  if (!live || updatedAt === null) return 'bez živých dat';
+  const age = minutesUntil(nowMs, updatedAt);
+  return `aktualizováno ${age < 1 ? 'teď' : `před ${age} min`}`;
+}
+
 /** Prague time "7:43" (no leading zero on hours). */
 export function clockLabel(ms: number): string {
   const { hours, minutes } = pragueClock(ms);

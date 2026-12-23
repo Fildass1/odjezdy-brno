@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import StopDetail from '@/app/stop/[platformId]';
 import { useBundle } from '@/data/BundleContext';
+import { useLiveStatus } from '@/realtime/RealtimeContext';
 import { useLocation } from '@/ui/useLocation';
 import { useNow } from '@/ui/useNow';
 import type { Bundle } from '../../contracts/timetable';
@@ -18,6 +19,7 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock('@/data/BundleContext');
+jest.mock('@/realtime/RealtimeContext');
 jest.mock('@/ui/useLocation');
 jest.mock('@/ui/useNow');
 
@@ -32,9 +34,18 @@ function setup(
     refresh?: () => void;
     updating?: boolean;
     updateFailed?: boolean;
+    live?: boolean;
   } = {},
 ) {
-  const { bundle = makeBundle(), now = at('2026-12-16', '07:58'), param = 'U1Z1', coords, ...timetable } = opts;
+  const {
+    bundle = makeBundle(),
+    now = at('2026-12-16', '07:58'),
+    param = 'U1Z1',
+    coords,
+    live = false,
+    ...timetable
+  } = opts;
+  jest.mocked(useLiveStatus).mockReturnValue({ live, updatedAt: live ? now - 120_000 : null });
   mockParam = param;
   jest.mocked(useBundle).mockReturnValue(bundleState({ ...timetable, bundle }));
   jest.mocked(useLocation).mockReturnValue(coords ? { status: 'granted', coords } : { status: 'denied', coords: null });
@@ -67,6 +78,15 @@ it('header shows group name and distance to the nearest platform when location i
   await render(<StopDetail />);
   expect(screen.getByText('Hlavní')).toBeTruthy();
   expect(screen.getByText('200 m')).toBeTruthy();
+});
+
+it('the header says how old the real-time data is, or that there is none', async () => {
+  setup({ live: true });
+  const view = await render(<StopDetail />);
+  expect(screen.getByText('aktualizováno před 2 min')).toBeTruthy();
+  setup();
+  await view.rerender(<StopDetail />);
+  expect(screen.getByText('bez živých dat')).toBeTruthy();
 });
 
 it('no distance without a location', async () => {
